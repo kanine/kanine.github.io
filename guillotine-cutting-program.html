@@ -188,6 +188,30 @@
     to   { opacity: 1; transform: translateX(0); }
   }
 
+  .rotate-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    opacity: 0;
+    animation: stepIn 0.35s 0.75s ease-out forwards;
+  }
+  .rotate-line { flex: 1; height: 1px; background: var(--rule); }
+  .rotate-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .rotate-icon { display: inline-block; animation: rotateHint 1.8s 0.8s ease-in-out infinite; }
+  @keyframes rotateHint {
+    0%, 30% { transform: rotate(0deg); }
+    55%, 100% { transform: rotate(180deg); }
+  }
+
   .step-num { font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 500; color: var(--accent); min-width: 22px; padding-top: 2px; }
   .step-gauge { font-family: 'DM Mono', monospace; font-size: 17px; font-weight: 500; color: var(--ink); line-height: 1; margin-bottom: 3px; }
   .step-desc { font-size: 12px; color: var(--ink-mid); line-height: 1.4; }
@@ -231,6 +255,32 @@
   .p2-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); margin-bottom: 4px; }
   .p2-gauge { font-family: 'DM Mono', monospace; font-size: 18px; font-weight: 500; margin-bottom: 3px; }
   .p2-desc { font-size: 11px; color: var(--ink-mid); }
+
+  .turn-cue {
+    align-self: center;
+    min-width: 150px;
+    padding: 10px 12px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: var(--paper);
+  }
+  .turn-cue-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .turn-cue-sheet {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: rotateStock 2.4s ease-in-out infinite;
+  }
+  @keyframes rotateStock {
+    0%, 24% { transform: rotate(0deg); opacity: 1; }
+    48%, 76% { transform: rotate(180deg); opacity: 1; }
+    100% { transform: rotate(180deg); opacity: 1; }
+  }
 
   /* ── VERIFY BOX ── */
   .verify-box {
@@ -344,7 +394,7 @@
     .header, .stats-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; }
   }
 </style>
 </head>
@@ -391,7 +441,7 @@
 
           <div>
             <p style="font-family:'DM Mono',monospace;font-size:10px;color:var(--ink-soft);margin-bottom:8px;text-transform:uppercase;letter-spacing:0.08em;">Finished-strip cuts</p>
-            <svg viewBox="0 0 140 310" width="130" style="display:block" xmlns="http://www.w3.org/2000/svg">
+            <svg viewBox="0 0 230 285" width="220" style="display:block" xmlns="http://www.w3.org/2000/svg">
               <defs>
                 <pattern id="hwaste" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
                   <line x1="0" y1="0" x2="0" y2="5" stroke="#c8a850" stroke-width="1.5"/>
@@ -400,49 +450,72 @@
 
               <!-- Sheet background -->
               <g class="strip-plan-sheet">
-                <rect x="18" y="4" width="104" height="296" fill="#f0ede6" stroke="#b0a898" stroke-width="1" rx="2"/>
+                <rect x="35" y="20" width="160" height="225" fill="#f0ede6" stroke="#b0a898" stroke-width="1" rx="2"/>
                 <!-- Side margins -->
-                <rect x="18" y="30" width="11" height="244" fill="#ddd9ce"/>
-                <rect x="111" y="30" width="11" height="244" fill="#ddd9ce"/>
+                <rect x="35" y="40" width="12" height="185" fill="#ddd9ce"/>
+                <rect x="183" y="40" width="12" height="185" fill="#ddd9ce"/>
                 <!-- Top and bottom outer waste include 37mm margin + 3mm bleed -->
-                <rect x="18" y="4"  width="104" height="26" fill="url(#hwaste)" rx="2"/>
+                <rect x="35" y="20" width="160" height="20" fill="url(#hwaste)" rx="2"/>
                 <g class="waste-bottom">
-                  <rect x="18" y="274" width="104" height="26" fill="url(#hwaste)"/>
-                  <text x="70" y="290" text-anchor="middle" font-family="'DM Mono',monospace" font-size="8" fill="#7a5a0a">waste</text>
+                  <rect x="35" y="225" width="160" height="20" fill="url(#hwaste)"/>
+                  <text x="115" y="238" text-anchor="middle" font-family="'DM Mono',monospace" font-size="8" fill="#7a5a0a">40mm waste</text>
                 </g>
                 <!-- Finished rows with 6mm bleed gutters between them -->
-                <rect x="29" y="30"  width="82" height="58" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
-                <text x="70" y="63" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 1</text>
-                <rect x="29" y="88" width="82" height="4" fill="url(#hwaste)"/>
-                <rect x="29" y="92"  width="82" height="58" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
-                <text x="70" y="125" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 2</text>
-                <rect x="29" y="150" width="82" height="4" fill="url(#hwaste)"/>
-                <rect x="29" y="154" width="82" height="58" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
-                <text x="70" y="187" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 3</text>
-                <rect x="29" y="212" width="82" height="4" fill="url(#hwaste)"/>
-                <rect x="29" y="216" width="82" height="58" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
-                <text x="70" y="249" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 4</text>
+                <rect x="47" y="40" width="136" height="44" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <text x="115" y="66" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 1</text>
+                <rect x="47" y="84" width="136" height="3" fill="url(#hwaste)"/>
+                <rect x="47" y="87" width="136" height="44" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <text x="115" y="113" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 2</text>
+                <rect x="47" y="131" width="136" height="3" fill="url(#hwaste)"/>
+                <rect x="47" y="134" width="136" height="44" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <text x="115" y="160" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 3</text>
+                <rect x="47" y="178" width="136" height="3" fill="url(#hwaste)"/>
+                <rect x="47" y="181" width="136" height="44" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <text x="115" y="207" text-anchor="middle" font-family="'DM Mono',monospace" font-size="9" fill="#2a5f8a">row 4</text>
                 <!-- Descending gauge cuts: 410, 322, 316, 228, 222, 134, 128, 40 -->
-                <line class="h-blade hb1" x1="10" y1="274" x2="130" y2="274"/>
-                <line class="h-blade hb2" x1="10" y1="216" x2="130" y2="216"/>
-                <line class="h-blade hb3" x1="10" y1="212" x2="130" y2="212"/>
-                <line class="h-blade hb4" x1="10" y1="154" x2="130" y2="154"/>
-                <line class="h-blade hb5" x1="10" y1="150" x2="130" y2="150"/>
-                <line class="h-blade hb6" x1="10" y1="92"  x2="130" y2="92"/>
-                <line class="h-blade hb7" x1="10" y1="88"  x2="130" y2="88"/>
-                <line class="h-blade hb8" x1="10" y1="30"  x2="130" y2="30"/>
-                <text x="8" y="272" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C1</text>
-                <text x="8" y="214" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C2</text>
-                <text x="8" y="206" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C3</text>
-                <text x="8" y="152" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C4</text>
-                <text x="8" y="144" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C5</text>
-                <text x="8" y="90"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C6</text>
-                <text x="8" y="82"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C7</text>
-                <text x="8" y="28"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C8</text>
+                <line class="h-blade hb1" x1="25" y1="225" x2="205" y2="225"/>
+                <line class="h-blade hb2" x1="25" y1="181" x2="205" y2="181"/>
+                <line class="h-blade hb3" x1="25" y1="178" x2="205" y2="178"/>
+                <line class="h-blade hb4" x1="25" y1="134" x2="205" y2="134"/>
+                <line class="h-blade hb5" x1="25" y1="131" x2="205" y2="131"/>
+                <line class="h-blade hb6" x1="25" y1="87"  x2="205" y2="87"/>
+                <line class="h-blade hb7" x1="25" y1="84"  x2="205" y2="84"/>
+                <line class="h-blade hb8" x1="25" y1="40"  x2="205" y2="40"/>
+                <text x="21" y="223" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C1</text>
+                <text x="21" y="179" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C2</text>
+                <text x="21" y="174" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C3</text>
+                <text x="21" y="132" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C4</text>
+                <text x="21" y="127" font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C5</text>
+                <text x="21" y="85"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C6</text>
+                <text x="21" y="80"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C7</text>
+                <text x="21" y="38"  font-family="'DM Mono',monospace" font-size="7" fill="#c0392b" text-anchor="end">C8</text>
               </g>
 
               <!-- Leading edge arrow -->
-              <text x="70" y="307" text-anchor="middle" font-family="'Inter',sans-serif" font-size="9" fill="#8a8a8a">↑ leading edge (450mm)</text>
+              <text x="115" y="260" text-anchor="middle" font-family="'Inter',sans-serif" font-size="9" fill="#8a8a8a">↑ short edge feeds in · 320mm to back gauge</text>
+              <text x="115" y="274" text-anchor="middle" font-family="'Inter',sans-serif" font-size="9" fill="#8a8a8a">sheet shown at 320:450 proportion</text>
+            </svg>
+          </div>
+
+          <div class="turn-cue">
+            <div class="turn-cue-title">After C1</div>
+            <svg viewBox="0 0 150 110" width="130" height="96" xmlns="http://www.w3.org/2000/svg" aria-label="Rotate stock after first cut">
+              <defs>
+                <pattern id="hwasteTurn" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(45)">
+                  <line x1="0" y1="0" x2="0" y2="5" stroke="#c8a850" stroke-width="1.5"/>
+                </pattern>
+              </defs>
+              <g class="turn-cue-sheet">
+                <rect x="45" y="18" width="60" height="84" fill="#f0ede6" stroke="#b0a898" stroke-width="1" rx="2"/>
+                <rect x="45" y="18" width="60" height="9" fill="url(#hwasteTurn)" rx="2"/>
+                <rect x="50" y="27" width="50" height="18" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <rect x="50" y="46" width="50" height="18" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <rect x="50" y="65" width="50" height="18" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+                <rect x="50" y="84" width="50" height="18" fill="#dbe8f5" stroke="#5b9bd5" stroke-width="0.5"/>
+              </g>
+              <path d="M112 28c14 14 14 38 0 52" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round"/>
+              <path d="M112 80l10-2-3-9" fill="none" stroke="#c0392b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <text x="75" y="10" text-anchor="middle" font-family="'DM Mono',monospace" font-size="8" fill="#c0392b">rotate 180°</text>
             </svg>
           </div>
 
@@ -456,6 +529,12 @@
               <div class="step-gauge">410.0 mm <span class="tag tag-trim">trim</span></div>
               <div class="step-desc">Bottom margin + 3mm bleed removed (40mm offcut)</div>
             </div>
+          </div>
+
+          <div class="rotate-divider">
+            <div class="rotate-line"></div>
+            <div class="rotate-label"><span class="rotate-icon">↻</span> Rotate stock 180°</div>
+            <div class="rotate-line"></div>
           </div>
 
           <div class="cut-step s2">
@@ -513,7 +592,7 @@
     </div>
 
     <div class="instruction-box">
-      <strong>Gauge logic:</strong> Cut to the finished 88mm row height, not the 94mm bleed box: 410 → 322 releases a strip, then 316 removes the 6mm bleed gutter. Repeat 228/222 and 134/128, then 40 releases the final strip. Stack all 4 strips, aligning the left edges, ready for phase 2.
+      <strong>Gauge logic:</strong> Make the first cut at 410mm to remove the 40mm outer waste, then rotate the stock 180° before continuing. That keeps the next stock cut at a usable 88mm strip instead of making the outer waste a small final sliver. Continue 322/316, 228/222, 134/128, then 40 to release the four finished 88mm strips and discard the 6mm bleed gutters.
     </div>
   </section>
 
