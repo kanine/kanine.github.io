@@ -362,15 +362,98 @@
       padding: 10px 6px;
     }
 
+    .result-card:focus {
+      outline: none;
+    }
+
     .result-actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 10px;
     }
 
     .result-actions .btn {
-      flex: 1;
+      flex: 1 1 40%;
+      display: grid;
+      place-items: center;
       min-height: 44px;
       font-size: 13.5px;
+      text-decoration: none;
+    }
+
+    /* Tilt play: the table takes the whole screen */
+    .play-bar {
+      position: fixed;
+      inset: 0 0 auto;
+      display: none;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+      z-index: 11;
+      pointer-events: none;
+    }
+
+    .play-stats,
+    .play-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .play-stats {
+      gap: 10px;
+      white-space: nowrap;
+      min-height: 40px;
+      color: var(--cream);
+      font-size: 15px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+
+    .play-stats small {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.85;
+    }
+
+    .play-buttons .btn {
+      min-width: 66px;
+      min-height: 40px;
+      pointer-events: auto;
+    }
+
+    body.playing .play-bar {
+      display: flex;
+    }
+
+    /* iPadOS draws its own close button in the top left of a full-screen page */
+    body.native-full .play-bar {
+      padding-left: max(72px, env(safe-area-inset-left));
+    }
+
+    body.play-side .play-stats,
+    body.play-side .play-buttons {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    body.playing .hud-top,
+    body.playing .hud-bottom,
+    body.playing .status-pill.quiet {
+      display: none;
+    }
+
+    body.playing .hud-top-stack {
+      top: auto;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+
+    /* Narrower than this, the bottom bar wraps to two rows */
+    @media (max-width: 920px) {
+      .dial {
+        bottom: calc(126px + env(safe-area-inset-bottom));
+      }
     }
 
     @media (max-width: 760px) {
@@ -467,8 +550,7 @@
       <button type="button" data-board="expert">Expert</button>
     </div>
     <button type="button" class="btn" id="btn-tilt" aria-pressed="false">Tilt to Play</button>
-    <button type="button" class="btn" id="btn-range" hidden>Range: Hand</button>
-    <button type="button" class="btn" id="btn-level" hidden>Set Level</button>
+    <button type="button" class="btn" id="btn-range">Range: Hand</button>
     <button type="button" class="btn" id="btn-markers">Markers: On</button>
     <button type="button" class="btn" id="btn-restart">Restart</button>
     <div class="segmented" role="group" aria-label="View">
@@ -479,18 +561,33 @@
     <button type="button" class="btn" id="btn-sound">Sound: On</button>
   </nav>
 
+  <div class="play-bar" id="play-bar">
+    <div class="play-stats">
+      <span id="play-time">00:00</span>
+      <span><small>Marker</small> <span id="play-marker">0/0</span></span>
+      <span id="play-falls-wrap"><small>Falls</small> <span id="play-falls">0</span></span>
+    </div>
+    <div class="play-buttons">
+      <button type="button" class="btn" id="btn-play-level">Set Level</button>
+      <button type="button" class="btn" id="btn-pause">Pause</button>
+    </div>
+  </div>
+
   <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
-    <div class="result-card">
+    <div class="result-card" id="result-card" tabindex="-1">
       <h2 class="result-title" id="result-title">Made it!</h2>
       <p class="result-subtitle" id="result-subtitle"></p>
       <div class="result-metrics">
         <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="res-time"></span></div>
-        <div class="stat"><span class="stat-label">Falls</span><span class="stat-value" id="res-falls"></span></div>
+        <div class="stat"><span class="stat-label" id="res-falls-label">Falls</span><span class="stat-value" id="res-falls"></span></div>
         <div class="stat"><span class="stat-label">Best</span><span class="stat-value" id="res-best"></span></div>
       </div>
       <div class="result-actions">
-        <button type="button" class="btn" id="btn-again">Play Again</button>
+        <button type="button" class="btn btn-primary" id="btn-resume">Resume</button>
         <button type="button" class="btn btn-primary" id="btn-next">Next Board</button>
+        <button type="button" class="btn" id="btn-again">Play Again</button>
+        <button type="button" class="btn" id="btn-menu">Menu</button>
+        <a class="btn" href="index.html">All Games</a>
       </div>
     </div>
   </div>
@@ -590,14 +687,14 @@
     const savedBoard = readStore('tactile_labyrinth_board', 'warmup');
     const state = {
       board: BOARDS[savedBoard] ? savedBoard : 'warmup',
-      phase: 'ready', // ready | rolling | falling | won
+      phase: 'ready', // ready | rolling | falling | over (turn lost, markers off) | won
       x: 0, z: 0, y: 0, vx: 0, vz: 0,
       targetX: 0, targetZ: 0, // requested tilt, -1..1 (right / towards the player)
       tiltX: 0, tiltZ: 0,     // actual tilt after smoothing
       time: 0, falls: 0, marker: 0, fallT: 0, hole: null,
       markersOn: readStore('tactile_labyrinth_markers', '1') === '1',
       sound: true, view: '3d', locked: true,
-      sensor: false, fine: readStore('tactile_labyrinth_range', 'hand') === 'box',
+      sensor: false, playing: false, fine: readStore('tactile_labyrinth_range', 'hand') === 'box',
     };
     let level = null; // { walls, holes, path, markers, goal } in world units
 
@@ -702,6 +799,13 @@
         state.z += (state.hole[1] - state.z) * Math.min(1, dt * 12);
         state.y -= state.fallT * 34 * dt;
         if (state.fallT > 0.95) {
+          // Without markers a fall ends the turn, as on the wooden original
+          if (!state.markersOn) {
+            state.phase = 'over';
+            showModal('over');
+            syncStatus();
+            return;
+          }
           placeBall();
           state.phase = 'ready';
           syncStatus();
@@ -1006,12 +1110,34 @@
     for (const x of [-caseW / 2, caseW / 2 + 1.2]) {
       for (const z of [-caseD / 2, caseD / 2 + 1.2]) corners.push(new THREE.Vector3(x, 0.5, z));
     }
+    // Tilt play fits only the board and its frame, and lets the case run off screen
+    const playCorners = [];
+    for (const x of [-W / 2 - 0.6, W / 2 + 0.6]) {
+      for (const z of [-H / 2 - 0.6, H / 2 + 0.6]) playCorners.push(new THREE.Vector3(x, 1, z));
+    }
     const VIEW_DIR = new THREE.Vector3(0, 1, 0.3).normalize();
+    const PLAY_DIR = new THREE.Vector3(0, 1, 0.1).normalize();
+    const playBar = document.getElementById('play-bar');
     const topStack = document.querySelector('.hud-top-stack');
     const bottomBar = document.querySelector('.hud-bottom');
     const dials = [document.getElementById('dial-y'), document.getElementById('dial-x')];
 
+    function playArea() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const pad = getComputedStyle(playBar);
+      const inset = Math.max(parseFloat(pad.paddingLeft), parseFloat(pad.paddingRight));
+      const area = { l: 6, r: vw - 6, t: 6, b: vh - 6 };
+      // Wide screens have room for the readouts beside the board, others get a slim strip on top
+      const spare = (vw - (vh - 12) * ((W + 1.2) / (H + 1.2))) / 2;
+      const side = spare >= inset + 84;
+      document.body.classList.toggle('play-side', side);
+      if (!side) area.t = playBar.getBoundingClientRect().bottom + 4;
+      return area;
+    }
+
     function freeArea() {
+      if (state.playing) return playArea();
       const vw = window.innerWidth;
       const vh = window.innerHeight;
       const top = topStack.getBoundingClientRect().bottom + 8;
@@ -1028,7 +1154,7 @@
     function projected(cam) {
       cam.updateMatrixWorld();
       const b = { l: Infinity, r: -Infinity, t: Infinity, b: -Infinity };
-      for (const c of corners) {
+      for (const c of state.playing ? playCorners : corners) {
         const p = c.clone().project(cam);
         const x = ((p.x + 1) / 2) * window.innerWidth;
         const y = ((1 - p.y) / 2) * window.innerHeight;
@@ -1060,7 +1186,7 @@
           ortho.lookAt(0, 0, 0);
           ortho.updateProjectionMatrix();
         } else {
-          camera.position.copy(VIEW_DIR).multiplyScalar(mid);
+          camera.position.copy(state.playing ? PLAY_DIR : VIEW_DIR).multiplyScalar(mid);
           camera.lookAt(0, 0, 0);
         }
         const b = projected(cam);
@@ -1091,6 +1217,9 @@
     function syncStatus() {
       $('marker-display').textContent = `${state.marker}/${level.markers.length}`;
       $('falls-display').textContent = state.falls;
+      $('play-marker').textContent = $('marker-display').textContent;
+      $('play-falls').textContent = state.falls;
+      $('play-falls-wrap').hidden = !state.markersOn;
       const b = best();
       $('best-display').textContent = b === null ? '—' : clockText(b);
       pill.className = 'status-pill';
@@ -1098,12 +1227,17 @@
         pill.textContent = notice;
         pill.classList.add('warn');
       } else if (state.phase === 'falling') {
-        pill.textContent = state.markersOn && state.marker > 0 ? `Down the hole! Back to marker ${state.marker}` : 'Down the hole! Back to the start';
+        if (!state.markersOn) pill.textContent = 'Down the hole!';
+        else pill.textContent = `Down the hole! Back to ${state.marker > 0 ? `marker ${state.marker}` : 'the start'}`;
         pill.classList.add('warn');
       } else if (state.phase === 'won') {
         pill.textContent = 'Finished!';
         pill.classList.add('good');
+      } else if (state.phase === 'over') {
+        pill.textContent = 'Turn over';
+        pill.classList.add('quiet');
       } else if (state.phase === 'rolling') {
+        pill.classList.add('quiet');
         pill.textContent = 'Follow the black line';
       } else {
         pill.textContent = state.sensor ? 'Tilt gently to start rolling' : 'Slide the two dials, or drag on the board, to tilt it';
@@ -1121,7 +1255,7 @@
     function restart() {
       Object.assign(state, { phase: 'ready', time: 0, falls: 0, marker: 0, targetX: 0, targetZ: 0, tiltX: 0, tiltZ: 0 });
       placeBall();
-      overlay.classList.remove('visible');
+      hideModal();
       syncStatus();
     }
 
@@ -1140,14 +1274,46 @@
       const prev = best();
       const record = prev === null || state.time < prev;
       if (record) writeStore(bestKey(), state.time.toFixed(2));
-      $('result-title').textContent = state.falls === 0 ? 'Flawless!' : record && prev !== null ? 'New best!' : 'Made it!';
-      $('result-subtitle').textContent = `${BOARD_NAMES[state.board]} board, ${state.markersOn ? 'with markers' : 'all in one go'}.`;
-      $('res-time').textContent = clockText(state.time);
-      $('res-falls').textContent = state.falls;
-      $('res-best').textContent = clockText(best());
-      $('btn-next').textContent = state.board === 'expert' ? 'Back to Warm-Up' : 'Next Board';
-      overlay.classList.add('visible');
+      showModal('won', record && prev !== null);
       syncStatus();
+    }
+
+    // One pop-up for a finished run, a lost turn and a pause. The game stands still while it is open.
+    let modalOpen = false;
+    function showModal(kind, newBest = false) {
+      const total = level.markers.length;
+      const name = BOARD_NAMES[state.board];
+      let title = 'Paused';
+      let text = `${name} board`;
+      if (kind === 'won') {
+        title = newBest ? 'New best!' : state.markersOn && state.falls === 0 ? 'Flawless!' : 'Made it!';
+        text = `${name} board, ${state.markersOn ? 'with markers' : 'all in one go'}.`;
+      } else if (kind === 'over') {
+        title = 'Down the hole!';
+        text = state.marker > 0 ? `You reached marker ${state.marker} of ${total} on the ${name} board.` : `No markers reached on the ${name} board.`;
+      }
+      $('result-title').textContent = title;
+      $('result-subtitle').textContent = text;
+      $('res-time').textContent = clockText(state.time);
+      $('res-falls-label').textContent = state.markersOn ? 'Falls' : 'Marker';
+      $('res-falls').textContent = state.markersOn ? state.falls : `${state.marker}/${total}`;
+      const b = best();
+      $('res-best').textContent = b === null ? '—' : clockText(b);
+      $('btn-resume').hidden = kind !== 'pause';
+      $('btn-next').hidden = kind !== 'won';
+      $('btn-next').textContent = state.board === 'expert' ? 'Back to Warm-Up' : 'Next Board';
+      $('btn-again').textContent = kind === 'pause' ? 'Restart' : 'Play Again';
+      $('btn-again').classList.toggle('btn-primary', kind === 'over');
+      modalOpen = true;
+      overlay.classList.add('visible');
+      $('result-card').focus({ preventScroll: true });
+    }
+    function hideModal() {
+      modalOpen = false;
+      overlay.classList.remove('visible');
+    }
+    function pause() {
+      if (!modalOpen && state.phase !== 'won') showModal('pause');
     }
 
     function syncButtons() {
@@ -1162,9 +1328,8 @@
       $('btn-tilt').setAttribute('aria-pressed', state.sensor);
       $('btn-tilt').textContent = state.sensor ? 'Tilt: On' : 'Tilt to Play';
       $('btn-range').textContent = `Range: ${state.fine ? 'Box' : 'Hand'}`;
-      $('btn-range').hidden = $('btn-level').hidden = !state.sensor;
       dials.forEach((d) => (d.hidden = state.sensor));
-      controls.enabled = !flat && !state.locked;
+      controls.enabled = !flat && !state.locked && !state.playing;
     }
     function refreshView() {
       syncButtons();
@@ -1193,11 +1358,45 @@
     function onOrientation(e) {
       if (!state.sensor || e.beta === null || e.gamma === null) return;
       sensorSeen = true;
+      if (!state.playing) setPlaying(true);
       const lean = leanFromEvent(e);
       if (!levelRef || levelRef.a !== lean.a) levelRef = lean;
       const full = Math.sin(THREE.MathUtils.degToRad(state.fine ? BOX_DEG : HAND_DEG));
       state.targetX = THREE.MathUtils.clamp((lean.x - levelRef.x) / full, -1, 1);
       state.targetZ = THREE.MathUtils.clamp((lean.z - levelRef.z) / full, -1, 1);
+    }
+
+    // Hide the browser's own bars where allowed. iPhones refuse, so there the table just fills the page.
+    let nativeTried = false;
+    const nativeElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+    async function goNative() {
+      const root = document.documentElement;
+      const request = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (!request || nativeElement()) return;
+      try {
+        await request.call(root);
+        nativeTried = true;
+        await screen.orientation?.lock?.(screen.orientation.type);
+      } catch {}
+    }
+    function onNativeChange() {
+      document.body.classList.toggle('native-full', !!nativeElement());
+      onResize();
+    }
+    document.addEventListener('fullscreenchange', onNativeChange);
+    document.addEventListener('webkitfullscreenchange', onNativeChange);
+
+    function setPlaying(on) {
+      state.playing = on;
+      document.body.classList.toggle('playing', on);
+      if (on) {
+        nativeTried = false;
+        goNative();
+      } else if (nativeElement()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {});
+      }
+      refreshView();
+      syncStatus();
     }
 
     let wakeLock = null;
@@ -1213,8 +1412,7 @@
       window.removeEventListener('deviceorientation', onOrientation);
       wakeLock?.release().catch(() => {});
       wakeLock = null;
-      refreshView();
-      syncStatus();
+      setPlaying(false);
     }
 
     async function startSensor() {
@@ -1287,6 +1485,11 @@
     container.addEventListener('pointerup', endDrag);
     container.addEventListener('pointercancel', endDrag);
 
+    // The motion prompt can use up the tap that full screen needs, so the next tap tries again
+    document.addEventListener('click', () => {
+      if (state.playing && !nativeTried) goNative();
+    });
+
     const held = new Set();
     const KEYS = { ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd' };
     function applyKeys() {
@@ -1328,7 +1531,13 @@
       writeStore('tactile_labyrinth_range', state.fine ? 'box' : 'hand');
       syncButtons();
     });
-    click('btn-level', () => (levelRef = null));
+    click('btn-play-level', () => (levelRef = null));
+    click('btn-pause', pause);
+    click('btn-resume', hideModal);
+    click('btn-menu', () => {
+      if (state.sensor) stopSensor();
+      restart();
+    });
     click('btn-markers', () => {
       state.markersOn = !state.markersOn;
       writeStore('tactile_labyrinth_markers', state.markersOn ? '1' : '0');
@@ -1361,7 +1570,10 @@
       fitView();
     }
     window.addEventListener('resize', onResize);
-    document.addEventListener('visibilitychange', keepAwake);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.playing) pause();
+      keepAwake();
+    });
 
     // =========================================================================
     // 8. Main loop
@@ -1376,13 +1588,14 @@
       knobSideSpin.rotation.y = -state.tiltZ * 1.6;
       dialFaces[0].style.transform = `rotate(${state.tiltZ * 95}deg)`;
       dialFaces[1].style.transform = `rotate(${state.tiltX * 95}deg)`;
-      $('time-display').textContent = clockText(state.time);
+      $('time-display').textContent = $('play-time').textContent = clockText(state.time);
       renderer.render(scene, state.view === '2d' ? ortho : camera);
     }
     function frame() {
       requestAnimationFrame(frame);
-      advance(Math.min(clock.getDelta(), 0.05));
-      audio.rolling(state.phase === 'rolling' ? Math.hypot(state.vx, state.vz) : 0);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      if (!modalOpen) advance(dt);
+      audio.rolling(!modalOpen && state.phase === 'rolling' ? Math.hypot(state.vx, state.vz) : 0);
       if (controls.enabled) controls.update();
       draw();
     }
