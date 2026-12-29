@@ -1,0 +1,2816 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Star Invaders — Mini Arcade — Tactile Games</title>
+  <style>
+    :root {
+      --arcade-red: #c9322c;
+      --arcade-red-dark: #8f1d19;
+      --arcade-amber: #e29b29;
+      --crt-green: #42e87a;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1f1711;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--arcade-red);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(143, 29, 25, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 46px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.hi {
+      color: var(--arcade-red);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(20, 15, 11, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--crt-green);
+      box-shadow: 0 0 8px var(--crt-green);
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--arcade-red);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--arcade-red);
+      color: var(--cream);
+      border-color: var(--arcade-red-dark);
+      box-shadow: 0 3px 10px rgba(201, 50, 44, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #d83b34;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(201, 50, 44, 0.14);
+      border-color: rgba(201, 50, 44, 0.42);
+      color: var(--arcade-red-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Fullscreen 2D Active Gameplay Overlay (80% Action + 20% Ghosted Controls) */
+    .play-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #050908;
+      z-index: 18;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .play-stage.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .play-screen-wrap {
+      position: relative;
+      flex: 1 1 80%;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0d1914 0%, #050908 75%);
+    }
+
+    #play-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+      image-rendering: pixelated;
+    }
+
+    .play-mini-bar {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 20, 16, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(244, 238, 225, 0.88);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(24, 38, 30, 0.84);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .gamepad-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #6cf0a2;
+      background: rgba(31, 94, 59, 0.35);
+      border: 1px solid rgba(108, 240, 162, 0.35);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .gamepad-badge.connected {
+      display: inline-flex;
+    }
+
+    /* Bottom 20% Ghosted Arcade Control Deck */
+    .ghost-deck {
+      height: 20vh;
+      min-height: 118px;
+      max-height: 192px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(180deg, rgba(12, 20, 16, 0.68) 0%, rgba(6, 10, 8, 0.94) 100%);
+      border-top: 1px solid rgba(66, 232, 122, 0.2);
+      touch-action: none;
+    }
+
+    .ghost-deck.layout-right {
+      flex-direction: row-reverse;
+    }
+
+    .ghost-zone {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+
+    .ghost-joy-gate {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(244, 238, 225, 0.22);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.45);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .ghost-joy-arrows {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(244, 238, 225, 0.32);
+      pointer-events: none;
+    }
+
+    .ghost-joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 118, 110, 0.72), rgba(201, 50, 44, 0.56));
+      border: 2px solid rgba(255, 178, 172, 0.55);
+      box-shadow: 0 4px 14px rgba(201, 50, 44, 0.35);
+      transition: transform 0.04s linear;
+      pointer-events: none;
+    }
+
+    .ghost-fire-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 38% 32%, rgba(255, 108, 100, 0.45), rgba(186, 38, 32, 0.32));
+      border: 2px solid rgba(255, 134, 126, 0.52);
+      box-shadow: 0 0 18px rgba(201, 50, 44, 0.22), inset 0 2px 6px rgba(255, 255, 255, 0.2);
+      color: rgba(255, 240, 235, 0.85);
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      transition: transform 0.06s ease, background 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .ghost-fire-btn.pressed {
+      transform: scale(0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(255, 130, 120, 0.8), rgba(214, 48, 40, 0.65));
+      box-shadow: 0 0 26px rgba(255, 92, 84, 0.55);
+    }
+
+    /* Settings & Game Over Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(16, 11, 7, 0.46);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .modal-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 22px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(14, 9, 5, 0.46);
+      transform: translateY(12px) scale(0.96);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 370px;
+      width: calc(100vw - 36px);
+    }
+
+    .modal-overlay.visible .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(36, 29, 25, 0.1);
+    }
+
+    .setting-row-inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .setting-help {
+      font-size: 11.5px;
+      color: rgba(36, 29, 25, 0.62);
+    }
+
+    .setting-row .segmented {
+      width: 100%;
+    }
+
+    .setting-row .segmented button {
+      flex: 1;
+      padding: 8px 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 11px;
+        gap: 9px;
+      }
+      .status-pill {
+        font-size: 11.5px;
+        padding: 4px 11px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 9px;
+        gap: 6px;
+      }
+      .btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Star Invaders Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge">SI</div>
+        <span class="brand-title">Star Invaders</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score-display">0000</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Hi-Score</span>
+          <span class="stat-value hi" id="hiscore-display">0000</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Wave</span>
+          <span class="stat-value" id="wave-display">1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Lives</span>
+          <span class="stat-value" id="lives-display">3</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Press Fire or Space to start</span>
+    </div>
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Star Invaders Controls">
+    <button type="button" class="btn btn-primary" id="btn-start">Start</button>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-settings" aria-label="Arcade Settings" title="Settings">
+      <span>&#9881;</span>
+      <span>Settings</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+      <span id="sound-label">Sound</span>
+    </button>
+  </nav>
+
+  <!-- Fullscreen 2D Active Play Stage (80% CRT + 20% Ghosted Controls) -->
+  <div class="play-stage" id="play-stage" aria-label="Star Invaders Fullscreen Play">
+    <div class="play-screen-wrap" id="play-screen-wrap">
+      <canvas id="play-canvas"></canvas>
+      <div class="play-mini-bar">
+        <span class="gamepad-badge" id="gamepad-badge">&#127918; Pad</span>
+        <button type="button" class="mini-btn" id="btn-2d-settings" title="Settings">&#9881;</button>
+        <button type="button" class="mini-btn" id="btn-2d-sound" title="Toggle Sound">&#128266;</button>
+        <button type="button" class="mini-btn" id="btn-exit-cabinet" title="Return to 3D Cabinet">&larr; Cabinet</button>
+      </div>
+    </div>
+    <div class="ghost-deck" id="ghost-deck">
+      <div class="ghost-zone" id="ghost-joy-zone" aria-label="Joystick Control">
+        <div class="ghost-joy-gate">
+          <div class="ghost-joy-arrows"><span>&#9664;</span><span>&#9654;</span></div>
+          <div class="ghost-joy-knob" id="ghost-joy-knob"></div>
+        </div>
+      </div>
+      <div class="ghost-zone" id="ghost-fire-zone" aria-label="Fire Button">
+        <div class="ghost-fire-btn" id="ghost-fire-btn">FIRE</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settings-title">Arcade Settings</h2>
+        <button type="button" class="btn btn-icon" id="btn-settings-close" aria-label="Close Settings">&times;</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Control Deck Layout</div>
+          <div class="setting-help">Swaps the 3D joystick &amp; fire button positions</div>
+        </div>
+        <div class="segmented" role="group" aria-label="Joystick Side">
+          <button type="button" id="layout-left" class="active">Joystick Left</button>
+          <button type="button" id="layout-right">Joystick Right</button>
+        </div>
+      </div>
+
+      <div class="setting-row setting-row-inline">
+        <div>
+          <div class="setting-label">CRT Scanlines</div>
+          <div class="setting-help">Classic phosphor tube lines</div>
+        </div>
+        <button type="button" class="btn active-toggle" id="toggle-scanlines">On</button>
+      </div>
+
+      <div class="setting-row setting-row-inline">
+        <div>
+          <div class="setting-label">Saved High Score</div>
+          <div class="setting-help" id="settings-hiscore-val">0000 pts (stored locally)</div>
+        </div>
+        <button type="button" class="btn" id="btn-reset-hiscore">Reset</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-settings-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. Persisted Settings & High Score (localStorage)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      hiScore: 'tactile_star_invaders_hiscore',
+      layout: 'tactile_star_invaders_layout',       // 'left' | 'right'
+      scanlines: 'tactile_star_invaders_scanlines', // '1' | '0'
+    };
+
+    function loadHiScore() {
+      try {
+        const n = parseInt(localStorage.getItem(STORAGE_KEYS.hiScore) || '0', 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveHiScore(val) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.hiScore, String(val));
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    function loadSetting(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveSetting(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch {
+        // ignore
+      }
+    }
+
+    const appState = {
+      joystickSide: loadSetting(STORAGE_KEYS.layout, 'left'), // 'left' | 'right'
+      scanlines: loadSetting(STORAGE_KEYS.scanlines, '1') !== '0',
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+      hiScore: loadHiScore(),
+      settingsOpen: false,
+      fullscreenPlay: false,
+      gamepadConnected: false,
+    };
+
+    // =========================================================================
+    // 2. Authentic Space Invaders + Tactile Microswitch Web Audio
+    // =========================================================================
+    class ArcadeAudio {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuf = null;
+        this.ufoOsc = null;
+        this.ufoLfo = null;
+        this.ufoGain = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.45);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            d[i] = Math.random() * 2 - 1;
+          }
+          this.noiseBuf = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playMarch(stepIndex) {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        // Iconic 4-note descending bass thump (F2 -> Eb2 -> D2 -> C2)
+        const freqs = [92.5, 82.41, 73.42, 65.41];
+        const f = freqs[stepIndex % 4];
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.88, now + 0.095);
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(260, now);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.22, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      playLaser() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1180, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+      }
+
+      playInvaderHit() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Classic descending screech + crisp noise pop
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.12, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1200, now);
+        bp.Q.setValueAtTime(1.4, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.14, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.12);
+      }
+
+      playPlayerExplosion() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(620, now);
+        lp.frequency.exponentialRampToValueAtTime(95, now + 0.42);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.28, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+        noise.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + 0.45);
+      }
+
+      playUfoHit() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [880, 660, 990, 440, 740].forEach((freq, i) => {
+          const t = now + i * 0.045;
+          const osc = ctx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.09, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.055);
+        });
+      }
+
+      setUfoActive(active) {
+        if (!active || !appState.soundEnabled) {
+          if (this.ufoOsc) {
+            try { this.ufoOsc.stop(); } catch {}
+            try { this.ufoLfo.stop(); } catch {}
+            this.ufoOsc = null;
+            this.ufoLfo = null;
+            this.ufoGain = null;
+          }
+          return;
+        }
+        if (this.ufoOsc) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(480, now);
+
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(7.5, now);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(95, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.065, now);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+
+        this.ufoOsc = osc;
+        this.ufoLfo = lfo;
+        this.ufoGain = g;
+      }
+
+      playSwitchClick(heavy = false) {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(heavy ? 760 : 1250, now);
+        osc.frequency.exponentialRampToValueAtTime(heavy ? 240 : 480, now + 0.018);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(heavy ? 0.08 : 0.045, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.024);
+      }
+
+      playWaveClear() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + i * 0.08;
+          const osc = ctx.createOscillator();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.075, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.17);
+        });
+      }
+    }
+
+    const audio = new ArcadeAudio();
+
+    // =========================================================================
+    // 3. Space Invaders CRT Game Engine (Renders to Live 560x440 CanvasTexture)
+    // =========================================================================
+    const CRT_W = 560;
+    const CRT_H = 440;
+    const crtCanvas = document.createElement('canvas');
+    crtCanvas.width = CRT_W;
+    crtCanvas.height = CRT_H;
+    const crtCtx = crtCanvas.getContext('2d');
+
+    // Classic 2-frame 8x8 / 11x8 pixel sprites
+    const SPRITES = {
+      squid: [
+        [
+          '00011000',
+          '00111100',
+          '01111110',
+          '11011011',
+          '11111111',
+          '00100100',
+          '01011010',
+          '10100101',
+        ],
+        [
+          '00011000',
+          '00111100',
+          '01111110',
+          '11011011',
+          '11111111',
+          '01011010',
+          '10000001',
+          '01000010',
+        ],
+      ],
+      crab: [
+        [
+          '00100000100',
+          '00010001000',
+          '00111111100',
+          '01101110110',
+          '11111111111',
+          '10111111101',
+          '10100000101',
+          '00011011000',
+        ],
+        [
+          '00100000100',
+          '10010001001',
+          '10111111101',
+          '11101110111',
+          '11111111111',
+          '01111111110',
+          '00100000100',
+          '01000000010',
+        ],
+      ],
+      octopus: [
+        [
+          '000011110000',
+          '011111111110',
+          '111111111111',
+          '111001100111',
+          '111111111111',
+          '000110011000',
+          '001101101100',
+          '110000000011',
+        ],
+        [
+          '000011110000',
+          '011111111110',
+          '111111111111',
+          '111001100111',
+          '111111111111',
+          '001100001100',
+          '011001100110',
+          '001100001100',
+        ],
+      ],
+      ufo: [
+        '0000011111100000',
+        '0001111111111000',
+        '0011111111111100',
+        '0110110110110110',
+        '1111111111111111',
+        '0011100110011100',
+        '0001000000001000',
+      ],
+      player: [
+        '0000001000000',
+        '0000011100000',
+        '0000011100000',
+        '0111111111110',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+        '1111111111111',
+      ],
+    };
+
+    const game = {
+      mode: 'attract',    // 'attract' | 'playing' | 'hit' | 'waveclear' | 'gameover'
+      score: 0,
+      wave: 1,
+      lives: 3,
+      playerX: CRT_W / 2,
+      playerW: 39,
+      playerY: CRT_H - 42,
+      playerShot: null,   // { x, y }
+      enemyShots: [],     // [{ x, y, speed, phase }]
+      invaders: [],       // [{ row, col, x, y, w, h, type, points, alive }]
+      invDir: 1,
+      invFrame: 0,
+      marchTimer: 0,
+      marchStep: 0,
+      shootTimer: 0.9,
+      ufo: null,          // { x, y, dir, points }
+      ufoTimer: 11,
+      bunkers: [],        // [{ x, y, cols, rows, cell, grid }]
+      pops: [],           // [{ x, y, text, color, ttl }]
+      modeTimer: 0,
+      attractBlink: 0,
+    };
+
+    // Input state (shared by 3D cabinet, ghosted 2D deck, keyboard, and Bluetooth gamepad)
+    const input = {
+      keyLeft: false,
+      keyRight: false,
+      keyFire: false,
+      touchAxis: 0,       // -1..1 from joystick drag
+      touchFire: false,
+      padAxis: 0,         // -1..1 from Bluetooth Gamepad API
+      padFire: false,
+      padStartPrev: false,
+      fireConsumed: false,
+      lastJoyDir: 0,
+    };
+
+    function getMoveAxis() {
+      let kb = 0;
+      if (input.keyLeft) kb -= 1;
+      if (input.keyRight) kb += 1;
+      if (kb !== 0) return kb;
+      if (Math.abs(input.touchAxis) > 0.04) return Math.max(-1, Math.min(1, input.touchAxis));
+      return Math.max(-1, Math.min(1, input.padAxis));
+    }
+
+    function isFirePressed() {
+      return input.keyFire || input.touchFire || input.padFire;
+    }
+
+    function pollGamepad() {
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      let activePad = null;
+      for (const p of pads) {
+        if (p && p.connected) {
+          activePad = p;
+          break;
+        }
+      }
+      const connected = !!activePad;
+      if (connected !== appState.gamepadConnected) {
+        appState.gamepadConnected = connected;
+        gamepadBadgeEl.classList.toggle('connected', connected);
+      }
+      if (!activePad) {
+        input.padAxis = 0;
+        input.padFire = false;
+        input.padStartPrev = false;
+        return;
+      }
+
+      const deadzone = 0.22;
+      let ax = activePad.axes && activePad.axes.length > 0 ? activePad.axes[0] : 0;
+      if (Math.abs(ax) < deadzone) ax = 0;
+      const dLeft = activePad.buttons[14]?.pressed;
+      const dRight = activePad.buttons[15]?.pressed;
+      if (dLeft) ax = -1;
+      else if (dRight) ax = 1;
+      input.padAxis = ax;
+
+      const fire = !!(
+        activePad.buttons[0]?.pressed ||
+        activePad.buttons[2]?.pressed ||
+        activePad.buttons[7]?.pressed ||
+        (activePad.buttons[7]?.value || 0) > 0.3
+      );
+      if (fire && !input.padFire) audio.playSwitchClick(true);
+      input.padFire = fire;
+      if (!fire && !input.keyFire && !input.touchFire) input.fireConsumed = false;
+
+      const startBtnDown = !!activePad.buttons[9]?.pressed;
+      if (startBtnDown && !input.padStartPrev && !appState.settingsOpen) {
+        if (game.mode === 'attract' || game.mode === 'gameover') {
+          startNewGame();
+        }
+      }
+      input.padStartPrev = startBtnDown;
+
+      if (activePad.buttons[8]?.pressed && appState.fullscreenPlay && !appState.settingsOpen) {
+        exitToCabinet();
+      }
+    }
+
+    function buildBunkers() {
+      game.bunkers = [];
+      const count = 4;
+      const cell = 4;
+      const cols = 14;
+      const rows = 9;
+      const bw = cols * cell;
+      const spacing = (CRT_W - 110) / (count - 1);
+      const startX = 55 - bw / 2;
+      const by = CRT_H - 102;
+
+      for (let i = 0; i < count; i++) {
+        const grid = [];
+        for (let r = 0; r < rows; r++) {
+          const rowArr = [];
+          for (let c = 0; c < cols; c++) {
+            // Classic bunker arch cutout & chamfered top corners
+            const topCorner = (r === 0 && (c < 2 || c >= cols - 2)) || (r === 1 && (c === 0 || c === cols - 1));
+            const arch = r >= 6 && c >= 4 && c <= 9;
+            rowArr.push(topCorner || arch ? 0 : 1);
+          }
+          grid.push(rowArr);
+        }
+        game.bunkers.push({
+          x: startX + i * spacing,
+          y: by,
+          cols,
+          rows,
+          cell,
+          grid,
+        });
+      }
+    }
+
+    function buildWave(waveNum) {
+      game.invaders = [];
+      const rows = 5;
+      const cols = 11;
+      const cellX = 38;
+      const cellY = 30;
+      const startX = 72;
+      const startY = Math.min(130, 74 + (waveNum - 1) * 10);
+
+      for (let r = 0; r < rows; r++) {
+        const type = r === 0 ? 'squid' : r < 3 ? 'crab' : 'octopus';
+        const points = r === 0 ? 30 : r < 3 ? 20 : 10;
+        const spriteW = SPRITES[type][0][0].length * 2.6;
+        for (let c = 0; c < cols; c++) {
+          game.invaders.push({
+            row: r,
+            col: c,
+            x: startX + c * cellX,
+            y: startY + r * cellY,
+            w: spriteW,
+            h: 21,
+            type,
+            points,
+            alive: true,
+          });
+        }
+      }
+
+      game.invDir = 1;
+      game.invFrame = 0;
+      game.marchTimer = 0.55;
+      game.marchStep = 0;
+      game.playerShot = null;
+      game.enemyShots = [];
+      game.ufo = null;
+      audio.setUfoActive(false);
+      game.ufoTimer = 9 + Math.random() * 6;
+      game.shootTimer = 0.85;
+    }
+
+    const playStageEl = document.getElementById('play-stage');
+    const playScreenWrapEl = document.getElementById('play-screen-wrap');
+    const playCanvas = document.getElementById('play-canvas');
+    const playCtx = playCanvas.getContext('2d');
+    const ghostDeckEl = document.getElementById('ghost-deck');
+    const ghostJoyZone = document.getElementById('ghost-joy-zone');
+    const ghostFireZone = document.getElementById('ghost-fire-zone');
+    const ghostJoyKnob = document.getElementById('ghost-joy-knob');
+    const ghostFireBtn = document.getElementById('ghost-fire-btn');
+    const gamepadBadgeEl = document.getElementById('gamepad-badge');
+    const btn2dSound = document.getElementById('btn-2d-sound');
+
+    function resizePlayCanvas() {
+      const rect = playScreenWrapEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const crtAspect = CRT_W / CRT_H;
+      let drawW = rect.width;
+      let drawH = drawW / crtAspect;
+      if (drawH > rect.height) {
+        drawH = rect.height;
+        drawW = drawH * crtAspect;
+      }
+      playCanvas.style.width = `${Math.floor(drawW)}px`;
+      playCanvas.style.height = `${Math.floor(drawH)}px`;
+      playCanvas.width = Math.max(1, Math.floor(drawW * dpr));
+      playCanvas.height = Math.max(1, Math.floor(drawH * dpr));
+    }
+
+    function setFullscreenPlay(active) {
+      appState.fullscreenPlay = active;
+      playStageEl.classList.toggle('active', active);
+      if (active) {
+        resizePlayCanvas();
+      } else {
+        audio.setUfoActive(false);
+        activePointers.clear();
+        ghostPointers.clear();
+        input.touchAxis = 0;
+        input.touchFire = false;
+      }
+    }
+
+    function exitToCabinet() {
+      game.mode = 'attract';
+      audio.setUfoActive(false);
+      setFullscreenPlay(false);
+      syncHUD();
+    }
+
+    function startNewGame() {
+      audio.ensure();
+      game.score = 0;
+      game.wave = 1;
+      game.lives = 3;
+      game.playerX = CRT_W / 2;
+      game.pops = [];
+      buildBunkers();
+      buildWave(1);
+      game.mode = 'playing';
+      setFullscreenPlay(true);
+      syncHUD();
+    }
+
+    function addScore(pts) {
+      game.score += pts;
+      if (game.score > appState.hiScore) {
+        appState.hiScore = game.score;
+        saveHiScore(appState.hiScore);
+      }
+      syncHUD();
+    }
+
+    function erodeBunker(bunker, wx, wy, radius = 1.5) {
+      let hit = false;
+      const localC = Math.floor((wx - bunker.x) / bunker.cell);
+      const localR = Math.floor((wy - bunker.y) / bunker.cell);
+      if (localC < 0 || localC >= bunker.cols || localR < 0 || localR >= bunker.rows) {
+        return false;
+      }
+      if (!bunker.grid[localR][localC]) return false;
+
+      hit = true;
+      for (let r = localR - 2; r <= localR + 2; r++) {
+        for (let c = localC - 2; c <= localC + 2; c++) {
+          if (r >= 0 && r < bunker.rows && c >= 0 && c < bunker.cols) {
+            if (Math.hypot(r - localR, c - localC) <= radius) {
+              bunker.grid[r][c] = 0;
+            }
+          }
+        }
+      }
+      return hit;
+    }
+
+    function updateGame(dt) {
+      game.attractBlink += dt;
+
+      // Update floating popups / bursts
+      for (let i = game.pops.length - 1; i >= 0; i--) {
+        game.pops[i].ttl -= dt;
+        if (game.pops[i].ttl <= 0) game.pops.splice(i, 1);
+      }
+
+      if (game.mode === 'attract' || game.mode === 'gameover') {
+        audio.setUfoActive(false);
+        if (isFirePressed() && !input.fireConsumed && !appState.settingsOpen) {
+          input.fireConsumed = true;
+          startNewGame();
+        }
+        return;
+      }
+
+      if (game.mode === 'hit') {
+        audio.setUfoActive(false);
+        game.modeTimer -= dt;
+        if (game.modeTimer <= 0) {
+          if (game.lives <= 0) {
+            game.mode = 'gameover';
+            syncHUD();
+          } else {
+            game.playerX = CRT_W / 2;
+            game.enemyShots = [];
+            game.playerShot = null;
+            game.mode = 'playing';
+            syncHUD();
+          }
+        }
+        return;
+      }
+
+      if (game.mode === 'waveclear') {
+        audio.setUfoActive(false);
+        game.modeTimer -= dt;
+        if (game.modeTimer <= 0) {
+          game.wave++;
+          buildWave(game.wave);
+          game.mode = 'playing';
+          syncHUD();
+        }
+        return;
+      }
+
+      // Playing state
+      const axis = getMoveAxis();
+      const speed = 240;
+      game.playerX = Math.max(36, Math.min(CRT_W - 36, game.playerX + axis * speed * dt));
+
+      // Fire player laser (1 active laser at a time, classic rhythm)
+      if (isFirePressed() && !game.playerShot) {
+        game.playerShot = { x: game.playerX, y: game.playerY - 12 };
+        audio.playLaser();
+      }
+
+      // Move player shot
+      if (game.playerShot) {
+        game.playerShot.y -= 470 * dt;
+        if (game.playerShot.y < 30) {
+          game.playerShot = null;
+        }
+      }
+
+      // Check player shot vs bunkers
+      if (game.playerShot) {
+        for (const b of game.bunkers) {
+          if (erodeBunker(b, game.playerShot.x, game.playerShot.y, 1.4)) {
+            game.playerShot = null;
+            break;
+          }
+        }
+      }
+
+      // Check player shot vs UFO
+      if (game.playerShot && game.ufo) {
+        if (
+          Math.abs(game.playerShot.x - game.ufo.x) < 24 &&
+          Math.abs(game.playerShot.y - game.ufo.y) < 12
+        ) {
+          const bonus = [50, 100, 150, 300][Math.floor(Math.random() * 4)];
+          addScore(bonus);
+          game.pops.push({ x: game.ufo.x, y: game.ufo.y, text: `+${bonus}`, color: '#ff5c5c', ttl: 0.9 });
+          audio.setUfoActive(false);
+          audio.playUfoHit();
+          game.ufo = null;
+          game.playerShot = null;
+        }
+      }
+
+      // Check player shot vs invaders
+      if (game.playerShot) {
+        for (const inv of game.invaders) {
+          if (!inv.alive) continue;
+          if (
+            Math.abs(game.playerShot.x - inv.x) < inv.w * 0.56 &&
+            Math.abs(game.playerShot.y - inv.y) < inv.h * 0.62
+          ) {
+            inv.alive = false;
+            game.playerShot = null;
+            addScore(inv.points);
+            game.pops.push({ x: inv.x, y: inv.y, text: '*', color: '#fff3a8', ttl: 0.24 });
+            audio.playInvaderHit();
+            break;
+          }
+        }
+      }
+
+      // Alive invaders & dynamic march tempo
+      const alive = game.invaders.filter((i) => i.alive);
+      if (alive.length === 0) {
+        game.mode = 'waveclear';
+        game.modeTimer = 1.4;
+        audio.setUfoActive(false);
+        audio.playWaveClear();
+        syncHUD();
+        return;
+      }
+
+      // Classic accelerating tempo as fewer invaders remain
+      const ratio = alive.length / 55;
+      const waveBoost = Math.max(0.55, 1 - (game.wave - 1) * 0.08);
+      const stepInterval = Math.max(0.068, (0.075 + Math.pow(ratio, 1.25) * 0.58) * waveBoost);
+
+      game.marchTimer -= dt;
+      if (game.marchTimer <= 0) {
+        game.marchTimer = stepInterval;
+        game.invFrame = 1 - game.invFrame;
+        audio.playMarch(game.marchStep++);
+
+        const stepX = 11 + (1 - ratio) * 7;
+        let hitEdge = false;
+        for (const inv of alive) {
+          const nx = inv.x + game.invDir * stepX;
+          if (nx < 34 || nx > CRT_W - 34) {
+            hitEdge = true;
+            break;
+          }
+        }
+
+        if (hitEdge) {
+          game.invDir *= -1;
+          for (const inv of alive) {
+            inv.y += 16;
+            // Invaders erode bunkers if they descend into them
+            for (const b of game.bunkers) {
+              if (inv.y + inv.h / 2 >= b.y) {
+                erodeBunker(b, inv.x, inv.y + inv.h / 2, 2.2);
+              }
+            }
+          }
+        } else {
+          for (const inv of alive) {
+            inv.x += game.invDir * stepX;
+          }
+        }
+
+        // Check if any invader reached player defense line
+        if (alive.some((inv) => inv.y + inv.h / 2 >= game.playerY - 6)) {
+          game.lives = 0;
+          game.mode = 'hit';
+          game.modeTimer = 1.1;
+          audio.playPlayerExplosion();
+          syncHUD();
+          return;
+        }
+      }
+
+      // Mystery UFO spawn & movement
+      if (!game.ufo) {
+        game.ufoTimer -= dt;
+        if (game.ufoTimer <= 0 && alive.length >= 6) {
+          const dir = Math.random() < 0.5 ? 1 : -1;
+          game.ufo = {
+            x: dir > 0 ? -24 : CRT_W + 24,
+            y: 44,
+            dir,
+          };
+          audio.setUfoActive(true);
+          game.ufoTimer = 14 + Math.random() * 8;
+        }
+      } else {
+        game.ufo.x += game.ufo.dir * 112 * dt;
+        if (game.ufo.x < -40 || game.ufo.x > CRT_W + 40) {
+          game.ufo = null;
+          audio.setUfoActive(false);
+        }
+      }
+
+      // Enemy firing (bottom-most alive invader in random columns)
+      game.shootTimer -= dt;
+      if (game.shootTimer <= 0 && game.enemyShots.length < 3 + Math.min(2, Math.floor(game.wave / 2))) {
+        const byCol = new Map();
+        for (const inv of alive) {
+          const prev = byCol.get(inv.col);
+          if (!prev || inv.row > prev.row) byCol.set(inv.col, inv);
+        }
+        const shooters = Array.from(byCol.values());
+        const pick = shooters[Math.floor(Math.random() * shooters.length)];
+        if (pick) {
+          game.enemyShots.push({
+            x: pick.x,
+            y: pick.y + 12,
+            speed: 175 + Math.min(90, (game.wave - 1) * 16),
+            phase: Math.random() * 6,
+          });
+        }
+        game.shootTimer = Math.max(0.32, (0.95 - (game.wave - 1) * 0.08) * (0.65 + Math.random() * 0.7));
+      }
+
+      // Move enemy shots & check hits
+      for (let i = game.enemyShots.length - 1; i >= 0; i--) {
+        const s = game.enemyShots[i];
+        s.y += s.speed * dt;
+        s.phase += dt * 16;
+
+        if (s.y > CRT_H - 18) {
+          game.enemyShots.splice(i, 1);
+          continue;
+        }
+
+        // Player shot intercepts enemy shot
+        if (game.playerShot && Math.hypot(s.x - game.playerShot.x, s.y - game.playerShot.y) < 9) {
+          game.pops.push({ x: s.x, y: s.y, text: '+', color: '#ffffff', ttl: 0.16 });
+          game.enemyShots.splice(i, 1);
+          game.playerShot = null;
+          continue;
+        }
+
+        // Hit bunker
+        let bunkerHit = false;
+        for (const b of game.bunkers) {
+          if (erodeBunker(b, s.x, s.y, 1.6)) {
+            bunkerHit = true;
+            break;
+          }
+        }
+        if (bunkerHit) {
+          game.enemyShots.splice(i, 1);
+          continue;
+        }
+
+        // Hit player cannon
+        if (
+          Math.abs(s.x - game.playerX) < game.playerW * 0.45 &&
+          Math.abs(s.y - game.playerY) < 11
+        ) {
+          game.enemyShots.splice(i, 1);
+          game.lives--;
+          game.mode = 'hit';
+          game.modeTimer = 1.15;
+          game.pops.push({ x: game.playerX, y: game.playerY, text: 'BOOM', color: '#ff8a47', ttl: 0.9 });
+          audio.playPlayerExplosion();
+          syncHUD();
+          return;
+        }
+      }
+    }
+
+    function drawPixelSprite(ctx, pattern, cx, cy, scale, color) {
+      const rows = pattern.length;
+      const cols = pattern[0].length;
+      const sx = cx - (cols * scale) / 2;
+      const sy = cy - (rows * scale) / 2;
+      ctx.fillStyle = color;
+      for (let r = 0; r < rows; r++) {
+        const line = pattern[r];
+        for (let c = 0; c < cols; c++) {
+          if (line[c] === '1') {
+            ctx.fillRect(Math.round(sx + c * scale), Math.round(sy + r * scale), Math.ceil(scale), Math.ceil(scale));
+          }
+        }
+      }
+    }
+
+    function renderCRT() {
+      const ctx = crtCtx;
+
+      // Deep phosphor CRT black-teal background
+      ctx.fillStyle = '#070b0a';
+      ctx.fillRect(0, 0, CRT_W, CRT_H);
+
+      // Subtle CRT screen inner phosphor glow
+      const glow = ctx.createRadialGradient(CRT_W / 2, CRT_H / 2, 40, CRT_W / 2, CRT_H / 2, CRT_W * 0.62);
+      glow.addColorStop(0, 'rgba(38, 110, 74, 0.14)');
+      glow.addColorStop(1, 'rgba(0, 0, 0, 0.42)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, CRT_W, CRT_H);
+
+      // Classic CRT top header bar
+      ctx.font = 'bold 16px "Courier New", Courier, monospace';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#e8f5ee';
+      ctx.fillText(`SCORE ${String(game.score).padStart(4, '0')}`, 20, 12);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff6b6b';
+      ctx.fillText(`HI-SCORE ${String(appState.hiScore).padStart(4, '0')}`, CRT_W / 2, 12);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#6cf0a2';
+      ctx.fillText(`WAVE ${game.wave}`, CRT_W - 20, 12);
+
+      // Ground defense line
+      ctx.fillStyle = '#42e87a';
+      ctx.fillRect(18, CRT_H - 22, CRT_W - 36, 2);
+
+      // Remaining lives icons along bottom-left
+      for (let i = 0; i < Math.max(0, game.lives); i++) {
+        drawPixelSprite(ctx, SPRITES.player, 36 + i * 32, CRT_H - 11, 1.5, '#42e87a');
+      }
+
+      if (game.mode === 'attract') {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#6cf0a2';
+        ctx.font = '900 34px "Courier New", Courier, monospace';
+        ctx.fillText('STAR INVADERS', CRT_W / 2, 92);
+
+        ctx.fillStyle = '#f2ede1';
+        ctx.font = 'bold 15px "Courier New", Courier, monospace';
+        ctx.fillText('* SCORE ADVANCE TABLE *', CRT_W / 2, 148);
+
+        drawPixelSprite(ctx, SPRITES.ufo, CRT_W / 2 - 74, 190, 2.3, '#ff5252');
+        ctx.fillStyle = '#ff7474';
+        ctx.textAlign = 'left';
+        ctx.fillText('= ? MYSTERY', CRT_W / 2 - 42, 183);
+
+        drawPixelSprite(ctx, SPRITES.squid[Math.floor(game.attractBlink * 2) % 2], CRT_W / 2 - 74, 224, 2.5, '#ffe066');
+        ctx.fillStyle = '#ffe066';
+        ctx.fillText('= 30 POINTS', CRT_W / 2 - 42, 216);
+
+        drawPixelSprite(ctx, SPRITES.crab[Math.floor(game.attractBlink * 2) % 2], CRT_W / 2 - 74, 258, 2.3, '#80e5ff');
+        ctx.fillStyle = '#80e5ff';
+        ctx.fillText('= 20 POINTS', CRT_W / 2 - 42, 250);
+
+        drawPixelSprite(ctx, SPRITES.octopus[Math.floor(game.attractBlink * 2) % 2], CRT_W / 2 - 74, 292, 2.2, '#e4f5ea');
+        ctx.fillStyle = '#e4f5ea';
+        ctx.fillText('= 10 POINTS', CRT_W / 2 - 42, 284);
+
+        if (Math.floor(game.attractBlink * 2.2) % 2 === 0) {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#42e87a';
+          ctx.font = 'bold 19px "Courier New", Courier, monospace';
+          ctx.fillText('PRESS FIRE OR SPACE TO PLAY', CRT_W / 2, 348);
+        }
+      } else {
+        // Draw destructible green bunkers
+        ctx.fillStyle = '#42e87a';
+        for (const b of game.bunkers) {
+          for (let r = 0; r < b.rows; r++) {
+            for (let c = 0; c < b.cols; c++) {
+              if (b.grid[r][c]) {
+                ctx.fillRect(b.x + c * b.cell, b.y + r * b.cell, b.cell, b.cell);
+              }
+            }
+          }
+        }
+
+        // Draw UFO
+        if (game.ufo) {
+          drawPixelSprite(ctx, SPRITES.ufo, game.ufo.x, game.ufo.y, 2.5, '#ff4d4d');
+        }
+
+        // Draw Invaders with classic cellophane-strip coloring
+        for (const inv of game.invaders) {
+          if (!inv.alive) continue;
+          const color = inv.row === 0 ? '#ffe066' : inv.row < 3 ? '#7ee4ff' : '#eaf5ef';
+          const scale = inv.type === 'squid' ? 2.6 : inv.type === 'crab' ? 2.4 : 2.3;
+          drawPixelSprite(ctx, SPRITES[inv.type][game.invFrame], inv.x, inv.y, scale, color);
+        }
+
+        // Draw Player Laser Cannon
+        if (game.mode !== 'hit' || Math.floor(game.modeTimer * 14) % 2 === 0) {
+          drawPixelSprite(ctx, SPRITES.player, game.playerX, game.playerY, 2.8, '#42e87a');
+        }
+
+        // Draw Player Laser
+        if (game.playerShot) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(game.playerShot.x - 1.5, game.playerShot.y - 10, 3, 14);
+        }
+
+        // Draw Enemy Zigzag Bolts
+        ctx.strokeStyle = '#ff9248';
+        ctx.lineWidth = 2.6;
+        for (const s of game.enemyShots) {
+          ctx.beginPath();
+          const zig = Math.sin(s.phase) * 3;
+          ctx.moveTo(s.x - zig, s.y - 7);
+          ctx.lineTo(s.x + zig, s.y);
+          ctx.lineTo(s.x - zig, s.y + 7);
+          ctx.stroke();
+        }
+
+        // Popups / hit bursts
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const p of game.pops) {
+          ctx.fillStyle = p.color;
+          ctx.font = p.text === '*' ? 'bold 26px monospace' : 'bold 16px monospace';
+          ctx.fillText(p.text, p.x, p.y);
+        }
+
+        if (game.mode === 'waveclear') {
+          ctx.fillStyle = '#42e87a';
+          ctx.font = '900 28px "Courier New", Courier, monospace';
+          ctx.fillText(`WAVE ${game.wave} CLEARED!`, CRT_W / 2, CRT_H / 2 - 10);
+        } else if (game.mode === 'gameover') {
+          ctx.fillStyle = 'rgba(6, 10, 8, 0.72)';
+          ctx.fillRect(90, 148, CRT_W - 180, 138);
+          ctx.strokeStyle = '#ff5252';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(90, 148, CRT_W - 180, 138);
+
+          ctx.fillStyle = '#ff5c5c';
+          ctx.font = '900 32px "Courier New", Courier, monospace';
+          ctx.fillText('GAME OVER', CRT_W / 2, 186);
+
+          ctx.fillStyle = '#f2ede1';
+          ctx.font = 'bold 16px "Courier New", Courier, monospace';
+          ctx.fillText(`FINAL SCORE: ${String(game.score).padStart(4, '0')}`, CRT_W / 2, 224);
+
+          if (Math.floor(game.attractBlink * 2.2) % 2 === 0) {
+            ctx.fillStyle = '#42e87a';
+            ctx.font = 'bold 15px "Courier New", Courier, monospace';
+            ctx.fillText('PRESS FIRE TO PLAY AGAIN', CRT_W / 2, 258);
+          }
+        }
+      }
+
+      // Optional retro CRT scanlines
+      if (appState.scanlines) {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+        for (let y = 0; y < CRT_H; y += 4) {
+          ctx.fillRect(0, y, CRT_W, 1.5);
+        }
+      }
+
+      crtTexture.needsUpdate = true;
+    }
+
+    const crtTexture = new THREE.CanvasTexture(crtCanvas);
+    crtTexture.colorSpace = THREE.SRGBColorSpace;
+
+    // =========================================================================
+    // 4. Procedural Cabinet & Oak Desk Textures
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+
+        const phase = p * 1.9 + 0.4;
+        for (let i = 0; i < 64; i++) {
+          const baseY = yStart + (i / 64) * plankH;
+          const amp = 2.5 + Math.sin(i * 0.35 + phase) * 3.5;
+          const freq = 0.006 + (i % 7) * 0.0011;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 24, 12, 0.09)' : 'rgba(176, 132, 88, 0.07)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const wave = Math.sin(x * freq + phase + i * 0.22) * amp;
+            const y = Math.min(yStart + plankH - 1, Math.max(yStart + 1, baseY + wave));
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 4.5);
+      return tex;
+    }
+
+    function createMarqueeTexture() {
+      const w = 512;
+      const h = 112;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#181424');
+      grad.addColorStop(0.5, '#2b182c');
+      grad.addColorStop(1, '#181424');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Retro horizontal stripes
+      ctx.fillStyle = '#c9322c';
+      ctx.fillRect(0, 8, w, 6);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(0, 16, w, 4);
+      ctx.fillStyle = '#42e87a';
+      ctx.fillRect(0, h - 14, w, 5);
+
+      // Glowing title
+      ctx.font = '900 44px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#e29b29';
+      ctx.fillText('STAR INVADERS', w / 2 + 2, h / 2 + 4);
+      ctx.fillStyle = '#fff5df';
+      ctx.fillText('STAR INVADERS', w / 2, h / 2 + 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDeckLabelTexture(joystickSide) {
+      const w = 512;
+      const h = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      // Molded vintage cream/putty deck plate
+      ctx.fillStyle = '#e5dbc6';
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle molded border
+      ctx.strokeStyle = 'rgba(36, 29, 25, 0.22)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Retro center racing stripe
+      ctx.fillStyle = '#c9322c';
+      ctx.fillRect(w / 2 - 12, 16, 8, h - 32);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(w / 2 - 2, 16, 8, h - 32);
+      ctx.fillStyle = '#1f5e3b';
+      ctx.fillRect(w / 2 + 8, 16, 6, h - 32);
+
+      const joyX = joystickSide === 'left' ? w * 0.25 : w * 0.75;
+      const fireX = joystickSide === 'left' ? w * 0.75 : w * 0.25;
+
+      ctx.font = '900 22px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#2c241f';
+      ctx.fillText('◀  MOVE  ▶', joyX, h - 28);
+
+      ctx.fillStyle = '#b42520';
+      ctx.fillText('FIRE', fireX, h - 28);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSideStripeTexture() {
+      const w = 256;
+      const h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#252930';
+      ctx.fillRect(0, 0, w, h);
+
+      // Diagonal 1978 arcade side art stripes
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = '#c9322c';
+      ctx.fillRect(-200, -34, 400, 20);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(-200, -10, 400, 16);
+      ctx.fillStyle = '#f4eee1';
+      ctx.fillRect(-200, 10, 400, 10);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. Three.js Scene, Cameras, Lighting & Tabletop Arcade Cabinet
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x1f1711, 42, 95);
+    scene.background = new THREE.Color(0x1f1711);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(
+      36,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      120
+    );
+    const defaultTarget = new THREE.Vector3(0, 3.05, 0.65);
+    const defaultViewDir = new THREE.Vector3(0, 2.35, 11.4).normalize();
+
+    const orthoCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 60);
+    orthoCamera.position.set(0, 3.3, 18);
+    orthoCamera.lookAt(0, 3.1, 0);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    crtTexture.anisotropy = maxAnisotropy;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 1.95;
+    controls.minPolarAngle = 0.2;
+    controls.target.copy(defaultTarget);
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const cabW = 6.5;
+      const cabH = 7.9;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      // Comfortable margin around cabinet for top + bottom HUDs on both mobile portrait & desktop
+      const padW = aspect < 0.85 ? 1.12 : 1.28;
+      const padH = aspect < 0.85 ? 1.52 : 1.38;
+      const distW = ((cabW * padW) / 2) / halfTanH;
+      const distH = ((cabH * padH) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 14.5);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.5);
+      controls.maxDistance = Math.max(28, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredW = 6.9;
+      const desiredH = 9.4;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Warm Desk + Subtle CRT Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.58));
+
+    const hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x5c3e28, 0.56);
+    hemiLight.position.set(0, 14, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.75);
+    keyLight.position.set(6.5, 13.5, 9.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 32;
+    const sb = 8;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xbcd8ff, 0.48);
+    rimLight.position.set(-7, 8, -6);
+    scene.add(rimLight);
+
+    // Subtle green CRT screen spill light onto the control deck
+    const crtGlowLight = new THREE.PointLight(0x42e87a, 0.55, 6.5);
+    crtGlowLight.position.set(0, 3.8, 2.2);
+    scene.add(crtGlowLight);
+
+    // Shared Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({
+        map: oakTex,
+        roughness: 0.74,
+        metalness: 0.02,
+      })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Build 3D Mini Tabletop Arcade Cabinet
+    const cabinetGroup = new THREE.Group();
+    scene.add(cabinetGroup);
+
+    const bodyMat = new THREE.MeshStandardMaterial({
+      color: 0x262a31,
+      roughness: 0.42,
+      metalness: 0.08,
+    });
+
+    const sideTex = createSideStripeTexture();
+    sideTex.anisotropy = maxAnisotropy;
+    const sideMat = new THREE.MeshStandardMaterial({
+      map: sideTex,
+      roughness: 0.42,
+      metalness: 0.06,
+    });
+
+    const bezelMat = new THREE.MeshStandardMaterial({
+      color: 0x14171c,
+      roughness: 0.55,
+      metalness: 0.1,
+    });
+
+    const chromeMat = new THREE.MeshStandardMaterial({
+      color: 0xe6eaef,
+      roughness: 0.16,
+      metalness: 0.9,
+    });
+
+    const ballRedMat = new THREE.MeshStandardMaterial({
+      color: 0xd42b26,
+      roughness: 0.18,
+      metalness: 0.08,
+      emissive: 0x3a0705,
+      emissiveIntensity: 0.25,
+    });
+
+    const fireBtnMat = new THREE.MeshStandardMaterial({
+      color: 0xe0322b,
+      roughness: 0.22,
+      metalness: 0.06,
+      emissive: 0xc92a24,
+      emissiveIntensity: 0.35,
+    });
+
+    // Main Cabinet Body (Lower Base + Upper Monitor Housing)
+    const lowerBase = new THREE.Mesh(
+      new RoundedBoxGeometry(6.0, 1.85, 5.1, 3, 0.14),
+      bodyMat
+    );
+    lowerBase.position.set(0, 0.94, 0.25);
+    lowerBase.castShadow = true;
+    lowerBase.receiveShadow = true;
+    cabinetGroup.add(lowerBase);
+
+    const upperBody = new THREE.Mesh(
+      new RoundedBoxGeometry(6.0, 5.45, 3.6, 3, 0.16),
+      bodyMat
+    );
+    upperBody.position.set(0, 4.5, -0.5);
+    upperBody.castShadow = true;
+    upperBody.receiveShadow = true;
+    cabinetGroup.add(upperBody);
+
+    // Side art cheek panels
+    const sidePanelGeo = new THREE.BoxGeometry(0.12, 6.9, 3.4);
+    [-1, 1].forEach((s) => {
+      const panel = new THREE.Mesh(sidePanelGeo, sideMat);
+      panel.position.set(s * 3.01, 3.65, -0.45);
+      panel.castShadow = true;
+      cabinetGroup.add(panel);
+    });
+
+    // Top Marquee Hood + Backlit "STAR INVADERS" Marquee
+    const marqueeHood = new THREE.Mesh(
+      new RoundedBoxGeometry(6.16, 1.02, 1.15, 2, 0.1),
+      bodyMat
+    );
+    marqueeHood.position.set(0, 6.72, 1.22);
+    marqueeHood.castShadow = true;
+    cabinetGroup.add(marqueeHood);
+
+    const marqueeTex = createMarqueeTexture();
+    marqueeTex.anisotropy = maxAnisotropy;
+    const marqueeMat = new THREE.MeshStandardMaterial({
+      map: marqueeTex,
+      emissiveMap: marqueeTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.65,
+      roughness: 0.25,
+    });
+    const marqueeFace = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.86), marqueeMat);
+    marqueeFace.position.set(0, 6.72, 1.81);
+    cabinetGroup.add(marqueeFace);
+
+    // Recessed CRT Bezel + Live CRT Screen
+    const screenGroup = new THREE.Group();
+    screenGroup.position.set(0, 4.28, 1.24);
+    screenGroup.rotation.x = -0.18; // Tilted slightly upward toward seated player
+    cabinetGroup.add(screenGroup);
+
+    const crtBezel = new THREE.Mesh(
+      new RoundedBoxGeometry(5.48, 4.22, 0.3, 3, 0.12),
+      bezelMat
+    );
+    crtBezel.position.set(0, 0, -0.05);
+    screenGroup.add(crtBezel);
+
+    const crtScreenMat = new THREE.MeshStandardMaterial({
+      map: crtTexture,
+      emissiveMap: crtTexture,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.92,
+      roughness: 0.18,
+      metalness: 0.04,
+    });
+    const crtScreen = new THREE.Mesh(new THREE.PlaneGeometry(4.92, 3.76), crtScreenMat);
+    crtScreen.position.set(0, 0, 0.11);
+    screenGroup.add(crtScreen);
+
+    // Angled Tactile Control Deck
+    const deckGroup = new THREE.Group();
+    deckGroup.position.set(0, 1.72, 2.02);
+    deckGroup.rotation.x = 0.34; // Sloped comfortably toward the player
+    cabinetGroup.add(deckGroup);
+
+    const deckBase = new THREE.Mesh(
+      new RoundedBoxGeometry(5.76, 0.32, 2.1, 2, 0.08),
+      bodyMat
+    );
+    deckBase.castShadow = true;
+    deckBase.receiveShadow = true;
+    deckGroup.add(deckBase);
+
+    const deckPlateMat = new THREE.MeshStandardMaterial({
+      map: createDeckLabelTexture(appState.joystickSide),
+      roughness: 0.48,
+      metalness: 0.02,
+    });
+    const deckPlate = new THREE.Mesh(new THREE.PlaneGeometry(5.42, 1.86), deckPlateMat);
+    deckPlate.rotation.x = -Math.PI / 2;
+    deckPlate.position.set(0, 0.165, 0);
+    deckPlate.receiveShadow = true;
+    deckGroup.add(deckPlate);
+
+    // 3D Ball-Top Arcade Joystick (mounted on deckGroup)
+    const joystickMount = new THREE.Group();
+    deckGroup.add(joystickMount);
+
+    const dustWasher = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.46, 0.06, 28),
+      bezelMat
+    );
+    dustWasher.position.set(0, 0.19, -0.08);
+    joystickMount.add(dustWasher);
+
+    const stickPivot = new THREE.Group();
+    stickPivot.position.set(0, 0.2, -0.08);
+    joystickMount.add(stickPivot);
+
+    const stickShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.068, 0.068, 0.82, 20),
+      chromeMat
+    );
+    stickShaft.position.set(0, 0.41, 0);
+    stickShaft.castShadow = true;
+    stickPivot.add(stickShaft);
+
+    const stickBall = new THREE.Mesh(
+      new THREE.SphereGeometry(0.29, 28, 20),
+      ballRedMat
+    );
+    stickBall.position.set(0, 0.86, 0);
+    stickBall.castShadow = true;
+    stickBall.userData.controlType = 'joystick';
+    stickPivot.add(stickBall);
+
+    // 3D Concave Illuminated Arcade Fire Button (mounted on deckGroup)
+    const fireBtnMount = new THREE.Group();
+    deckGroup.add(fireBtnMount);
+
+    const btnCollar = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.46, 0.51, 0.12, 28),
+      bezelMat
+    );
+    btnCollar.position.set(0, 0.21, -0.08);
+    fireBtnMount.add(btnCollar);
+
+    const btnPlunger = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.36, 0.38, 0.19, 28),
+      fireBtnMat
+    );
+    btnPlunger.position.set(0, 0.29, -0.08);
+    btnPlunger.castShadow = true;
+    btnPlunger.userData.controlType = 'fire';
+    fireBtnMount.add(btnPlunger);
+
+    // Lower front coin-door & speaker louver accent
+    const coinSlot = new THREE.Mesh(
+      new RoundedBoxGeometry(0.68, 0.46, 0.08, 2, 0.02),
+      new THREE.MeshStandardMaterial({
+        color: 0xd4352c,
+        emissive: 0xa81f18,
+        emissiveIntensity: 0.7,
+        roughness: 0.3,
+      })
+    );
+    coinSlot.position.set(0, 0.52, 2.82);
+    cabinetGroup.add(coinSlot);
+
+    function applyControlLayout() {
+      const leftX = -1.42;
+      const rightX = 1.42;
+      const joyOnLeft = appState.joystickSide === 'left';
+      joystickMount.position.set(joyOnLeft ? leftX : rightX, 0, 0);
+      fireBtnMount.position.set(joyOnLeft ? rightX : leftX, 0, 0);
+      ghostDeckEl.classList.toggle('layout-right', !joyOnLeft);
+
+      if (deckPlateMat.map) deckPlateMat.map.dispose();
+      const nextTex = createDeckLabelTexture(appState.joystickSide);
+      nextTex.anisotropy = maxAnisotropy;
+      deckPlateMat.map = nextTex;
+      deckPlateMat.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 6. Multi-Touch, Pointer & Keyboard Input (Simultaneous Move + Fire!)
+    // =========================================================================
+    const activePointers = new Map(); // pointerId -> { role: 'joystick' | 'fire', startX }
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+
+    function getPointerControlRole(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      // First check direct 3D raycast onto the joystick ball or fire button
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects([stickBall, btnPlunger], false);
+      if (hits.length > 0) {
+        return hits[0].object.userData.controlType;
+      }
+
+      // If camera is locked (or in 2D mode), allow generous left/right thumb zones across the screen!
+      if (appState.cameraLocked || appState.viewMode === '2d') {
+        const isLeftHalf = (clientX - rect.left) < rect.width * 0.5;
+        const joyOnLeft = appState.joystickSide === 'left';
+        return (isLeftHalf === joyOnLeft) ? 'joystick' : 'fire';
+      }
+      return null;
+    }
+
+    function recomputeTouchInputs() {
+      let fire = false;
+      let joy = 0;
+      for (const p of activePointers.values()) {
+        if (p.role === 'fire') fire = true;
+        if (p.role === 'joystick') joy = p.axis;
+      }
+      for (const p of ghostPointers.values()) {
+        if (p.role === 'fire') fire = true;
+        if (p.role === 'joystick') joy = p.axis;
+      }
+      input.touchFire = fire;
+      input.touchAxis = joy;
+      if (!fire && !input.keyFire && !input.padFire) {
+        input.fireConsumed = false;
+      }
+    }
+
+    // Multi-touch handlers for the bottom 20% ghosted 2D control deck
+    const ghostPointers = new Map();
+
+    ghostJoyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensure();
+      ghostJoyZone.setPointerCapture(e.pointerId);
+      const rect = ghostJoyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const dx = e.clientX - cx;
+      const initAxis = Math.abs(dx) > 12 ? Math.max(-1, Math.min(1, dx / 44)) : 0;
+      ghostPointers.set(e.pointerId, { role: 'joystick', startX: cx, axis: initAxis });
+      recomputeTouchInputs();
+    });
+
+    ghostJoyZone.addEventListener('pointermove', (e) => {
+      const p = ghostPointers.get(e.pointerId);
+      if (!p || p.role !== 'joystick') return;
+      const dx = e.clientX - p.startX;
+      p.axis = Math.abs(dx) < 5 ? 0 : Math.max(-1, Math.min(1, dx / 42));
+      recomputeTouchInputs();
+    });
+
+    function releaseGhostPointer(e) {
+      if (ghostPointers.has(e.pointerId)) {
+        ghostPointers.delete(e.pointerId);
+        recomputeTouchInputs();
+      }
+    }
+
+    ghostJoyZone.addEventListener('pointerup', releaseGhostPointer);
+    ghostJoyZone.addEventListener('pointercancel', releaseGhostPointer);
+
+    ghostFireZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensure();
+      ghostFireZone.setPointerCapture(e.pointerId);
+      ghostPointers.set(e.pointerId, { role: 'fire', startX: e.clientX, axis: 0 });
+      audio.playSwitchClick(true);
+      recomputeTouchInputs();
+    });
+
+    ghostFireZone.addEventListener('pointerup', releaseGhostPointer);
+    ghostFireZone.addEventListener('pointercancel', releaseGhostPointer);
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (appState.settingsOpen) return;
+      audio.ensure();
+
+      const role = getPointerControlRole(e.clientX, e.clientY);
+      if (!role) {
+        if (appState.viewMode === '3d' && !appState.cameraLocked) {
+          container.classList.add('grabbing');
+        }
+        return;
+      }
+
+      if (role === 'fire') {
+        activePointers.set(e.pointerId, { role: 'fire', startX: e.clientX, axis: 0 });
+        audio.playSwitchClick(true);
+      } else {
+        // Compute initial slight nudge if tapping noticeably left/right of the joystick's screen position
+        const joyWorld = new THREE.Vector3();
+        stickBall.getWorldPosition(joyWorld);
+        joyWorld.project(activeCamera);
+        const rect = renderer.domElement.getBoundingClientRect();
+        const joyScreenX = rect.left + (joyWorld.x * 0.5 + 0.5) * rect.width;
+        const dx = e.clientX - joyScreenX;
+        const initialAxis = Math.abs(dx) > 18 ? Math.max(-1, Math.min(1, dx / 52)) : 0;
+        activePointers.set(e.pointerId, { role: 'joystick', startX: e.clientX, axis: initialAxis });
+      }
+      recomputeTouchInputs();
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const p = activePointers.get(e.pointerId);
+      if (!p) return;
+      if (p.role === 'joystick') {
+        const dx = e.clientX - p.startX;
+        p.axis = Math.abs(dx) < 6 ? 0 : Math.max(-1, Math.min(1, dx / 44));
+        recomputeTouchInputs();
+      }
+    });
+
+    function releasePointer(e) {
+      container.classList.remove('grabbing');
+      if (activePointers.has(e.pointerId)) {
+        activePointers.delete(e.pointerId);
+        recomputeTouchInputs();
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerup', releasePointer);
+    renderer.domElement.addEventListener('pointercancel', releasePointer);
+    renderer.domElement.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') releasePointer(e);
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (appState.settingsOpen) {
+        if (e.key === 'Escape') closeSettings();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'escape' && appState.fullscreenPlay) {
+        exitToCabinet();
+        return;
+      }
+      if (k === 'arrowleft' || k === 'a') {
+        e.preventDefault();
+        audio.ensure();
+        input.keyLeft = true;
+      } else if (k === 'arrowright' || k === 'd') {
+        e.preventDefault();
+        audio.ensure();
+        input.keyRight = true;
+      } else if (k === ' ' || k === 'z' || k === 'arrowup' || k === 'w') {
+        e.preventDefault();
+        audio.ensure();
+        if (!input.keyFire) audio.playSwitchClick(true);
+        input.keyFire = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') input.keyLeft = false;
+      else if (k === 'arrowright' || k === 'd') input.keyRight = false;
+      else if (k === ' ' || k === 'z' || k === 'arrowup' || k === 'w') {
+        input.keyFire = false;
+        if (!input.touchFire) input.fireConsumed = false;
+      }
+    });
+
+    // =========================================================================
+    // 7. HUD, Camera Lock & Settings Modal Wiring
+    // =========================================================================
+    const scoreDisplayEl = document.getElementById('score-display');
+    const hiScoreDisplayEl = document.getElementById('hiscore-display');
+    const waveDisplayEl = document.getElementById('wave-display');
+    const livesDisplayEl = document.getElementById('lives-display');
+    const statusTextEl = document.getElementById('status-text');
+    const startBtn = document.getElementById('btn-start');
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+
+    const settingsModal = document.getElementById('settings-modal');
+    const layoutLeftBtn = document.getElementById('layout-left');
+    const layoutRightBtn = document.getElementById('layout-right');
+    const toggleScanlinesBtn = document.getElementById('toggle-scanlines');
+    const settingsHiScoreVal = document.getElementById('settings-hiscore-val');
+
+    function syncHUD() {
+      scoreDisplayEl.textContent = String(game.score).padStart(4, '0');
+      hiScoreDisplayEl.textContent = String(appState.hiScore).padStart(4, '0');
+      waveDisplayEl.textContent = String(game.wave);
+      livesDisplayEl.textContent = String(Math.max(0, game.lives));
+      settingsHiScoreVal.textContent = `${String(appState.hiScore).padStart(4, '0')} pts (stored locally)`;
+
+      startBtn.textContent = game.mode === 'playing' || game.mode === 'hit' || game.mode === 'waveclear'
+        ? 'Restart'
+        : 'Start';
+
+      if (game.mode === 'attract') {
+        statusTextEl.textContent = 'Press Fire or Space to start';
+      } else if (game.mode === 'playing') {
+        const sideLabel = appState.joystickSide === 'left'
+          ? 'Drag left to move • Tap right to fire'
+          : 'Tap left to fire • Drag right to move';
+        statusTextEl.textContent = sideLabel;
+      } else if (game.mode === 'hit') {
+        statusTextEl.textContent = game.lives > 0 ? 'Ship hit! Re-deploying...' : 'Defense breached!';
+      } else if (game.mode === 'waveclear') {
+        statusTextEl.textContent = `Wave ${game.wave} cleared! Next wave incoming...`;
+      } else if (game.mode === 'gameover') {
+        statusTextEl.textContent = `Game Over — Score ${String(game.score).padStart(4, '0')} (Press Fire to retry)`;
+      }
+    }
+
+    function syncSettingsUI() {
+      layoutLeftBtn.classList.toggle('active', appState.joystickSide === 'left');
+      layoutRightBtn.classList.toggle('active', appState.joystickSide === 'right');
+      toggleScanlinesBtn.textContent = appState.scanlines ? 'On' : 'Off';
+      toggleScanlinesBtn.classList.toggle('active-toggle', appState.scanlines);
+      settingsHiScoreVal.textContent = `${String(appState.hiScore).padStart(4, '0')} pts (stored locally)`;
+    }
+
+    function openSettings() {
+      appState.settingsOpen = true;
+      syncSettingsUI();
+      settingsModal.classList.add('visible');
+    }
+
+    function closeSettings() {
+      appState.settingsOpen = false;
+      settingsModal.classList.remove('visible');
+      syncHUD();
+    }
+
+    function syncCameraState() {
+      const is2D = appState.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !appState.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || appState.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && appState.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    startBtn.addEventListener('click', () => startNewGame());
+
+    view3dBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode !== '3d') {
+        appState.viewMode = '3d';
+        syncCameraState();
+      }
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode !== '2d') {
+        appState.viewMode = '2d';
+        syncCameraState();
+      }
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode === '2d') return;
+      appState.cameraLocked = !appState.cameraLocked;
+      syncCameraState();
+    });
+
+    function toggleSound() {
+      audio.ensure();
+      appState.soundEnabled = !appState.soundEnabled;
+      if (!appState.soundEnabled) audio.setUfoActive(false);
+      soundBtn.classList.toggle('muted', !appState.soundEnabled);
+      soundIcon.innerHTML = appState.soundEnabled ? '&#128266;' : '&#128263;';
+      btn2dSound.innerHTML = appState.soundEnabled ? '&#128266;' : '&#128263;';
+      if (appState.soundEnabled) audio.playSwitchClick(false);
+    }
+
+    soundBtn.addEventListener('click', toggleSound);
+    btn2dSound.addEventListener('click', toggleSound);
+    document.getElementById('btn-2d-settings').addEventListener('click', () => {
+      audio.ensure();
+      openSettings();
+    });
+    document.getElementById('btn-exit-cabinet').addEventListener('click', () => {
+      audio.ensure();
+      exitToCabinet();
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      audio.ensure();
+      openSettings();
+    });
+    document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+    document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    layoutLeftBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.joystickSide = 'left';
+      saveSetting(STORAGE_KEYS.layout, 'left');
+      applyControlLayout();
+      syncSettingsUI();
+      syncHUD();
+      audio.playSwitchClick(false);
+    });
+
+    layoutRightBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.joystickSide = 'right';
+      saveSetting(STORAGE_KEYS.layout, 'right');
+      applyControlLayout();
+      syncSettingsUI();
+      syncHUD();
+      audio.playSwitchClick(false);
+    });
+
+    toggleScanlinesBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.scanlines = !appState.scanlines;
+      saveSetting(STORAGE_KEYS.scanlines, appState.scanlines ? '1' : '0');
+      syncSettingsUI();
+      audio.playSwitchClick(false);
+    });
+
+    document.getElementById('btn-reset-hiscore').addEventListener('click', () => {
+      audio.ensure();
+      appState.hiScore = 0;
+      saveHiScore(0);
+      syncSettingsUI();
+      syncHUD();
+      audio.playSwitchClick(true);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (appState.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      if (appState.fullscreenPlay) resizePlayCanvas();
+    });
+
+    // =========================================================================
+    // 8. Main Animation Loop (3D Cabinet Attract -> Fullscreen 2D Action)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let currentStickTilt = 0;
+    let currentBtnPress = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      pollGamepad();
+
+      if (!appState.settingsOpen) {
+        updateGame(dt);
+      }
+      renderCRT();
+
+      const axis = getMoveAxis();
+      const joyDir = axis < -0.25 ? -1 : axis > 0.25 ? 1 : 0;
+      if (joyDir !== 0 && joyDir !== input.lastJoyDir && !appState.settingsOpen) {
+        audio.playSwitchClick(false);
+      }
+      input.lastJoyDir = joyDir;
+
+      if (appState.fullscreenPlay) {
+        // Fullscreen 2D action (skip Three.js WebGL render for max responsiveness)
+        playCtx.imageSmoothingEnabled = false;
+        playCtx.clearRect(0, 0, playCanvas.width, playCanvas.height);
+        playCtx.drawImage(crtCanvas, 0, 0, playCanvas.width, playCanvas.height);
+
+        // Animate bottom 20% ghosted joystick knob & fire button
+        ghostJoyKnob.style.transform = `translate(${(axis * 26).toFixed(1)}px, 0px)`;
+        ghostFireBtn.classList.toggle('pressed', isFirePressed());
+      } else {
+        if (appState.viewMode === '3d') {
+          controls.update();
+        }
+        const targetTilt = -axis * 0.46;
+        currentStickTilt += (targetTilt - currentStickTilt) * (1 - Math.exp(-22 * dt));
+        stickPivot.rotation.z = currentStickTilt;
+
+        const fireDown = isFirePressed() ? 1 : 0;
+        currentBtnPress += (fireDown - currentBtnPress) * (1 - Math.exp(-28 * dt));
+        btnPlunger.position.y = 0.29 - currentBtnPress * 0.11;
+        fireBtnMat.emissiveIntensity = 0.32 + currentBtnPress * 0.65;
+
+        renderer.render(scene, activeCamera);
+      }
+    }
+
+    // =========================================================================
+    // 9. Bootstrap
+    // =========================================================================
+    applyControlLayout();
+    fitPerspectiveCamera();
+    updateOrthoFrustum();
+    syncCameraState();
+    syncSettingsUI();
+    syncHUD();
+    animate();
+  </script>
+</body>
+</html>

@@ -17,6 +17,8 @@
       --teal-dark: #144a44;
       --felt: #1f5e3b;
       --felt-dark: #144027;
+      --arcade: #175c7a;
+      --arcade-dark: #0e3d52;
       --mustard: #d4962a;
       --ink: #241b15;
       --ink-soft: rgba(36, 27, 21, 0.68);
@@ -229,6 +231,18 @@
         linear-gradient(135deg, #5b3c25 0%, #362214 100%);
     }
 
+    .card-stage.theme-arcade-red {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(66, 232, 122, 0.2), transparent 55%),
+        linear-gradient(135deg, #27222b 0%, #151218 100%);
+    }
+
+    .card-stage.theme-arcade-cyan {
+      background:
+        radial-gradient(circle at 50% 25%, rgba(90, 228, 255, 0.22), transparent 55%),
+        linear-gradient(135deg, #1b2738 0%, #0f1622 100%);
+    }
+
     .catalog-no {
       position: absolute;
       top: 12px;
@@ -351,6 +365,15 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.26);
     }
 
+    .play-btn.arcade {
+      background: linear-gradient(180deg, #1f769c 0%, var(--arcade) 100%);
+      border-color: var(--arcade-dark);
+      box-shadow:
+        0 4px 0 var(--arcade-dark),
+        0 8px 16px rgba(14, 61, 82, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
     .game-card:active .play-btn {
       transform: translateY(3px);
       box-shadow:
@@ -368,6 +391,12 @@
       box-shadow:
         0 1px 0 var(--felt-dark),
         0 3px 8px rgba(20, 64, 39, 0.26);
+    }
+
+    .game-card:active .play-btn.arcade {
+      box-shadow:
+        0 1px 0 var(--arcade-dark),
+        0 3px 8px rgba(14, 61, 82, 0.26);
     }
 
     /* Coming Soon Workbench Shelf */
@@ -456,9 +485,17 @@
     <section aria-labelledby="playable-heading">
       <div class="section-header">
         <h2 class="section-title" id="playable-heading">On the Tabletop</h2>
-        <span class="section-count" id="playable-count">2 Playable Games</span>
+        <span class="section-count" id="playable-count">3 Playable Games</span>
       </div>
       <div class="games-grid" id="games-grid"></div>
+    </section>
+
+    <section aria-labelledby="arcade-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="arcade-heading">Mini Arcade</h2>
+        <span class="section-count" id="arcade-count">2 Tabletop Cabinets</span>
+      </div>
+      <div class="games-grid" id="arcade-grid"></div>
     </section>
 
     <section aria-labelledby="soon-heading">
@@ -588,6 +625,75 @@
       },
     ];
 
+    const ARCADE_GAMES = [
+      {
+        id: 'space-invaders',
+        catalogNo: 'ARCADE 01',
+        era: '1978 CRT',
+        title: 'Star Invaders',
+        href: 'space-invaders.html',
+        theme: 'arcade-red',
+        btnClass: '',
+        description:
+          'Miniature 1978 tabletop arcade cabinet with accelerating 4-note bass march, destructible bunkers, physical 3D ball-top joystick & fire button, and L/R layout settings.',
+        features: ['3D Joystick & Fire', 'L/R Swap', 'Saved Hi-Score', '3D / 2D View'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="26" y="12" width="108" height="136" rx="14" fill="#262A31" stroke="#121418" stroke-width="4"/>
+            <rect x="34" y="18" width="92" height="18" rx="4" fill="#2B182C" stroke="#E29B29" stroke-width="1.5"/>
+            <text x="80" y="30" text-anchor="middle" fill="#FFF5DF" font-size="8.5" font-weight="900" font-family="system-ui, sans-serif">STAR INVADERS</text>
+            <rect x="36" y="42" width="88" height="62" rx="6" fill="#070B0A" stroke="#111419" stroke-width="3"/>
+            <rect x="52" y="52" width="12" height="8" rx="1" fill="#FFE066"/>
+            <rect x="74" y="52" width="12" height="8" rx="1" fill="#FFE066"/>
+            <rect x="96" y="52" width="12" height="8" rx="1" fill="#FFE066"/>
+            <rect x="52" y="66" width="12" height="8" rx="1" fill="#7EE4FF"/>
+            <rect x="74" y="66" width="12" height="8" rx="1" fill="#7EE4FF"/>
+            <rect x="96" y="66" width="12" height="8" rx="1" fill="#7EE4FF"/>
+            <rect x="46" y="84" width="14" height="6" rx="1" fill="#42E87A"/>
+            <rect x="73" y="84" width="14" height="6" rx="1" fill="#42E87A"/>
+            <rect x="100" y="84" width="14" height="6" rx="1" fill="#42E87A"/>
+            <rect x="74" y="95" width="12" height="5" fill="#42E87A"/>
+            <rect x="79" y="75" width="2" height="12" fill="#FFFFFF"/>
+            <rect x="34" y="110" width="92" height="28" rx="5" fill="#E5DBC6"/>
+            <circle cx="58" cy="124" r="9" fill="#1A1D22"/>
+            <circle cx="58" cy="121" r="6" fill="#D42B26"/>
+            <circle cx="104" cy="124" r="8" fill="#1A1D22"/>
+            <circle cx="104" cy="123" r="6" fill="#E0322B"/>
+          </svg>
+        `,
+      },
+      {
+        id: 'asteroid-crusher',
+        catalogNo: 'ARCADE 02',
+        era: '1980 Vector',
+        title: 'Asteroid Crusher',
+        href: 'asteroid-crusher.html',
+        theme: 'arcade-cyan',
+        btnClass: 'arcade',
+        description:
+          'Glowing 1980s vector CRT tabletop cabinet with inertia drift, splitting asteroids, enemy saucers, and physical 3D Joystick + Fire, Thrust & Warp buttons.',
+        features: ['Fire / Thrust / Warp', 'Vector CRT', 'L/R Swap', 'Saved Hi-Score'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="26" y="12" width="108" height="136" rx="14" fill="#1D2533" stroke="#0E131B" stroke-width="4"/>
+            <rect x="34" y="18" width="92" height="18" rx="4" fill="#122740" stroke="#25B8D9" stroke-width="1.5"/>
+            <text x="80" y="30" text-anchor="middle" fill="#EEFAFF" font-size="7.5" font-weight="900" font-family="system-ui, sans-serif">ASTEROID CRUSHER</text>
+            <rect x="36" y="42" width="88" height="62" rx="6" fill="#05080D" stroke="#0F141B" stroke-width="3"/>
+            <polygon points="52,52 64,48 70,58 62,67 49,63" stroke="#9EF3FF" stroke-width="2" fill="none"/>
+            <polygon points="104,54 114,58 111,70 98,66" stroke="#9EF3FF" stroke-width="2" fill="none"/>
+            <polygon points="80,66 73,83 80,79 87,83" stroke="#FFFFFF" stroke-width="2" fill="none"/>
+            <polyline points="77,81 80,89 83,81" stroke="#FFAE42" stroke-width="1.8" fill="none"/>
+            <rect x="34" y="110" width="92" height="28" rx="5" fill="#E3DAC7"/>
+            <circle cx="55" cy="124" r="9" fill="#151922"/>
+            <circle cx="55" cy="121" r="6" fill="#20A8CC"/>
+            <circle cx="94" cy="126" r="6" fill="#E0322B"/>
+            <circle cx="110" cy="119" r="5" fill="#24B9DB"/>
+            <circle cx="110" cy="131" r="4.5" fill="#E8A32C"/>
+          </svg>
+        `,
+      },
+    ];
+
     const COMING_SOON = [
       {
         name: 'Klotski / Traffic Jam',
@@ -603,27 +709,35 @@
       },
     ];
 
+    function renderGameCards(targetEl, list) {
+      targetEl.innerHTML = list.map((g) => `
+        <a class="game-card" href="${g.href}">
+          <div class="card-stage theme-${g.theme}">
+            <span class="catalog-no">${g.catalogNo}</span>
+            <span class="era-tag">${g.era}</span>
+            ${g.svg}
+          </div>
+          <div class="card-body">
+            <h3 class="card-title">${g.title}</h3>
+            <p class="card-desc">${g.description}</p>
+            <div class="feature-pills">
+              ${g.features.map((f) => `<span class="pill">${f}</span>`).join('')}
+            </div>
+            <span class="play-btn ${g.btnClass}">Play Now &rarr;</span>
+          </div>
+        </a>
+      `).join('');
+    }
+
     const gamesGrid = document.getElementById('games-grid');
     document.getElementById('playable-count').textContent =
       `${GAMES.length} Playable Game${GAMES.length === 1 ? '' : 's'}`;
+    renderGameCards(gamesGrid, GAMES);
 
-    gamesGrid.innerHTML = GAMES.map((g) => `
-      <a class="game-card" href="${g.href}">
-        <div class="card-stage theme-${g.theme}">
-          <span class="catalog-no">${g.catalogNo}</span>
-          <span class="era-tag">${g.era}</span>
-          ${g.svg}
-        </div>
-        <div class="card-body">
-          <h3 class="card-title">${g.title}</h3>
-          <p class="card-desc">${g.description}</p>
-          <div class="feature-pills">
-            ${g.features.map((f) => `<span class="pill">${f}</span>`).join('')}
-          </div>
-          <span class="play-btn ${g.btnClass}">Play Now &rarr;</span>
-        </div>
-      </a>
-    `).join('');
+    const arcadeGrid = document.getElementById('arcade-grid');
+    document.getElementById('arcade-count').textContent =
+      `${ARCADE_GAMES.length} Tabletop Cabinet${ARCADE_GAMES.length === 1 ? '' : 's'}`;
+    renderGameCards(arcadeGrid, ARCADE_GAMES);
 
     const soonGrid = document.getElementById('soon-grid');
     soonGrid.innerHTML = COMING_SOON.map((item) => `

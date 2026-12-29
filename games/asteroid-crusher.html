@@ -1,0 +1,2890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Asteroid Crusher — Mini Arcade — Tactile Games</title>
+  <style>
+    :root {
+      --vec-cyan: #25b8d9;
+      --vec-cyan-dark: #157d96;
+      --vec-amber: #e29b29;
+      --arcade-red: #c9322c;
+      --arcade-red-dark: #8f1d19;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1b1511;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: #175c7a;
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(15, 65, 88, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 46px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.hi {
+      color: #157d96;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(16, 14, 18, 0.74);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(118, 226, 255, 0.24);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #6ee8ff;
+      box-shadow: 0 0 8px #6ee8ff;
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: #157d96;
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: #175c7a;
+      color: var(--cream);
+      border-color: #0e3e54;
+      box-shadow: 0 3px 10px rgba(23, 92, 122, 0.34);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #1d7094;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(23, 92, 122, 0.15);
+      border-color: rgba(23, 92, 122, 0.45);
+      color: #0e3e54;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Fullscreen 2D Active Gameplay Overlay (80% Vector Action + 20% Ghosted Controls) */
+    .play-stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      background: #04070c;
+      z-index: 18;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .play-stage.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .play-screen-wrap {
+      position: relative;
+      flex: 1 1 80%;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0c1824 0%, #04070c 75%);
+    }
+
+    #play-canvas {
+      display: block;
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    .play-mini-bar {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      z-index: 4;
+    }
+
+    .mini-btn {
+      border: 1px solid rgba(158, 243, 255, 0.2);
+      background: rgba(10, 18, 28, 0.65);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(235, 248, 255, 0.9);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .mini-btn:hover {
+      background: rgba(20, 36, 52, 0.85);
+      border-color: rgba(158, 243, 255, 0.4);
+    }
+
+    .gamepad-badge {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #7ce8ff;
+      background: rgba(23, 92, 122, 0.38);
+      border: 1px solid rgba(124, 232, 255, 0.4);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .gamepad-badge.connected {
+      display: inline-flex;
+    }
+
+    /* Bottom 20% Ghosted Arcade Control Deck */
+    .ghost-deck {
+      height: 20vh;
+      min-height: 122px;
+      max-height: 196px;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      background: linear-gradient(180deg, rgba(10, 18, 28, 0.7) 0%, rgba(4, 7, 12, 0.95) 100%);
+      border-top: 1px solid rgba(90, 228, 255, 0.22);
+      touch-action: none;
+    }
+
+    .ghost-deck.layout-right {
+      flex-direction: row-reverse;
+    }
+
+    .ghost-zone {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      touch-action: none;
+    }
+
+    .ghost-joy-gate {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(158, 243, 255, 0.24);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.48);
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .ghost-joy-arrows {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 800;
+      color: rgba(158, 243, 255, 0.34);
+      pointer-events: none;
+    }
+
+    .ghost-joy-knob {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, rgba(110, 232, 255, 0.72), rgba(28, 148, 184, 0.56));
+      border: 2px solid rgba(176, 244, 255, 0.58);
+      box-shadow: 0 4px 14px rgba(37, 184, 217, 0.36);
+      transition: transform 0.04s linear;
+      pointer-events: none;
+    }
+
+    .ghost-btn-cluster {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      height: 100%;
+    }
+
+    .ghost-btn-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .ghost-act-btn {
+      border-radius: 50%;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      display: grid;
+      place-items: center;
+      touch-action: none;
+      cursor: pointer;
+      transition: transform 0.06s ease, background 0.08s ease, box-shadow 0.08s ease, opacity 0.15s ease;
+    }
+
+    .ghost-act-btn.fire {
+      width: 76px;
+      height: 76px;
+      font-size: 12px;
+      color: rgba(255, 240, 235, 0.88);
+      background: radial-gradient(circle at 38% 32%, rgba(255, 108, 100, 0.45), rgba(186, 38, 32, 0.32));
+      border: 2px solid rgba(255, 134, 126, 0.54);
+      box-shadow: 0 0 16px rgba(201, 50, 44, 0.24);
+    }
+
+    .ghost-act-btn.fire.pressed {
+      transform: scale(0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(255, 132, 122, 0.82), rgba(214, 48, 40, 0.66));
+      box-shadow: 0 0 24px rgba(255, 92, 84, 0.55);
+    }
+
+    .ghost-act-btn.thrust {
+      width: 62px;
+      height: 62px;
+      font-size: 10px;
+      color: rgba(232, 250, 255, 0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(92, 224, 255, 0.44), rgba(24, 138, 170, 0.32));
+      border: 2px solid rgba(118, 234, 255, 0.54);
+      box-shadow: 0 0 14px rgba(37, 184, 217, 0.24);
+    }
+
+    .ghost-act-btn.thrust.pressed {
+      transform: scale(0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(132, 238, 255, 0.82), rgba(37, 184, 217, 0.68));
+      box-shadow: 0 0 22px rgba(90, 228, 255, 0.58);
+    }
+
+    .ghost-act-btn.warp {
+      width: 52px;
+      height: 52px;
+      font-size: 9.5px;
+      color: rgba(255, 246, 224, 0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(255, 202, 88, 0.42), rgba(186, 120, 18, 0.3));
+      border: 2px solid rgba(255, 210, 102, 0.52);
+      box-shadow: 0 0 12px rgba(226, 155, 41, 0.22);
+    }
+
+    .ghost-act-btn.warp.cooling {
+      opacity: 0.42;
+    }
+
+    .ghost-act-btn.warp.pressed {
+      transform: scale(0.9);
+      background: radial-gradient(circle at 38% 32%, rgba(255, 218, 118, 0.82), rgba(226, 155, 41, 0.68));
+      box-shadow: 0 0 20px rgba(255, 210, 102, 0.6);
+    }
+
+    /* Settings Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(16, 11, 7, 0.46);
+      backdrop-filter: blur(5px);
+      -webkit-backdrop-filter: blur(5px);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .modal-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 22px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 60px rgba(14, 9, 5, 0.46);
+      transform: translateY(12px) scale(0.96);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 370px;
+      width: calc(100vw - 36px);
+    }
+
+    .modal-overlay.visible .modal-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(36, 29, 25, 0.1);
+    }
+
+    .setting-row-inline {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .setting-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .setting-help {
+      font-size: 11.5px;
+      color: rgba(36, 29, 25, 0.62);
+    }
+
+    .setting-row .segmented {
+      width: 100%;
+    }
+
+    .setting-row .segmented button {
+      flex: 1;
+      padding: 8px 10px;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .modal-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 11px;
+        gap: 9px;
+      }
+      .status-pill {
+        font-size: 11.5px;
+        padding: 4px 11px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 9px;
+        gap: 6px;
+      }
+      .btn {
+        padding: 7px 10px;
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Asteroid Crusher Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge">AC</div>
+        <span class="brand-title">Asteroid Crusher</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score-display">0000</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Hi-Score</span>
+          <span class="stat-value hi" id="hiscore-display">0000</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Wave</span>
+          <span class="stat-value" id="wave-display">1</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Lives</span>
+          <span class="stat-value" id="lives-display">3</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Press Fire or Space to launch</span>
+    </div>
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Asteroid Crusher Controls">
+    <button type="button" class="btn btn-primary" id="btn-start">Start</button>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-settings" aria-label="Arcade Settings" title="Settings">
+      <span>&#9881;</span>
+      <span>Settings</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+      <span id="sound-label">Sound</span>
+    </button>
+  </nav>
+
+  <!-- Fullscreen 2D Active Play Stage (80% Vector CRT + 20% Ghosted Controls) -->
+  <div class="play-stage" id="play-stage" aria-label="Asteroid Crusher Fullscreen Play">
+    <div class="play-screen-wrap" id="play-screen-wrap">
+      <canvas id="play-canvas"></canvas>
+      <div class="play-mini-bar">
+        <span class="gamepad-badge" id="gamepad-badge">&#127918; Pad</span>
+        <button type="button" class="mini-btn" id="btn-2d-settings" title="Settings">&#9881;</button>
+        <button type="button" class="mini-btn" id="btn-2d-sound" title="Toggle Sound">&#128266;</button>
+        <button type="button" class="mini-btn" id="btn-exit-cabinet" title="Return to 3D Cabinet">&larr; Cabinet</button>
+      </div>
+    </div>
+    <div class="ghost-deck" id="ghost-deck">
+      <div class="ghost-zone" id="ghost-joy-zone" aria-label="Joystick Control">
+        <div class="ghost-joy-gate">
+          <div class="ghost-joy-arrows"><span>&#9664;</span><span>&#9654;</span></div>
+          <div class="ghost-joy-knob" id="ghost-joy-knob"></div>
+        </div>
+      </div>
+      <div class="ghost-zone" aria-label="Action Buttons">
+        <div class="ghost-btn-cluster">
+          <div class="ghost-act-btn fire" id="ghost-fire-btn" role="button" aria-label="Fire">FIRE</div>
+          <div class="ghost-btn-col">
+            <div class="ghost-act-btn thrust" id="ghost-thrust-btn" role="button" aria-label="Thrust">THRUST</div>
+            <div class="ghost-act-btn warp" id="ghost-warp-btn" role="button" aria-label="Warp">WARP</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settings-title">Arcade Settings</h2>
+        <button type="button" class="btn btn-icon" id="btn-settings-close" aria-label="Close Settings">&times;</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">Control Deck Layout</div>
+          <div class="setting-help">Swaps the 3D joystick &amp; Fire/Thrust/Warp cluster</div>
+        </div>
+        <div class="segmented" role="group" aria-label="Joystick Side">
+          <button type="button" id="layout-left" class="active">Joystick Left</button>
+          <button type="button" id="layout-right">Joystick Right</button>
+        </div>
+      </div>
+
+      <div class="setting-row setting-row-inline">
+        <div>
+          <div class="setting-label">Phosphor Glow</div>
+          <div class="setting-help">Classic 1980s vector CRT bloom</div>
+        </div>
+        <button type="button" class="btn active-toggle" id="toggle-glow">On</button>
+      </div>
+
+      <div class="setting-row setting-row-inline">
+        <div>
+          <div class="setting-label">Saved High Score</div>
+          <div class="setting-help" id="settings-hiscore-val">0000 pts (stored locally)</div>
+        </div>
+        <button type="button" class="btn" id="btn-reset-hiscore">Reset</button>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" class="btn btn-primary" id="btn-settings-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. Persisted Settings & High Score (localStorage)
+    // =========================================================================
+    const STORAGE_KEYS = {
+      hiScore: 'tactile_asteroid_crusher_hiscore',
+      layout: 'tactile_asteroid_crusher_layout', // 'left' | 'right'
+      glow: 'tactile_asteroid_crusher_glow',     // '1' | '0'
+    };
+
+    function loadHiScore() {
+      try {
+        const n = parseInt(localStorage.getItem(STORAGE_KEYS.hiScore) || '0', 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveHiScore(val) {
+      try {
+        localStorage.setItem(STORAGE_KEYS.hiScore, String(val));
+      } catch {}
+    }
+
+    function loadSetting(key, fallback) {
+      try {
+        const v = localStorage.getItem(key);
+        return v !== null ? v : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveSetting(key, val) {
+      try {
+        localStorage.setItem(key, String(val));
+      } catch {}
+    }
+
+    const appState = {
+      joystickSide: loadSetting(STORAGE_KEYS.layout, 'left'),
+      vectorGlow: loadSetting(STORAGE_KEYS.glow, '1') !== '0',
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+      hiScore: loadHiScore(),
+      settingsOpen: false,
+      fullscreenPlay: false,
+      gamepadConnected: false,
+    };
+
+    // =========================================================================
+    // 2. Classic 1980s Asteroids Vector Audio + Tactile Switches
+    // =========================================================================
+    class VectorAudio {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuf = null;
+        this.thrustNode = null;
+        this.thrustGain = null;
+        this.saucerOsc = null;
+        this.saucerLfo = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.6);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+          this.noiseBuf = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playHeartbeat(highBeat) {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        const f = highBeat ? 76 : 62;
+        osc.frequency.setValueAtTime(f, now);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.72, now + 0.085);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.24, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playLaser() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(1450, now);
+        osc.frequency.exponentialRampToValueAtTime(220, now + 0.11);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.095, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      playExplosion(size = 3) {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const dur = size === 3 ? 0.36 : size === 2 ? 0.24 : 0.15;
+        const cutoff = size === 3 ? 340 : size === 2 ? 560 : 880;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(cutoff, now);
+        lp.frequency.exponentialRampToValueAtTime(70, now + dur);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(size === 3 ? 0.26 : 0.19, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        noise.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + dur + 0.02);
+      }
+
+      playWarp() {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(1680, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.26);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.3);
+      }
+
+      setThrusting(active) {
+        if (!active || !appState.soundEnabled) {
+          if (this.thrustNode) {
+            try { this.thrustNode.stop(); } catch {}
+            this.thrustNode = null;
+            this.thrustGain = null;
+          }
+          return;
+        }
+        if (this.thrustNode) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        src.loop = true;
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'bandpass';
+        lp.frequency.setValueAtTime(155, ctx.currentTime);
+        lp.Q.setValueAtTime(1.1, ctx.currentTime);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.14, ctx.currentTime);
+
+        src.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        src.start();
+        this.thrustNode = src;
+        this.thrustGain = g;
+      }
+
+      setSaucerActive(active, small = false) {
+        if (!active || !appState.soundEnabled) {
+          if (this.saucerOsc) {
+            try { this.saucerOsc.stop(); } catch {}
+            try { this.saucerLfo.stop(); } catch {}
+            this.saucerOsc = null;
+            this.saucerLfo = null;
+          }
+          return;
+        }
+        if (this.saucerOsc) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(small ? 680 : 440, now);
+
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(small ? 11 : 7, now);
+        const lg = ctx.createGain();
+        lg.gain.setValueAtTime(small ? 130 : 90, now);
+        lfo.connect(lg);
+        lg.connect(osc.frequency);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.06, now);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        lfo.start(now);
+
+        this.saucerOsc = osc;
+        this.saucerLfo = lfo;
+      }
+
+      playSwitchClick(heavy = false) {
+        if (!appState.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(heavy ? 740 : 1220, now);
+        osc.frequency.exponentialRampToValueAtTime(heavy ? 240 : 460, now + 0.018);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(heavy ? 0.08 : 0.045, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.024);
+      }
+    }
+
+    const audio = new VectorAudio();
+
+    // =========================================================================
+    // 3. Asteroid Crusher Vector CRT Engine (560x440 Live CanvasTexture)
+    // =========================================================================
+    const CRT_W = 560;
+    const CRT_H = 440;
+    const crtCanvas = document.createElement('canvas');
+    crtCanvas.width = CRT_W;
+    crtCanvas.height = CRT_H;
+    const crtCtx = crtCanvas.getContext('2d');
+
+    const game = {
+      mode: 'attract', // 'attract' | 'playing' | 'respawn' | 'gameover'
+      score: 0,
+      wave: 1,
+      lives: 3,
+      nextExtraLife: 10000,
+      ship: {
+        x: CRT_W / 2,
+        y: CRT_H / 2,
+        vx: 0,
+        vy: 0,
+        angle: -Math.PI / 2,
+        invuln: 0,
+        warpCooldown: 0,
+        warpFlash: 0,
+      },
+      bullets: [],      // [{ x, y, vx, vy, ttl }]
+      enemyBullets: [], // [{ x, y, vx, vy, ttl }]
+      asteroids: [],    // [{ x, y, vx, vy, r, size, rot, rotVel, verts }]
+      particles: [],    // [{ x, y, vx, vy, ttl, maxTtl, color }]
+      saucer: null,     // { x, y, vx, vy, small, shootTimer, dirTimer }
+      saucerTimer: 12,
+      beatTimer: 0.7,
+      beatHigh: false,
+      fireCooldown: 0,
+      modeTimer: 0,
+      blink: 0,
+    };
+
+    const input = {
+      keyLeft: false,
+      keyRight: false,
+      keyThrust: false,
+      keyFire: false,
+      keyWarp: false,
+      touchAxisX: 0,
+      touchAxisY: 0,
+      touchFire: false,
+      touchThrust: false,
+      touchWarp: false,
+      padAxisX: 0,
+      padAxisY: 0,
+      padFire: false,
+      padThrust: false,
+      padWarp: false,
+      padStartPrev: false,
+      fireConsumed: false,
+      warpConsumed: false,
+      lastJoyDir: 0,
+    };
+
+    function getRotateAxis() {
+      let kb = 0;
+      if (input.keyLeft) kb -= 1;
+      if (input.keyRight) kb += 1;
+      if (kb !== 0) return kb;
+      if (Math.abs(input.touchAxisX) > 0.04) return Math.max(-1, Math.min(1, input.touchAxisX));
+      return Math.max(-1, Math.min(1, input.padAxisX));
+    }
+
+    function isThrusting() {
+      return input.keyThrust || input.touchThrust || input.padThrust;
+    }
+
+    function isFirePressed() {
+      return input.keyFire || input.touchFire || input.padFire;
+    }
+
+    function isWarpPressed() {
+      return input.keyWarp || input.touchWarp || input.padWarp;
+    }
+
+    function pollGamepad() {
+      if (!navigator.getGamepads) return;
+      const pads = navigator.getGamepads();
+      let activePad = null;
+      for (const p of pads) {
+        if (p && p.connected) {
+          activePad = p;
+          break;
+        }
+      }
+      const connected = !!activePad;
+      if (connected !== appState.gamepadConnected) {
+        appState.gamepadConnected = connected;
+        gamepadBadgeEl.classList.toggle('connected', connected);
+      }
+      if (!activePad) {
+        input.padAxisX = 0;
+        input.padAxisY = 0;
+        input.padFire = false;
+        input.padThrust = false;
+        input.padWarp = false;
+        input.padStartPrev = false;
+        return;
+      }
+
+      const dz = 0.22;
+      let ax = activePad.axes && activePad.axes.length > 0 ? activePad.axes[0] : 0;
+      if (Math.abs(ax) < dz) ax = 0;
+      if (activePad.buttons[14]?.pressed) ax = -1;
+      else if (activePad.buttons[15]?.pressed) ax = 1;
+      input.padAxisX = ax;
+      input.padAxisY = 0;
+
+      const fire = !!(
+        activePad.buttons[0]?.pressed ||
+        activePad.buttons[2]?.pressed ||
+        activePad.buttons[7]?.pressed ||
+        (activePad.buttons[7]?.value || 0) > 0.3
+      );
+      const thrust = !!(
+        activePad.buttons[1]?.pressed ||
+        activePad.buttons[5]?.pressed ||
+        activePad.buttons[6]?.pressed ||
+        (activePad.buttons[6]?.value || 0) > 0.3
+      );
+      const warp = !!(activePad.buttons[3]?.pressed || activePad.buttons[4]?.pressed);
+
+      if (fire && !input.padFire) audio.playSwitchClick(true);
+      if (thrust && !input.padThrust) audio.playSwitchClick(true);
+      if (warp && !input.padWarp) audio.playSwitchClick(true);
+
+      input.padFire = fire;
+      input.padThrust = thrust;
+      input.padWarp = warp;
+      if (!fire && !input.keyFire && !input.touchFire) input.fireConsumed = false;
+
+      const startBtnDown = !!activePad.buttons[9]?.pressed;
+      if (startBtnDown && !input.padStartPrev && !appState.settingsOpen) {
+        if (game.mode === 'attract' || game.mode === 'gameover') {
+          startNewGame();
+        }
+      }
+      input.padStartPrev = startBtnDown;
+
+      if (activePad.buttons[8]?.pressed && appState.fullscreenPlay && !appState.settingsOpen) {
+        exitToCabinet();
+      }
+    }
+
+    function wrapPos(obj) {
+      if (obj.x < 0) obj.x += CRT_W;
+      else if (obj.x > CRT_W) obj.x -= CRT_W;
+      if (obj.y < 0) obj.y += CRT_H;
+      else if (obj.y > CRT_H) obj.y -= CRT_H;
+    }
+
+    function makeAsteroid(x, y, size) {
+      const radius = size === 3 ? 34 : size === 2 ? 20 : 11;
+      const speedBase = size === 3 ? 52 : size === 2 ? 84 : 122;
+      const speed = (speedBase + Math.random() * 44) * (1 + (game.wave - 1) * 0.08);
+      const ang = Math.random() * Math.PI * 2;
+      const numVerts = 9 + Math.floor(Math.random() * 4);
+      const verts = [];
+      for (let i = 0; i < numVerts; i++) {
+        const a = (i / numVerts) * Math.PI * 2;
+        const r = radius * (0.72 + Math.random() * 0.38);
+        verts.push({ x: Math.cos(a) * r, y: Math.sin(a) * r });
+      }
+      return {
+        x,
+        y,
+        vx: Math.cos(ang) * speed,
+        vy: Math.sin(ang) * speed,
+        r: radius,
+        size,
+        rot: Math.random() * Math.PI * 2,
+        rotVel: (Math.random() - 0.5) * 2.1,
+        verts,
+      };
+    }
+
+    function spawnWave(waveNum) {
+      game.asteroids = [];
+      const count = Math.min(10, 4 + (waveNum - 1));
+      for (let i = 0; i < count; i++) {
+        let ax;
+        let ay;
+        // Keep safe distance from center / ship
+        for (let tries = 0; tries < 20; tries++) {
+          ax = Math.random() * CRT_W;
+          ay = Math.random() * CRT_H;
+          if (Math.hypot(ax - game.ship.x, ay - game.ship.y) > 130) break;
+        }
+        game.asteroids.push(makeAsteroid(ax, ay, 3));
+      }
+      game.saucer = null;
+      audio.setSaucerActive(false);
+      game.saucerTimer = Math.max(7, 13 - waveNum);
+      game.beatTimer = 0.72;
+    }
+
+    function spawnParticles(x, y, count, color = '#9ef3ff') {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 35 + Math.random() * 145;
+        const ttl = 0.28 + Math.random() * 0.45;
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * sp,
+          vy: Math.sin(a) * sp,
+          ttl,
+          maxTtl: ttl,
+          color,
+        });
+      }
+    }
+
+    function addScore(pts) {
+      game.score += pts;
+      if (game.score >= game.nextExtraLife) {
+        game.lives++;
+        game.nextExtraLife += 10000;
+      }
+      if (game.score > appState.hiScore) {
+        appState.hiScore = game.score;
+        saveHiScore(appState.hiScore);
+      }
+      syncHUD();
+    }
+
+    function resetShipCenter() {
+      game.ship.x = CRT_W / 2;
+      game.ship.y = CRT_H / 2;
+      game.ship.vx = 0;
+      game.ship.vy = 0;
+      game.ship.angle = -Math.PI / 2;
+      game.ship.invuln = 2.2;
+      game.ship.warpCooldown = 0;
+      game.ship.warpFlash = 0;
+    }
+
+    const playStageEl = document.getElementById('play-stage');
+    const playScreenWrapEl = document.getElementById('play-screen-wrap');
+    const playCanvas = document.getElementById('play-canvas');
+    const playCtx = playCanvas.getContext('2d');
+    const ghostDeckEl = document.getElementById('ghost-deck');
+    const ghostJoyZone = document.getElementById('ghost-joy-zone');
+    const ghostJoyKnob = document.getElementById('ghost-joy-knob');
+    const ghostFireBtn = document.getElementById('ghost-fire-btn');
+    const ghostThrustBtn = document.getElementById('ghost-thrust-btn');
+    const ghostWarpBtn = document.getElementById('ghost-warp-btn');
+    const gamepadBadgeEl = document.getElementById('gamepad-badge');
+    const btn2dSound = document.getElementById('btn-2d-sound');
+
+    function resizePlayCanvas() {
+      const rect = playScreenWrapEl.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const crtAspect = CRT_W / CRT_H;
+      let drawW = rect.width;
+      let drawH = drawW / crtAspect;
+      if (drawH > rect.height) {
+        drawH = rect.height;
+        drawW = drawH * crtAspect;
+      }
+      playCanvas.style.width = `${Math.floor(drawW)}px`;
+      playCanvas.style.height = `${Math.floor(drawH)}px`;
+      playCanvas.width = Math.max(1, Math.floor(drawW * dpr));
+      playCanvas.height = Math.max(1, Math.floor(drawH * dpr));
+    }
+
+    function setFullscreenPlay(active) {
+      appState.fullscreenPlay = active;
+      playStageEl.classList.toggle('active', active);
+      if (active) {
+        resizePlayCanvas();
+      } else {
+        audio.setThrusting(false);
+        audio.setSaucerActive(false);
+        activePointers.clear();
+        ghostPointers.clear();
+        input.touchAxisX = 0;
+        input.touchAxisY = 0;
+        input.touchFire = false;
+        input.touchThrust = false;
+        input.touchWarp = false;
+      }
+    }
+
+    function exitToCabinet() {
+      game.mode = 'attract';
+      audio.setThrusting(false);
+      audio.setSaucerActive(false);
+      setFullscreenPlay(false);
+      syncHUD();
+    }
+
+    function startNewGame() {
+      audio.ensure();
+      game.score = 0;
+      game.wave = 1;
+      game.lives = 3;
+      game.nextExtraLife = 10000;
+      game.bullets = [];
+      game.enemyBullets = [];
+      game.particles = [];
+      resetShipCenter();
+      spawnWave(1);
+      game.mode = 'playing';
+      setFullscreenPlay(true);
+      syncHUD();
+    }
+
+    function triggerTeleport() {
+      if (game.ship.warpCooldown > 0) return;
+      spawnParticles(game.ship.x, game.ship.y, 14, '#ffd266');
+      game.ship.x = 46 + Math.random() * (CRT_W - 92);
+      game.ship.y = 54 + Math.random() * (CRT_H - 96);
+      game.ship.vx *= 0.25;
+      game.ship.vy *= 0.25;
+      game.ship.warpCooldown = 1.6;
+      game.ship.warpFlash = 0.35;
+      // Brief 0.22s phase-in grace so teleport feels fair yet tense
+      game.ship.invuln = Math.max(game.ship.invuln, 0.22);
+      spawnParticles(game.ship.x, game.ship.y, 16, '#7ceeff');
+      audio.playWarp();
+    }
+
+    function destroyShip() {
+      spawnParticles(game.ship.x, game.ship.y, 26, '#ff8e53');
+      audio.setThrusting(false);
+      audio.playExplosion(3);
+      game.lives--;
+      game.mode = 'respawn';
+      game.modeTimer = 1.45;
+      syncHUD();
+    }
+
+    function splitAsteroid(idx) {
+      const a = game.asteroids[idx];
+      game.asteroids.splice(idx, 1);
+      const pts = a.size === 3 ? 20 : a.size === 2 ? 50 : 100;
+      addScore(pts);
+      spawnParticles(a.x, a.y, a.size * 5 + 4, '#b8f6ff');
+      audio.playExplosion(a.size);
+      if (a.size > 1) {
+        game.asteroids.push(makeAsteroid(a.x, a.y, a.size - 1));
+        game.asteroids.push(makeAsteroid(a.x, a.y, a.size - 1));
+      }
+    }
+
+    function updateGame(dt) {
+      game.blink += dt;
+
+      // Ambient drifting asteroids on attract screen
+      if (game.mode === 'attract' || game.mode === 'gameover') {
+        audio.setThrusting(false);
+        audio.setSaucerActive(false);
+        if (game.asteroids.length === 0) spawnWave(1);
+        for (const a of game.asteroids) {
+          a.x += a.vx * dt * 0.65;
+          a.y += a.vy * dt * 0.65;
+          a.rot += a.rotVel * dt * 0.65;
+          wrapPos(a);
+        }
+        if (isFirePressed() && !input.fireConsumed && !appState.settingsOpen) {
+          input.fireConsumed = true;
+          startNewGame();
+        }
+        return;
+      }
+
+      // Particles
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const p = game.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.ttl -= dt;
+        if (p.ttl <= 0) game.particles.splice(i, 1);
+      }
+
+      // Move asteroids
+      for (const a of game.asteroids) {
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.rot += a.rotVel * dt;
+        wrapPos(a);
+      }
+
+      // Respawn wait
+      if (game.mode === 'respawn') {
+        audio.setThrusting(false);
+        game.modeTimer -= dt;
+        if (game.modeTimer <= 0) {
+          if (game.lives <= 0) {
+            game.mode = 'gameover';
+            syncHUD();
+          } else {
+            resetShipCenter();
+            game.enemyBullets = [];
+            game.mode = 'playing';
+            syncHUD();
+          }
+        }
+        return;
+      }
+
+      // Heartbeat bass accelerates as asteroid count drops
+      const beatInterval = Math.max(0.2, 0.22 + Math.min(1, game.asteroids.length / 10) * 0.52);
+      game.beatTimer -= dt;
+      if (game.beatTimer <= 0) {
+        game.beatTimer = beatInterval;
+        game.beatHigh = !game.beatHigh;
+        audio.playHeartbeat(game.beatHigh);
+      }
+
+      // Ship controls
+      const s = game.ship;
+      if (s.invuln > 0) s.invuln = Math.max(0, s.invuln - dt);
+      if (s.warpCooldown > 0) s.warpCooldown = Math.max(0, s.warpCooldown - dt);
+      if (s.warpFlash > 0) s.warpFlash = Math.max(0, s.warpFlash - dt);
+
+      const rot = getRotateAxis();
+      s.angle += rot * 4.2 * dt;
+
+      const thrust = isThrusting();
+      audio.setThrusting(thrust);
+      if (thrust) {
+        const accel = 275;
+        s.vx += Math.cos(s.angle) * accel * dt;
+        s.vy += Math.sin(s.angle) * accel * dt;
+        const maxSpd = 290;
+        const spd = Math.hypot(s.vx, s.vy);
+        if (spd > maxSpd) {
+          s.vx = (s.vx / spd) * maxSpd;
+          s.vy = (s.vy / spd) * maxSpd;
+        }
+      } else {
+        // Subtle space drag so ship feels crisp & controllable
+        const damp = Math.exp(-0.55 * dt);
+        s.vx *= damp;
+        s.vy *= damp;
+      }
+
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      wrapPos(s);
+
+      // Fire button (classic crisp burst up to 4 shots on screen)
+      if (game.fireCooldown > 0) game.fireCooldown -= dt;
+      if (isFirePressed() && game.fireCooldown <= 0 && game.bullets.length < 4) {
+        game.fireCooldown = 0.17;
+        const noseX = s.x + Math.cos(s.angle) * 14;
+        const noseY = s.y + Math.sin(s.angle) * 14;
+        game.bullets.push({
+          x: noseX,
+          y: noseY,
+          vx: Math.cos(s.angle) * 420 + s.vx * 0.25,
+          vy: Math.sin(s.angle) * 420 + s.vy * 0.25,
+          ttl: 0.92,
+        });
+        audio.playLaser();
+      }
+
+      // Teleport / Hyperspace button
+      if (isWarpPressed() && !input.warpConsumed) {
+        input.warpConsumed = true;
+        triggerTeleport();
+      }
+      if (!isWarpPressed()) {
+        input.warpConsumed = false;
+      }
+
+      // Update player bullets
+      for (let i = game.bullets.length - 1; i >= 0; i--) {
+        const b = game.bullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        wrapPos(b);
+        b.ttl -= dt;
+        if (b.ttl <= 0) {
+          game.bullets.splice(i, 1);
+          continue;
+        }
+
+        // Hit saucer?
+        if (game.saucer && Math.hypot(b.x - game.saucer.x, b.y - game.saucer.y) < (game.saucer.small ? 14 : 20)) {
+          addScore(game.saucer.small ? 1000 : 200);
+          spawnParticles(game.saucer.x, game.saucer.y, 18, '#ff7878');
+          audio.playExplosion(2);
+          audio.setSaucerActive(false);
+          game.saucer = null;
+          game.bullets.splice(i, 1);
+          continue;
+        }
+
+        // Hit asteroid?
+        let hitAst = false;
+        for (let j = game.asteroids.length - 1; j >= 0; j--) {
+          const a = game.asteroids[j];
+          if (Math.hypot(b.x - a.x, b.y - a.y) < a.r) {
+            splitAsteroid(j);
+            hitAst = true;
+            break;
+          }
+        }
+        if (hitAst) {
+          game.bullets.splice(i, 1);
+        }
+      }
+
+      // Enemy saucer spawn & behavior
+      if (!game.saucer) {
+        game.saucerTimer -= dt;
+        if (game.saucerTimer <= 0) {
+          const fromLeft = Math.random() < 0.5;
+          const small = game.wave >= 2 && Math.random() < 0.45;
+          game.saucer = {
+            x: fromLeft ? -22 : CRT_W + 22,
+            y: 70 + Math.random() * (CRT_H - 140),
+            vx: (fromLeft ? 1 : -1) * (small ? 125 : 88),
+            vy: 0,
+            small,
+            shootTimer: 1.1,
+            dirTimer: 1.4,
+          };
+          audio.setSaucerActive(true, small);
+          game.saucerTimer = Math.max(8, 16 - game.wave);
+        }
+      } else {
+        const u = game.saucer;
+        u.x += u.vx * dt;
+        u.y += u.vy * dt;
+        if (u.y < 36) u.y = CRT_H - 36;
+        else if (u.y > CRT_H - 36) u.y = 36;
+
+        u.dirTimer -= dt;
+        if (u.dirTimer <= 0) {
+          u.dirTimer = 1.0 + Math.random() * 1.4;
+          u.vy = (Math.floor(Math.random() * 3) - 1) * 58;
+        }
+
+        u.shootTimer -= dt;
+        if (u.shootTimer <= 0) {
+          u.shootTimer = u.small ? 1.15 : 1.55;
+          const aim = Math.atan2(s.y - u.y, s.x - u.x) + (Math.random() - 0.5) * (u.small ? 0.25 : 0.9);
+          game.enemyBullets.push({
+            x: u.x,
+            y: u.y,
+            vx: Math.cos(aim) * 250,
+            vy: Math.sin(aim) * 250,
+            ttl: 1.4,
+          });
+          audio.playLaser();
+        }
+
+        if (u.x < -36 || u.x > CRT_W + 36) {
+          game.saucer = null;
+          audio.setSaucerActive(false);
+        }
+      }
+
+      // Enemy bullets
+      for (let i = game.enemyBullets.length - 1; i >= 0; i--) {
+        const b = game.enemyBullets[i];
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        wrapPos(b);
+        b.ttl -= dt;
+        if (b.ttl <= 0) {
+          game.enemyBullets.splice(i, 1);
+          continue;
+        }
+        if (s.invuln <= 0 && Math.hypot(b.x - s.x, b.y - s.y) < 12) {
+          game.enemyBullets.splice(i, 1);
+          destroyShip();
+          return;
+        }
+      }
+
+      // Ship vs Asteroids / Saucer collisions
+      if (s.invuln <= 0) {
+        for (let i = game.asteroids.length - 1; i >= 0; i--) {
+          const a = game.asteroids[i];
+          if (Math.hypot(s.x - a.x, s.y - a.y) < a.r + 9) {
+            splitAsteroid(i);
+            destroyShip();
+            return;
+          }
+        }
+        if (game.saucer && Math.hypot(s.x - game.saucer.x, s.y - game.saucer.y) < 19) {
+          audio.setSaucerActive(false);
+          game.saucer = null;
+          destroyShip();
+          return;
+        }
+      }
+
+      // Next wave when all asteroids cleared
+      if (game.asteroids.length === 0 && !game.saucer) {
+        game.wave++;
+        spawnWave(game.wave);
+        syncHUD();
+      }
+    }
+
+    function renderCRT() {
+      const ctx = crtCtx;
+      ctx.fillStyle = '#05080d';
+      ctx.fillRect(0, 0, CRT_W, CRT_H);
+
+      // Subtle vector CRT radial vignette
+      const bgGlow = ctx.createRadialGradient(CRT_W / 2, CRT_H / 2, 30, CRT_W / 2, CRT_H / 2, CRT_W * 0.65);
+      bgGlow.addColorStop(0, 'rgba(24, 96, 130, 0.14)');
+      bgGlow.addColorStop(1, 'rgba(0, 0, 0, 0.48)');
+      ctx.fillStyle = bgGlow;
+      ctx.fillRect(0, 0, CRT_W, CRT_H);
+
+      ctx.save();
+      if (appState.vectorGlow) {
+        ctx.shadowColor = '#5ae4ff';
+        ctx.shadowBlur = 8;
+      }
+
+      // Top vector HUD
+      ctx.font = 'bold 16px "Courier New", Courier, monospace';
+      ctx.textBaseline = 'top';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#d4f8ff';
+      ctx.fillText(`SCORE ${String(game.score).padStart(5, '0')}`, 18, 12);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#7ce8ff';
+      ctx.fillText(`HI ${String(appState.hiScore).padStart(5, '0')}`, CRT_W / 2, 12);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = '#ffd266';
+      ctx.fillText(`WAVE ${game.wave}`, CRT_W - 18, 12);
+
+      // Mini ship life icons
+      ctx.strokeStyle = '#9ef3ff';
+      ctx.lineWidth = 1.6;
+      for (let i = 0; i < Math.max(0, game.lives); i++) {
+        const lx = 28 + i * 20;
+        const ly = 42;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly - 8);
+        ctx.lineTo(lx - 6, ly + 6);
+        ctx.lineTo(lx, ly + 3);
+        ctx.lineTo(lx + 6, ly + 6);
+        ctx.closePath();
+        ctx.stroke();
+      }
+
+      // Draw Vector Asteroids
+      ctx.strokeStyle = '#c8f5ff';
+      ctx.lineWidth = 2;
+      for (const a of game.asteroids) {
+        ctx.save();
+        ctx.translate(a.x, a.y);
+        ctx.rotate(a.rot);
+        ctx.beginPath();
+        a.verts.forEach((v, idx) => {
+          if (idx === 0) ctx.moveTo(v.x, v.y);
+          else ctx.lineTo(v.x, v.y);
+        });
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (game.mode === 'attract') {
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#d4f8ff';
+        ctx.font = '900 34px "Courier New", Courier, monospace';
+        ctx.fillText('ASTEROID CRUSHER', CRT_W / 2, 142);
+
+        ctx.fillStyle = '#7ce8ff';
+        ctx.font = 'bold 14px "Courier New", Courier, monospace';
+        ctx.fillText('ROTATE: STICK / A-D   THRUST: CYAN / W', CRT_W / 2, 200);
+        ctx.fillText('FIRE: RED / SPACE   TELEPORT: AMBER / SHIFT', CRT_W / 2, 224);
+
+        if (Math.floor(game.blink * 2.2) % 2 === 0) {
+          ctx.fillStyle = '#ffd266';
+          ctx.font = 'bold 19px "Courier New", Courier, monospace';
+          ctx.fillText('PRESS FIRE OR SPACE TO LAUNCH', CRT_W / 2, 294);
+        }
+      } else {
+        // Draw Saucer
+        if (game.saucer) {
+          const u = game.saucer;
+          const sc = u.small ? 0.72 : 1.05;
+          ctx.save();
+          ctx.translate(u.x, u.y);
+          ctx.scale(sc, sc);
+          ctx.strokeStyle = '#ff7d7d';
+          ctx.shadowColor = '#ff5252';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-18, 0);
+          ctx.lineTo(-9, -6);
+          ctx.lineTo(9, -6);
+          ctx.lineTo(18, 0);
+          ctx.lineTo(10, 7);
+          ctx.lineTo(-10, 7);
+          ctx.closePath();
+          ctx.moveTo(-18, 0);
+          ctx.lineTo(18, 0);
+          ctx.moveTo(-7, -6);
+          ctx.lineTo(-4, -12);
+          ctx.lineTo(4, -12);
+          ctx.lineTo(7, -6);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Draw Player Ship
+        if (game.mode === 'playing') {
+          const s = game.ship;
+          const visible = s.invuln <= 0 || Math.floor(s.invuln * 14) % 2 === 0;
+          if (visible) {
+            ctx.save();
+            ctx.translate(s.x, s.y);
+            ctx.rotate(s.angle);
+            ctx.strokeStyle = s.warpFlash > 0 ? '#ffd266' : '#ffffff';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(15, 0);
+            ctx.lineTo(-11, -9);
+            ctx.lineTo(-7, 0);
+            ctx.lineTo(-11, 9);
+            ctx.closePath();
+            ctx.stroke();
+
+            // Flickering thruster vector flame
+            if (isThrusting() && Math.floor(game.blink * 30) % 2 === 0) {
+              ctx.strokeStyle = '#ffae42';
+              ctx.shadowColor = '#ff9224';
+              ctx.beginPath();
+              ctx.moveTo(-8, -4);
+              ctx.lineTo(-19 - Math.random() * 6, 0);
+              ctx.lineTo(-8, 4);
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        }
+
+        // Draw Bullets
+        ctx.fillStyle = '#ffffff';
+        for (const b of game.bullets) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#ff7d7d';
+        for (const b of game.enemyBullets) {
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Draw Vector Sparks
+        for (const p of game.particles) {
+          ctx.globalAlpha = Math.max(0, p.ttl / p.maxTtl);
+          ctx.fillStyle = p.color;
+          ctx.fillRect(p.x - 1.5, p.y - 1.5, 3, 3);
+        }
+        ctx.globalAlpha = 1;
+
+        // Warp cooldown gauge along bottom-right
+        if (game.mode === 'playing') {
+          const ready = game.ship.warpCooldown <= 0;
+          ctx.textAlign = 'right';
+          ctx.font = 'bold 12px "Courier New", Courier, monospace';
+          ctx.fillStyle = ready ? '#ffd266' : 'rgba(255, 210, 102, 0.42)';
+          ctx.fillText(ready ? 'WARP READY' : 'WARP CHARGING', CRT_W - 18, CRT_H - 22);
+        }
+
+        if (game.mode === 'gameover') {
+          ctx.fillStyle = 'rgba(5, 8, 13, 0.78)';
+          ctx.fillRect(92, 146, CRT_W - 184, 142);
+          ctx.strokeStyle = '#ff6b6b';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(92, 146, CRT_W - 184, 142);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#ff6b6b';
+          ctx.font = '900 32px "Courier New", Courier, monospace';
+          ctx.fillText('GAME OVER', CRT_W / 2, 174);
+
+          ctx.fillStyle = '#d4f8ff';
+          ctx.font = 'bold 16px "Courier New", Courier, monospace';
+          ctx.fillText(`FINAL SCORE: ${String(game.score).padStart(5, '0')}`, CRT_W / 2, 218);
+
+          if (Math.floor(game.blink * 2.2) % 2 === 0) {
+            ctx.fillStyle = '#ffd266';
+            ctx.font = 'bold 15px "Courier New", Courier, monospace';
+            ctx.fillText('PRESS FIRE TO PLAY AGAIN', CRT_W / 2, 254);
+          }
+        }
+      }
+
+      ctx.restore();
+      crtTexture.needsUpdate = true;
+    }
+
+    const crtTexture = new THREE.CanvasTexture(crtCanvas);
+    crtTexture.colorSpace = THREE.SRGBColorSpace;
+
+    // =========================================================================
+    // 4. Procedural Cabinet & Oak Desk Textures
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+
+        const phase = p * 1.9 + 0.4;
+        for (let i = 0; i < 64; i++) {
+          const baseY = yStart + (i / 64) * plankH;
+          const amp = 2.5 + Math.sin(i * 0.35 + phase) * 3.5;
+          const freq = 0.006 + (i % 7) * 0.0011;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 24, 12, 0.09)' : 'rgba(176, 132, 88, 0.07)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const wave = Math.sin(x * freq + phase + i * 0.22) * amp;
+            const y = Math.min(yStart + plankH - 1, Math.max(yStart + 1, baseY + wave));
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 4.5);
+      return tex;
+    }
+
+    function createMarqueeTexture() {
+      const w = 512;
+      const h = 112;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, '#0d192b');
+      grad.addColorStop(0.5, '#172e4a');
+      grad.addColorStop(1, '#0d192b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle vector grid lines
+      ctx.strokeStyle = 'rgba(90, 228, 255, 0.16)';
+      ctx.lineWidth = 1.5;
+      for (let x = 24; x < w; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#25b8d9';
+      ctx.fillRect(0, 7, w, 5);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(0, h - 12, w, 5);
+
+      ctx.font = '900 37px "Arial Black", Impact, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#25b8d9';
+      ctx.fillText('ASTEROID CRUSHER', w / 2 + 2, h / 2 + 4);
+      ctx.fillStyle = '#eefaff';
+      ctx.fillText('ASTEROID CRUSHER', w / 2, h / 2 + 1);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createSideStripeTexture() {
+      const w = 256;
+      const h = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#1d2533';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(w / 2, h / 2);
+      ctx.rotate(-0.42);
+      ctx.fillStyle = '#25b8d9';
+      ctx.fillRect(-200, -34, 400, 18);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(-200, -12, 400, 14);
+      ctx.fillStyle = '#e8f6ff';
+      ctx.fillRect(-200, 6, 400, 8);
+      ctx.restore();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDeckLabelTexture(joystickSide) {
+      const w = 512;
+      const h = 192;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#e3dac7';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = 'rgba(24, 34, 48, 0.25)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+
+      // Center racing stripes
+      ctx.fillStyle = '#175c7a';
+      ctx.fillRect(w / 2 - 11, 16, 8, h - 32);
+      ctx.fillStyle = '#25b8d9';
+      ctx.fillRect(w / 2 - 1, 16, 7, h - 32);
+      ctx.fillStyle = '#e29b29';
+      ctx.fillRect(w / 2 + 8, 16, 6, h - 32);
+
+      const left = joystickSide === 'left';
+      const toPxX = (worldX) => ((worldX / 5.42) + 0.5) * w;
+      const toPxY = (worldZ) => ((worldZ / 1.86) + 0.5) * h;
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Joystick label
+      const joyX = left ? -1.55 : 1.55;
+      ctx.font = '900 18px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#1e2733';
+      ctx.fillText('◀ ROTATE ▶', toPxX(joyX), h - 26);
+
+      // 3-Button Labels: FIRE, THRUST, WARP
+      const sign = left ? 1 : -1;
+      const firePos = [sign * 0.88, 0.14];
+      const thrustPos = [sign * 1.82, -0.26];
+      const warpPos = [sign * 1.82, 0.42];
+
+      ctx.font = '900 15px system-ui, -apple-system, sans-serif';
+      ctx.fillStyle = '#b0241f';
+      ctx.fillText('FIRE', toPxX(firePos[0]), toPxY(firePos[1]) + 34);
+
+      ctx.fillStyle = '#11677d';
+      ctx.fillText('THRUST', toPxX(thrustPos[0]), toPxY(thrustPos[1]) - 30);
+
+      ctx.fillStyle = '#996410';
+      ctx.fillText('WARP', toPxX(warpPos[0]), toPxY(warpPos[1]) + 28);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. Three.js Scene, Cameras, Lighting & 3-Button Vector Arcade Cabinet
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x1b1511, 42, 95);
+    scene.background = new THREE.Color(0x1b1511);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
+    const defaultTarget = new THREE.Vector3(0, 3.05, 0.65);
+    const defaultViewDir = new THREE.Vector3(0, 2.35, 11.4).normalize();
+
+    const orthoCamera = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 60);
+    orthoCamera.position.set(0, 3.3, 18);
+    orthoCamera.lookAt(0, 3.1, 0);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.06;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    crtTexture.anisotropy = maxAnisotropy;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 1.95;
+    controls.minPolarAngle = 0.2;
+    controls.target.copy(defaultTarget);
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const cabW = 6.5;
+      const cabH = 7.9;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      const padW = aspect < 0.85 ? 1.12 : 1.28;
+      const padH = aspect < 0.85 ? 1.52 : 1.38;
+      const distW = ((cabW * padW) / 2) / halfTanH;
+      const distH = ((cabH * padH) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 14.5);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.5);
+      controls.maxDistance = Math.max(28, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredW = 6.9;
+      const desiredH = 9.4;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.56));
+    const hemiLight = new THREE.HemisphereLight(0xf6f8ff, 0x5c3e28, 0.56);
+    hemiLight.position.set(0, 14, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.75);
+    keyLight.position.set(6.5, 13.5, 9.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 32;
+    const sb = 8;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xb2dcff, 0.5);
+    rimLight.position.set(-7, 8, -6);
+    scene.add(rimLight);
+
+    const crtGlowLight = new THREE.PointLight(0x4ad8ff, 0.55, 6.5);
+    crtGlowLight.position.set(0, 3.8, 2.2);
+    scene.add(crtGlowLight);
+
+    // Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.74, metalness: 0.02 })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Cabinet Geometry
+    const cabinetGroup = new THREE.Group();
+    scene.add(cabinetGroup);
+
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x1d2533, roughness: 0.42, metalness: 0.08 });
+    const sideTex = createSideStripeTexture();
+    sideTex.anisotropy = maxAnisotropy;
+    const sideMat = new THREE.MeshStandardMaterial({ map: sideTex, roughness: 0.42, metalness: 0.06 });
+    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.54, metalness: 0.1 });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe6eaef, roughness: 0.16, metalness: 0.9 });
+
+    const ballCyanMat = new THREE.MeshStandardMaterial({
+      color: 0x20a8cc,
+      roughness: 0.18,
+      metalness: 0.1,
+      emissive: 0x093545,
+      emissiveIntensity: 0.35,
+    });
+    const fireBtnMat = new THREE.MeshStandardMaterial({
+      color: 0xe0322b,
+      roughness: 0.22,
+      metalness: 0.06,
+      emissive: 0xc92a24,
+      emissiveIntensity: 0.35,
+    });
+    const thrustBtnMat = new THREE.MeshStandardMaterial({
+      color: 0x24b9db,
+      roughness: 0.22,
+      metalness: 0.06,
+      emissive: 0x158ca8,
+      emissiveIntensity: 0.35,
+    });
+    const warpBtnMat = new THREE.MeshStandardMaterial({
+      color: 0xe8a32c,
+      roughness: 0.22,
+      metalness: 0.06,
+      emissive: 0xb87512,
+      emissiveIntensity: 0.35,
+    });
+
+    const lowerBase = new THREE.Mesh(new RoundedBoxGeometry(6.0, 1.85, 5.1, 3, 0.14), bodyMat);
+    lowerBase.position.set(0, 0.94, 0.25);
+    lowerBase.castShadow = true;
+    lowerBase.receiveShadow = true;
+    cabinetGroup.add(lowerBase);
+
+    const upperBody = new THREE.Mesh(new RoundedBoxGeometry(6.0, 5.45, 3.6, 3, 0.16), bodyMat);
+    upperBody.position.set(0, 4.5, -0.5);
+    upperBody.castShadow = true;
+    upperBody.receiveShadow = true;
+    cabinetGroup.add(upperBody);
+
+    const sidePanelGeo = new THREE.BoxGeometry(0.12, 6.9, 3.4);
+    [-1, 1].forEach((s) => {
+      const panel = new THREE.Mesh(sidePanelGeo, sideMat);
+      panel.position.set(s * 3.01, 3.65, -0.45);
+      panel.castShadow = true;
+      cabinetGroup.add(panel);
+    });
+
+    const marqueeHood = new THREE.Mesh(new RoundedBoxGeometry(6.16, 1.02, 1.15, 2, 0.1), bodyMat);
+    marqueeHood.position.set(0, 6.72, 1.22);
+    marqueeHood.castShadow = true;
+    cabinetGroup.add(marqueeHood);
+
+    const marqueeTex = createMarqueeTexture();
+    marqueeTex.anisotropy = maxAnisotropy;
+    const marqueeMat = new THREE.MeshStandardMaterial({
+      map: marqueeTex,
+      emissiveMap: marqueeTex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.68,
+      roughness: 0.24,
+    });
+    const marqueeFace = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 0.86), marqueeMat);
+    marqueeFace.position.set(0, 6.72, 1.81);
+    cabinetGroup.add(marqueeFace);
+
+    // Recessed Vector CRT Screen
+    const screenGroup = new THREE.Group();
+    screenGroup.position.set(0, 4.28, 1.24);
+    screenGroup.rotation.x = -0.18;
+    cabinetGroup.add(screenGroup);
+
+    const crtBezel = new THREE.Mesh(new RoundedBoxGeometry(5.48, 4.22, 0.3, 3, 0.12), bezelMat);
+    crtBezel.position.set(0, 0, -0.05);
+    screenGroup.add(crtBezel);
+
+    const crtScreen = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.92, 3.76),
+      new THREE.MeshStandardMaterial({
+        map: crtTexture,
+        emissiveMap: crtTexture,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.96,
+        roughness: 0.16,
+        metalness: 0.04,
+      })
+    );
+    crtScreen.position.set(0, 0, 0.11);
+    screenGroup.add(crtScreen);
+
+    // Angled Control Deck (Joystick + Fire + Thrust + Warp)
+    const deckGroup = new THREE.Group();
+    deckGroup.position.set(0, 1.72, 2.02);
+    deckGroup.rotation.x = 0.34;
+    cabinetGroup.add(deckGroup);
+
+    const deckBase = new THREE.Mesh(new RoundedBoxGeometry(5.76, 0.32, 2.1, 2, 0.08), bodyMat);
+    deckBase.castShadow = true;
+    deckBase.receiveShadow = true;
+    deckGroup.add(deckBase);
+
+    const deckPlateMat = new THREE.MeshStandardMaterial({
+      map: createDeckLabelTexture(appState.joystickSide),
+      roughness: 0.48,
+      metalness: 0.02,
+    });
+    const deckPlate = new THREE.Mesh(new THREE.PlaneGeometry(5.42, 1.86), deckPlateMat);
+    deckPlate.rotation.x = -Math.PI / 2;
+    deckPlate.position.set(0, 0.165, 0);
+    deckPlate.receiveShadow = true;
+    deckGroup.add(deckPlate);
+
+    // 3D Ball-Top Joystick
+    const joystickMount = new THREE.Group();
+    deckGroup.add(joystickMount);
+
+    const dustWasher = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.06, 28), bezelMat);
+    dustWasher.position.set(0, 0.19, -0.06);
+    joystickMount.add(dustWasher);
+
+    const stickPivot = new THREE.Group();
+    stickPivot.position.set(0, 0.2, -0.06);
+    joystickMount.add(stickPivot);
+
+    const stickShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.8, 20), chromeMat);
+    stickShaft.position.set(0, 0.4, 0);
+    stickShaft.castShadow = true;
+    stickPivot.add(stickShaft);
+
+    const stickBall = new THREE.Mesh(new THREE.SphereGeometry(0.28, 28, 20), ballCyanMat);
+    stickBall.position.set(0, 0.84, 0);
+    stickBall.castShadow = true;
+    stickBall.userData.controlType = 'joystick';
+    stickPivot.add(stickBall);
+
+    // Helper to build a tactile illuminated 3D arcade button
+    function createArcadeButton(radius, mat, controlType) {
+      const group = new THREE.Group();
+      const collar = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius + 0.08, radius + 0.12, 0.11, 28),
+        bezelMat
+      );
+      collar.position.set(0, 0.2, 0);
+      group.add(collar);
+
+      const plunger = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius + 0.02, 0.18, 28),
+        mat
+      );
+      plunger.position.set(0, 0.28, 0);
+      plunger.castShadow = true;
+      plunger.userData.controlType = controlType;
+      group.add(plunger);
+      deckGroup.add(group);
+      return { group, plunger, mat };
+    }
+
+    const fireButton = createArcadeButton(0.32, fireBtnMat, 'fire');
+    const thrustButton = createArcadeButton(0.28, thrustBtnMat, 'thrust');
+    const warpButton = createArcadeButton(0.23, warpBtnMat, 'warp');
+
+    // Front Coin Slot
+    const coinSlot = new THREE.Mesh(
+      new RoundedBoxGeometry(0.68, 0.46, 0.08, 2, 0.02),
+      new THREE.MeshStandardMaterial({
+        color: 0x25b8d9,
+        emissive: 0x116b85,
+        emissiveIntensity: 0.72,
+        roughness: 0.3,
+      })
+    );
+    coinSlot.position.set(0, 0.52, 2.82);
+    cabinetGroup.add(coinSlot);
+
+    function applyControlLayout() {
+      const left = appState.joystickSide === 'left';
+      const sign = left ? 1 : -1;
+      joystickMount.position.set(left ? -1.55 : 1.55, 0, 0);
+      fireButton.group.position.set(sign * 0.88, 0, 0.14);
+      thrustButton.group.position.set(sign * 1.82, 0, -0.26);
+      warpButton.group.position.set(sign * 1.82, 0, 0.42);
+      ghostDeckEl.classList.toggle('layout-right', !left);
+
+      if (deckPlateMat.map) deckPlateMat.map.dispose();
+      const nextTex = createDeckLabelTexture(appState.joystickSide);
+      nextTex.anisotropy = maxAnisotropy;
+      deckPlateMat.map = nextTex;
+      deckPlateMat.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 6. Multi-Touch, Pointer & Keyboard Controls (Stick + Fire + Thrust + Warp)
+    // =========================================================================
+    const activePointers = new Map();
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const controlMeshes = [stickBall, fireButton.plunger, thrustButton.plunger, warpButton.plunger];
+
+    function projectWorldToScreen(obj) {
+      const v = new THREE.Vector3();
+      obj.getWorldPosition(v);
+      v.project(activeCamera);
+      const rect = renderer.domElement.getBoundingClientRect();
+      return {
+        x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+        y: rect.top + (-v.y * 0.5 + 0.5) * rect.height,
+      };
+    }
+
+    function getPointerControlRole(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(controlMeshes, false);
+      if (hits.length > 0) {
+        return hits[0].object.userData.controlType;
+      }
+
+      // Generous touch zones when camera is locked (or in 2D mode)
+      if (appState.cameraLocked || appState.viewMode === '2d') {
+        const isLeftHalf = (clientX - rect.left) < rect.width * 0.5;
+        const joyOnLeft = appState.joystickSide === 'left';
+        if (isLeftHalf === joyOnLeft) return 'joystick';
+
+        // On the button side, pick the closest of the 3 physical buttons (Fire / Thrust / Warp)
+        const candidates = [
+          { role: 'fire', pt: projectWorldToScreen(fireButton.plunger) },
+          { role: 'thrust', pt: projectWorldToScreen(thrustButton.plunger) },
+          { role: 'warp', pt: projectWorldToScreen(warpButton.plunger) },
+        ];
+        let best = candidates[0];
+        let bestD = Infinity;
+        for (const c of candidates) {
+          const d = Math.hypot(clientX - c.pt.x, clientY - c.pt.y);
+          if (d < bestD) {
+            bestD = d;
+            best = c;
+          }
+        }
+        return best.role;
+      }
+      return null;
+    }
+
+    function recomputeTouchInputs() {
+      let fire = false;
+      let thrust = false;
+      let warp = false;
+      let ax = 0;
+      let ay = 0;
+      for (const p of activePointers.values()) {
+        if (p.role === 'fire') fire = true;
+        if (p.role === 'thrust') thrust = true;
+        if (p.role === 'warp') warp = true;
+        if (p.role === 'joystick') {
+          ax = p.axisX;
+          ay = p.axisY;
+        }
+      }
+      for (const p of ghostPointers.values()) {
+        if (p.role === 'fire') fire = true;
+        if (p.role === 'thrust') thrust = true;
+        if (p.role === 'warp') warp = true;
+        if (p.role === 'joystick') {
+          ax = p.axisX;
+          ay = p.axisY;
+        }
+      }
+      input.touchFire = fire;
+      input.touchThrust = thrust;
+      input.touchWarp = warp;
+      input.touchAxisX = ax;
+      input.touchAxisY = ay;
+      if (!fire && !input.keyFire && !input.padFire) input.fireConsumed = false;
+    }
+
+    // Multi-touch handlers for the bottom 20% ghosted 2D control deck
+    const ghostPointers = new Map();
+
+    ghostJoyZone.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensure();
+      ghostJoyZone.setPointerCapture(e.pointerId);
+      const rect = ghostJoyZone.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = e.clientX - cx;
+      const dy = e.clientY - cy;
+      ghostPointers.set(e.pointerId, {
+        role: 'joystick',
+        startX: cx,
+        startY: cy,
+        axisX: Math.abs(dx) > 10 ? Math.max(-1, Math.min(1, dx / 42)) : 0,
+        axisY: Math.abs(dy) > 12 ? Math.max(-1, Math.min(1, dy / 42)) : 0,
+      });
+      recomputeTouchInputs();
+    });
+
+    ghostJoyZone.addEventListener('pointermove', (e) => {
+      const p = ghostPointers.get(e.pointerId);
+      if (!p || p.role !== 'joystick') return;
+      const dx = e.clientX - p.startX;
+      const dy = e.clientY - p.startY;
+      p.axisX = Math.abs(dx) < 5 ? 0 : Math.max(-1, Math.min(1, dx / 40));
+      p.axisY = Math.abs(dy) < 10 ? 0 : Math.max(-1, Math.min(1, dy / 40));
+      recomputeTouchInputs();
+    });
+
+    function releaseGhostPointer(e) {
+      if (ghostPointers.has(e.pointerId)) {
+        ghostPointers.delete(e.pointerId);
+        recomputeTouchInputs();
+      }
+    }
+
+    ghostJoyZone.addEventListener('pointerup', releaseGhostPointer);
+    ghostJoyZone.addEventListener('pointercancel', releaseGhostPointer);
+
+    function bindGhostActionButton(el, role) {
+      el.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.ensure();
+        el.setPointerCapture(e.pointerId);
+        ghostPointers.set(e.pointerId, { role, startX: 0, startY: 0, axisX: 0, axisY: 0 });
+        audio.playSwitchClick(true);
+        recomputeTouchInputs();
+      });
+      el.addEventListener('pointerup', releaseGhostPointer);
+      el.addEventListener('pointercancel', releaseGhostPointer);
+    }
+
+    bindGhostActionButton(ghostFireBtn, 'fire');
+    bindGhostActionButton(ghostThrustBtn, 'thrust');
+    bindGhostActionButton(ghostWarpBtn, 'warp');
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (appState.settingsOpen) return;
+      audio.ensure();
+      const role = getPointerControlRole(e.clientX, e.clientY);
+      if (!role) {
+        if (appState.viewMode === '3d' && !appState.cameraLocked) {
+          container.classList.add('grabbing');
+        }
+        return;
+      }
+
+      if (role === 'joystick') {
+        const joyPt = projectWorldToScreen(stickBall);
+        const dx = e.clientX - joyPt.x;
+        const initX = Math.abs(dx) > 18 ? Math.max(-1, Math.min(1, dx / 52)) : 0;
+        activePointers.set(e.pointerId, {
+          role: 'joystick',
+          startX: e.clientX,
+          startY: e.clientY,
+          axisX: initX,
+          axisY: 0,
+        });
+      } else {
+        activePointers.set(e.pointerId, { role, startX: e.clientX, startY: e.clientY, axisX: 0, axisY: 0 });
+        audio.playSwitchClick(true);
+      }
+      recomputeTouchInputs();
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      const p = activePointers.get(e.pointerId);
+      if (!p || p.role !== 'joystick') return;
+      const dx = e.clientX - p.startX;
+      const dy = e.clientY - p.startY;
+      p.axisX = Math.abs(dx) < 6 ? 0 : Math.max(-1, Math.min(1, dx / 42));
+      p.axisY = Math.abs(dy) < 10 ? 0 : Math.max(-1, Math.min(1, dy / 42));
+      recomputeTouchInputs();
+    });
+
+    function releasePointer(e) {
+      container.classList.remove('grabbing');
+      if (activePointers.has(e.pointerId)) {
+        activePointers.delete(e.pointerId);
+        recomputeTouchInputs();
+      }
+    }
+
+    renderer.domElement.addEventListener('pointerup', releasePointer);
+    renderer.domElement.addEventListener('pointercancel', releasePointer);
+    renderer.domElement.addEventListener('pointerleave', (e) => {
+      if (e.pointerType === 'mouse') releasePointer(e);
+    });
+
+    // Keyboard controls
+    window.addEventListener('keydown', (e) => {
+      if (appState.settingsOpen) {
+        if (e.key === 'Escape') closeSettings();
+        return;
+      }
+      const k = e.key.toLowerCase();
+      if (k === 'escape' && appState.fullscreenPlay) {
+        exitToCabinet();
+        return;
+      }
+      if (k === 'arrowleft' || k === 'a') {
+        e.preventDefault();
+        audio.ensure();
+        input.keyLeft = true;
+      } else if (k === 'arrowright' || k === 'd') {
+        e.preventDefault();
+        audio.ensure();
+        input.keyRight = true;
+      } else if (k === 'arrowup' || k === 'w') {
+        e.preventDefault();
+        audio.ensure();
+        if (!input.keyThrust) audio.playSwitchClick(true);
+        input.keyThrust = true;
+      } else if (k === ' ' || k === 'z') {
+        e.preventDefault();
+        audio.ensure();
+        if (!input.keyFire) audio.playSwitchClick(true);
+        input.keyFire = true;
+      } else if (k === 'shift' || k === 'h' || k === 'x') {
+        e.preventDefault();
+        audio.ensure();
+        if (!input.keyWarp) audio.playSwitchClick(true);
+        input.keyWarp = true;
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') input.keyLeft = false;
+      else if (k === 'arrowright' || k === 'd') input.keyRight = false;
+      else if (k === 'arrowup' || k === 'w') input.keyThrust = false;
+      else if (k === ' ' || k === 'z') {
+        input.keyFire = false;
+        if (!input.touchFire) input.fireConsumed = false;
+      } else if (k === 'shift' || k === 'h' || k === 'x') {
+        input.keyWarp = false;
+      }
+    });
+
+    // =========================================================================
+    // 7. HUD, Camera Lock & Settings Modal Wiring
+    // =========================================================================
+    const scoreDisplayEl = document.getElementById('score-display');
+    const hiScoreDisplayEl = document.getElementById('hiscore-display');
+    const waveDisplayEl = document.getElementById('wave-display');
+    const livesDisplayEl = document.getElementById('lives-display');
+    const statusTextEl = document.getElementById('status-text');
+    const startBtn = document.getElementById('btn-start');
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+
+    const settingsModal = document.getElementById('settings-modal');
+    const layoutLeftBtn = document.getElementById('layout-left');
+    const layoutRightBtn = document.getElementById('layout-right');
+    const toggleGlowBtn = document.getElementById('toggle-glow');
+    const settingsHiScoreVal = document.getElementById('settings-hiscore-val');
+
+    function syncHUD() {
+      scoreDisplayEl.textContent = String(game.score).padStart(4, '0');
+      hiScoreDisplayEl.textContent = String(appState.hiScore).padStart(4, '0');
+      waveDisplayEl.textContent = String(game.wave);
+      livesDisplayEl.textContent = String(Math.max(0, game.lives));
+      settingsHiScoreVal.textContent = `${String(appState.hiScore).padStart(4, '0')} pts (stored locally)`;
+
+      startBtn.textContent = game.mode === 'playing' || game.mode === 'respawn' ? 'Restart' : 'Start';
+
+      if (game.mode === 'attract') {
+        statusTextEl.textContent = 'Press Fire or Space to launch';
+      } else if (game.mode === 'playing') {
+        statusTextEl.textContent = 'Stick: Rotate • Red: Fire • Cyan: Thrust • Amber: Warp';
+      } else if (game.mode === 'respawn') {
+        statusTextEl.textContent = game.lives > 0 ? 'Hull destroyed! Deploying next ship...' : 'Fleet lost!';
+      } else if (game.mode === 'gameover') {
+        statusTextEl.textContent = `Game Over — Score ${String(game.score).padStart(4, '0')} (Press Fire to retry)`;
+      }
+    }
+
+    function syncSettingsUI() {
+      layoutLeftBtn.classList.toggle('active', appState.joystickSide === 'left');
+      layoutRightBtn.classList.toggle('active', appState.joystickSide === 'right');
+      toggleGlowBtn.textContent = appState.vectorGlow ? 'On' : 'Off';
+      toggleGlowBtn.classList.toggle('active-toggle', appState.vectorGlow);
+      settingsHiScoreVal.textContent = `${String(appState.hiScore).padStart(4, '0')} pts (stored locally)`;
+    }
+
+    function openSettings() {
+      appState.settingsOpen = true;
+      audio.setThrusting(false);
+      syncSettingsUI();
+      settingsModal.classList.add('visible');
+    }
+
+    function closeSettings() {
+      appState.settingsOpen = false;
+      settingsModal.classList.remove('visible');
+      syncHUD();
+    }
+
+    function syncCameraState() {
+      const is2D = appState.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !appState.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || appState.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && appState.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    startBtn.addEventListener('click', () => startNewGame());
+
+    view3dBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode !== '3d') {
+        appState.viewMode = '3d';
+        syncCameraState();
+      }
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode !== '2d') {
+        appState.viewMode = '2d';
+        syncCameraState();
+      }
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (appState.viewMode === '2d') return;
+      appState.cameraLocked = !appState.cameraLocked;
+      syncCameraState();
+    });
+
+    function toggleSound() {
+      audio.ensure();
+      appState.soundEnabled = !appState.soundEnabled;
+      if (!appState.soundEnabled) {
+        audio.setThrusting(false);
+        audio.setSaucerActive(false);
+      }
+      soundBtn.classList.toggle('muted', !appState.soundEnabled);
+      soundIcon.innerHTML = appState.soundEnabled ? '&#128266;' : '&#128263;';
+      btn2dSound.innerHTML = appState.soundEnabled ? '&#128266;' : '&#128263;';
+      if (appState.soundEnabled) audio.playSwitchClick(false);
+    }
+
+    soundBtn.addEventListener('click', toggleSound);
+    btn2dSound.addEventListener('click', toggleSound);
+    document.getElementById('btn-2d-settings').addEventListener('click', () => {
+      audio.ensure();
+      openSettings();
+    });
+    document.getElementById('btn-exit-cabinet').addEventListener('click', () => {
+      audio.ensure();
+      exitToCabinet();
+    });
+
+    document.getElementById('btn-settings').addEventListener('click', () => {
+      audio.ensure();
+      openSettings();
+    });
+    document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+    document.getElementById('btn-settings-done').addEventListener('click', closeSettings);
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettings();
+    });
+
+    layoutLeftBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.joystickSide = 'left';
+      saveSetting(STORAGE_KEYS.layout, 'left');
+      applyControlLayout();
+      syncSettingsUI();
+      audio.playSwitchClick(false);
+    });
+
+    layoutRightBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.joystickSide = 'right';
+      saveSetting(STORAGE_KEYS.layout, 'right');
+      applyControlLayout();
+      syncSettingsUI();
+      audio.playSwitchClick(false);
+    });
+
+    toggleGlowBtn.addEventListener('click', () => {
+      audio.ensure();
+      appState.vectorGlow = !appState.vectorGlow;
+      saveSetting(STORAGE_KEYS.glow, appState.vectorGlow ? '1' : '0');
+      syncSettingsUI();
+      audio.playSwitchClick(false);
+    });
+
+    document.getElementById('btn-reset-hiscore').addEventListener('click', () => {
+      audio.ensure();
+      appState.hiScore = 0;
+      saveHiScore(0);
+      syncSettingsUI();
+      syncHUD();
+      audio.playSwitchClick(true);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (appState.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      if (appState.fullscreenPlay) resizePlayCanvas();
+    });
+
+    // =========================================================================
+    // 8. Animation Loop (3D Cabinet Attract -> Fullscreen 2D Vector Action)
+    // =========================================================================
+    const clock = new THREE.Clock();
+    let curStickZ = 0;
+    let curStickX = 0;
+    let curFire = 0;
+    let curThrust = 0;
+    let curWarp = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      pollGamepad();
+
+      if (!appState.settingsOpen) {
+        updateGame(dt);
+      }
+      renderCRT();
+
+      const rotAxis = getRotateAxis();
+      const joyDir = rotAxis < -0.25 ? -1 : rotAxis > 0.25 ? 1 : 0;
+      if (joyDir !== 0 && joyDir !== input.lastJoyDir && !appState.settingsOpen) {
+        audio.playSwitchClick(false);
+      }
+      input.lastJoyDir = joyDir;
+
+      if (appState.fullscreenPlay) {
+        playCtx.clearRect(0, 0, playCanvas.width, playCanvas.height);
+        playCtx.drawImage(crtCanvas, 0, 0, playCanvas.width, playCanvas.height);
+
+        ghostJoyKnob.style.transform = `translate(${(rotAxis * 26).toFixed(1)}px, 0px)`;
+        ghostFireBtn.classList.toggle('pressed', isFirePressed());
+        ghostThrustBtn.classList.toggle('pressed', isThrusting());
+        ghostWarpBtn.classList.toggle('pressed', isWarpPressed());
+        ghostWarpBtn.classList.toggle('cooling', game.ship.warpCooldown > 0);
+      } else {
+        if (appState.viewMode === '3d') {
+          controls.update();
+        }
+        const smooth = 1 - Math.exp(-24 * dt);
+        curStickZ += (-rotAxis * 0.45 - curStickZ) * smooth;
+        stickPivot.rotation.z = curStickZ;
+        stickPivot.rotation.x = 0;
+
+        const btnSmooth = 1 - Math.exp(-28 * dt);
+        curFire += ((isFirePressed() ? 1 : 0) - curFire) * btnSmooth;
+        curThrust += ((isThrusting() ? 1 : 0) - curThrust) * btnSmooth;
+        curWarp += ((isWarpPressed() ? 1 : 0) - curWarp) * btnSmooth;
+
+        fireButton.plunger.position.y = 0.28 - curFire * 0.1;
+        fireButton.mat.emissiveIntensity = 0.32 + curFire * 0.7;
+
+        thrustButton.plunger.position.y = 0.28 - curThrust * 0.1;
+        thrustButton.mat.emissiveIntensity = 0.32 + curThrust * 0.75;
+
+        warpButton.plunger.position.y = 0.28 - curWarp * 0.1;
+        warpButton.mat.emissiveIntensity =
+          (game.ship.warpCooldown <= 0 ? 0.36 : 0.12) + curWarp * 0.75;
+
+        renderer.render(scene, activeCamera);
+      }
+    }
+
+    // =========================================================================
+    // 9. Bootstrap
+    // =========================================================================
+    applyControlLayout();
+    fitPerspectiveCamera();
+    updateOrthoFrustum();
+    syncCameraState();
+    syncSettingsUI();
+    syncHUD();
+    animate();
+  </script>
+</body>
+</html>
