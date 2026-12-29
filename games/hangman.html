@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Hangman — Paper &amp; Pencil — Tactile Games</title>
+  <style>
+    :root {
+      --wood-dark: #2c1e15;
+      --paper: #f8f3e6;
+      --paper-edge: #e7dec8;
+      --graphite: #2b2a29;
+      --graphite-soft: rgba(43, 42, 41, 0.58);
+      --pencil-red: #b93a32;
+      --pencil-green: #266b46;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.88);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 12px 30px rgba(18, 11, 6, 0.34);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: var(--wood-dark);
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 226, 184, 0.16) 0%, transparent 62%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 224, 185, 0.025) 0px,
+          rgba(255, 224, 185, 0.025) 2px,
+          rgba(16, 8, 3, 0.06) 2px,
+          rgba(16, 8, 3, 0.06) 7px
+        ),
+        linear-gradient(180deg, #5c3f2b 0%, #3d291c 55%, #271a11 100%);
+    }
+
+    .app-shell {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--graphite);
+      color: var(--paper);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 6px rgba(24, 24, 24, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 44px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: var(--pencil-red);
+    }
+
+    /* Central Paper Sketchpad Sheet */
+    .paper-stage {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .paper-sheet {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-height: 490px;
+      background:
+        radial-gradient(ellipse at 50% 40%, #fbf7ec 0%, #f4ecd9 72%, #ebe0c8 100%);
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 18px 40px rgba(12, 7, 3, 0.52),
+        0 2px 0 #dfd4ba,
+        0 5px 0 #d5c7a8,
+        inset 0 0 36px rgba(120, 96, 60, 0.12);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Subtle notebook red margin line + faint blue rules */
+    .paper-sheet::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(90deg, transparent 54px, rgba(196, 86, 82, 0.18) 54px, rgba(196, 86, 82, 0.18) 55.5px, transparent 55.5px),
+        repeating-linear-gradient(
+          180deg,
+          transparent 0px,
+          transparent 27px,
+          rgba(82, 126, 178, 0.12) 27px,
+          rgba(82, 126, 178, 0.12) 28px
+        );
+      pointer-events: none;
+    }
+
+    #paper-canvas {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Bottom Dock: Keyboard + Controls */
+    .bottom-dock {
+      width: min(720px, 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .keyboard-tray {
+      width: 100%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      padding: 9px 10px;
+      box-shadow: var(--glass-shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .key-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .letter-key {
+      flex: 1;
+      max-width: 50px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1px solid rgba(36, 29, 25, 0.18);
+      background: linear-gradient(180deg, #ffffff 0%, #efe7d8 100%);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow:
+        0 3px 0 rgba(36, 29, 25, 0.2),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.16s ease;
+    }
+
+    .letter-key:hover:not(:disabled) {
+      background: linear-gradient(180deg, #ffffff 0%, #f7f1e5 100%);
+    }
+
+    .letter-key:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(36, 29, 25, 0.2);
+    }
+
+    .letter-key.hit {
+      background: linear-gradient(180deg, #2d7c54 0%, #1f5e3e 100%);
+      color: #f8f3e6;
+      border-color: #15422b;
+      box-shadow: none;
+      transform: translateY(2px);
+    }
+
+    .letter-key.miss {
+      background: rgba(36, 29, 25, 0.12);
+      color: rgba(36, 29, 25, 0.36);
+      border-color: rgba(36, 29, 25, 0.08);
+      box-shadow: none;
+      transform: translateY(2px);
+      text-decoration: line-through;
+    }
+
+    .letter-key:disabled {
+      cursor: default;
+    }
+
+    .hud-bottom {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 14px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 10px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--graphite);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--graphite);
+      color: var(--paper);
+      border-color: #171615;
+      box-shadow: 0 3px 10px rgba(24, 24, 24, 0.28);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #3d3b39;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    @media (max-width: 640px) {
+      .app-shell {
+        padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+        gap: 7px;
+      }
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+      .keyboard-tray {
+        padding: 7px 6px;
+        gap: 5px;
+      }
+      .key-row {
+        gap: 4px;
+      }
+      .letter-key {
+        height: 36px;
+        font-size: 13px;
+        border-radius: 7px;
+      }
+      .hud-bottom {
+        padding: 6px 8px;
+        gap: 5px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Telemetry HUD -->
+    <header class="hud-top" aria-label="Hangman Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge">HM</div>
+        <span class="brand-title">Hangman</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Left</span>
+          <span class="stat-value accent" id="lives-display">6</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Streak</span>
+          <span class="stat-value" id="streak-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Source</span>
+          <span class="stat-value" id="source-display" style="font-size: 12px;">Live</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 2D Paper & Animated Graphite Pencil Sketchpad -->
+    <main class="paper-stage">
+      <div class="paper-sheet" id="paper-sheet">
+        <canvas id="paper-canvas"></canvas>
+      </div>
+    </main>
+
+    <!-- Bottom Keyboard + Controls -->
+    <div class="bottom-dock">
+      <div class="keyboard-tray" id="keyboard-tray" role="group" aria-label="Letter Keyboard"></div>
+      <nav class="hud-bottom" aria-label="Hangman Controls">
+        <div class="segmented" role="group" aria-label="Word Length">
+          <button type="button" id="len-any" class="active">4&ndash;12</button>
+          <button type="button" id="len-short">4&ndash;6</button>
+          <button type="button" id="len-med">7&ndash;9</button>
+          <button type="button" id="len-long">10&ndash;12</button>
+        </div>
+        <button type="button" class="btn btn-primary" id="btn-new">New Word</button>
+        <button type="button" class="btn" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+          <span id="sound-icon">&#128266;</span>
+          <span>Sound</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Live Word Fetcher (4-12 Characters) + Curated Offline Fallback
+    // =========================================================================
+    const FALLBACK_WORDS = [
+      // 4-6 letters
+      'desk', 'lamp', 'book', 'wood', 'felt', 'dice', 'tile', 'cube', 'gear', 'bell',
+      'chalk', 'slate', 'clock', 'brass', 'maple', 'cedar', 'quill', 'globe', 'chess', 'ivory',
+      'piano', 'flute', 'spark', 'comet', 'orbit', 'prism', 'vault', 'anvil', 'crown', 'badge',
+      'walnut', 'timber', 'marble', 'puzzle', 'arcade', 'socket', 'button', 'toggle', 'spring', 'handle',
+      'beacon', 'harbor', 'lantern', 'pocket', 'riddle', 'cipher', 'magnet', 'silver', 'copper', 'nickel',
+      // 7-9 letters
+      'cabinet', 'coaster', 'compass', 'dominoes', 'emerald', 'feather', 'gallows', 'hammock', 'journal', 'kingdom',
+      'library', 'machine', 'marimba', 'monitor', 'orchard', 'padlock', 'parquet', 'pendant', 'phoenix', 'platter',
+      'vintage', 'whistle', 'workshop', 'zeppelin', 'backpack', 'bookmark', 'calendar', 'cardigan', 'carousel', 'cinnamon',
+      'clockwork', 'crossword', 'fireplace', 'fountain', 'goldfish', 'harmonica', 'hedgehog', 'keyboard', 'labyrinth', 'mahogany',
+      'pendulum', 'sandglass', 'starlight', 'telescope', 'typewriter', 'umbrella', 'woodcraft', 'workbench',
+      // 10-12 letters
+      'blackboard', 'bookshelf', 'butterscotch', 'candlestick', 'chalkboard', 'craftsman', 'daydreamer', 'expedition',
+      'fingerprint', 'glassblower', 'handcrafted', 'hourglass', 'imagination', 'kaleidoscope', 'masterpiece', 'mechanical',
+      'observatory', 'parchment', 'pocketwatch', 'quarterback', 'sandcastle', 'schoolhouse', 'silverware', 'springboard',
+      'storyteller', 'switchboard', 'tablecloth', 'thunderbolt', 'timekeeper', 'watchmaker', 'woodworking',
+    ];
+
+    const LENGTH_RANGES = {
+      any: [4, 12],
+      short: [4, 6],
+      med: [7, 9],
+      long: [10, 12],
+    };
+
+    const wordCache = [];
+    const usedWords = new Set();
+
+    async function fetchJsonWithTimeout(url, timeoutMs = 3400) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    function isCleanWord(w, minLen = 4, maxLen = 12) {
+      return typeof w === 'string' && /^[a-z]+$/i.test(w) && w.length >= minLen && w.length <= maxLen;
+    }
+
+    async function refillWordCache() {
+      const endpoints = [
+        'https://random-word-api.vercel.app/api?words=16',
+        'https://random-word-api.herokuapp.com/word?number=16',
+      ];
+      for (const url of endpoints) {
+        try {
+          const data = await fetchJsonWithTimeout(url, 3200);
+          if (Array.isArray(data)) {
+            let added = 0;
+            for (const raw of data) {
+              if (isCleanWord(raw, 4, 12)) {
+                const upper = raw.toUpperCase();
+                if (!usedWords.has(upper) && !wordCache.includes(upper)) {
+                  wordCache.push(upper);
+                  added++;
+                }
+              }
+            }
+            if (added > 0) return true;
+          }
+        } catch {
+          // Try next endpoint or fallback
+        }
+      }
+      return false;
+    }
+
+    async function fetchNextWord(rangeKey) {
+      const [minLen, maxLen] = LENGTH_RANGES[rangeKey] || [4, 12];
+
+      let idx = wordCache.findIndex((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
+      if (idx !== -1) {
+        const picked = wordCache.splice(idx, 1)[0];
+        usedWords.add(picked);
+        if (wordCache.length < 5) refillWordCache().catch(() => {});
+        return { word: picked, source: 'Live' };
+      }
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const ok = await refillWordCache();
+        if (!ok) break;
+        idx = wordCache.findIndex((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
+        if (idx !== -1) {
+          const picked = wordCache.splice(idx, 1)[0];
+          usedWords.add(picked);
+          return { word: picked, source: 'Live' };
+        }
+      }
+
+      const pool = FALLBACK_WORDS
+        .map((w) => w.toUpperCase())
+        .filter((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
+      const candidates = pool.length > 0
+        ? pool
+        : FALLBACK_WORDS.map((w) => w.toUpperCase()).filter((w) => w.length >= minLen && w.length <= maxLen);
+      const picked = candidates[Math.floor(Math.random() * candidates.length)];
+      usedWords.add(picked);
+      return { word: picked, source: 'Local' };
+    }
+
+    // =========================================================================
+    // 2. Synthesized Graphite Pencil Scratch & Paper Web Audio
+    // =========================================================================
+    class PencilAudio {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuf = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.28);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            // Textured paper grain envelope
+            const env = Math.sin((i / len) * Math.PI);
+            const grit = 0.65 + 0.35 * Math.sin(i * 0.08);
+            d[i] = (Math.random() * 2 - 1) * env * grit;
+          }
+          this.noiseBuf = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playPencilStroke(duration = 0.22, pitch = 2400) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(pitch + (Math.random() - 0.5) * 350, now);
+        bp.Q.setValueAtTime(2.6, now);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.025);
+        g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(ctx.destination);
+        src.start(now);
+        src.stop(now + duration + 0.02);
+      }
+
+      playMiss() {
+        this.playPencilStroke(0.26, 1750);
+      }
+
+      playWin() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + i * 0.08;
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.52);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.55);
+        });
+      }
+
+      playLose() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [270, 215, 165].forEach((f, i) => {
+          const t = now + i * 0.11;
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.09, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.2);
+        });
+      }
+    }
+
+    const audio = new PencilAudio();
+
+    // =========================================================================
+    // 3. Game State
+    // =========================================================================
+    const MAX_WRONG = 6;
+    const BEST_STREAK_KEY = 'tactile_hangman_best_streak';
+
+    function loadBestStreak() {
+      try {
+        const n = parseInt(localStorage.getItem(BEST_STREAK_KEY) || '0', 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveBestStreak(v) {
+      try {
+        localStorage.setItem(BEST_STREAK_KEY, String(v));
+      } catch {}
+    }
+
+    const state = {
+      word: '',
+      source: 'Live',
+      rangeKey: 'any',
+      guessed: new Set(),
+      wrongCount: 0,
+      status: 'loading', // 'loading' | 'playing' | 'won' | 'lost'
+      streak: 0,
+      bestStreak: loadBestStreak(),
+      soundEnabled: true,
+      // Animated pencil stroke progress (0..1) for gallows intro + each of 6 body parts
+      gallowsProgress: 0,
+      partProgress: [0, 0, 0, 0, 0, 0],
+      activePencilPt: null,
+      seed: 1,
+    };
+
+    // =========================================================================
+    // 4. Organic Hand-Sketched Graphite Pencil Drawing Engine (2D Canvas)
+    // =========================================================================
+    const paperSheet = document.getElementById('paper-sheet');
+    const canvas = document.getElementById('paper-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Logical drawing coordinate space (760 x 440) scaled crisply to paperSheet
+    const LOG_W = 760;
+    const LOG_H = 440;
+
+    function seededNoise(n) {
+      const x = Math.sin(n * 127.1 + state.seed * 311.7) * 43758.5453;
+      return x - Math.floor(x);
+    }
+
+    // Build a slightly wobbly hand-drawn polyline between two points
+    function buildLinePoints(x1, y1, x2, y2, steps = 16, wobble = 2.0, seedBase = 1) {
+      const pts = [];
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const midFade = Math.sin(t * Math.PI);
+        const jitter = (seededNoise(seedBase + i * 1.7) - 0.5) * 2 * wobble * (0.35 + 0.65 * midFade);
+        pts.push({
+          x: x1 + dx * t + nx * jitter,
+          y: y1 + dy * t + ny * jitter,
+        });
+      }
+      return pts;
+    }
+
+    // Build an organic hand-sketched circle/head path (starts at top, slight overlap)
+    function buildCirclePoints(cx, cy, r, steps = 32, wobble = 2.2, seedBase = 40) {
+      const pts = [];
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = -Math.PI / 2 + t * Math.PI * 2.06;
+        const dr = (seededNoise(seedBase + i * 2.1) - 0.5) * 2 * wobble;
+        pts.push({
+          x: cx + Math.cos(ang) * (r + dr),
+          y: cy + Math.sin(ang) * (r + dr),
+        });
+      }
+      return pts;
+    }
+
+    // Draw a partial animated graphite pencil stroke (progress 0..1) and return current tip point
+    function drawPencilStroke(pts, progress, width = 3.2, color = '#2c2b29', passes = 2) {
+      if (progress <= 0 || pts.length < 2) return null;
+      const exactIdx = progress * (pts.length - 1);
+      const fullIdx = Math.floor(exactIdx);
+      const frac = exactIdx - fullIdx;
+
+      const tip = fullIdx >= pts.length - 1
+        ? pts[pts.length - 1]
+        : {
+            x: pts[fullIdx].x + (pts[fullIdx + 1].x - pts[fullIdx].x) * frac,
+            y: pts[fullIdx].y + (pts[fullIdx + 1].y - pts[fullIdx].y) * frac,
+          };
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (let pass = 0; pass < passes; pass++) {
+        ctx.beginPath();
+        const ox = pass === 0 ? 0 : 0.7;
+        const oy = pass === 0 ? 0 : -0.6;
+        ctx.moveTo(pts[0].x + ox, pts[0].y + oy);
+        for (let i = 1; i <= fullIdx; i++) {
+          ctx.lineTo(pts[i].x + ox, pts[i].y + oy);
+        }
+        ctx.lineTo(tip.x + ox, tip.y + oy);
+
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = pass === 0 ? 0.86 : 0.34;
+        ctx.lineWidth = pass === 0 ? width : width * 0.65;
+        ctx.stroke();
+      }
+      ctx.restore();
+      return tip;
+    }
+
+    // Draw a tiny illustrated wooden graphite pencil at the active stroke tip
+    function drawLivePencilTip(pt) {
+      if (!pt) return;
+      ctx.save();
+      ctx.translate(pt.x, pt.y);
+      ctx.rotate(-0.62);
+
+      // Graphite tip
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(7, -3.5);
+      ctx.lineTo(7, 3.5);
+      ctx.closePath();
+      ctx.fillStyle = '#2b2a29';
+      ctx.fill();
+
+      // Sharpened cedar cone
+      ctx.beginPath();
+      ctx.moveTo(7, -3.5);
+      ctx.lineTo(19, -6.5);
+      ctx.lineTo(19, 6.5);
+      ctx.lineTo(7, 3.5);
+      ctx.closePath();
+      ctx.fillStyle = '#e4c293';
+      ctx.fill();
+
+      // Classic yellow-amber painted pencil barrel
+      ctx.fillStyle = '#d99a26';
+      ctx.fillRect(19, -6.5, 58, 13);
+      ctx.fillStyle = '#c48519';
+      ctx.fillRect(19, 1.5, 58, 5);
+      ctx.fillStyle = '#ebb446';
+      ctx.fillRect(19, -6.5, 58, 3.2);
+
+      // Metal ferrule & pink eraser
+      ctx.fillStyle = '#c9c4b8';
+      ctx.fillRect(77, -6.5, 9, 13);
+      ctx.fillStyle = '#d97c76';
+      ctx.fillRect(86, -6, 10, 12);
+
+      ctx.restore();
+    }
+
+    // Precomputed sketch paths for gallows + 6 body parts (regenerated gently each round)
+    let gallowsStrokes = [];
+    let bodyPartStrokes = [];
+
+    function rebuildSketchPaths() {
+      const gx = 92;
+      const gy = 368;
+      // 5 sequential gallows strokes
+      gallowsStrokes = [
+        { pts: buildLinePoints(gx - 22, gy, gx + 128, gy, 18, 2.2, 10), w: 4.4 },          // base
+        { pts: buildLinePoints(gx + 22, gy, gx + 22, gy - 268, 22, 2.4, 30), w: 4.4 },     // upright
+        { pts: buildLinePoints(gx + 18, gy - 266, gx + 152, gy - 266, 18, 2.2, 50), w: 4.2 }, // top beam
+        { pts: buildLinePoints(gx + 22, gy - 216, gx + 70, gy - 266, 12, 1.8, 70), w: 3.4 },  // brace
+        { pts: buildLinePoints(gx + 146, gy - 266, gx + 146, gy - 222, 10, 1.6, 90), w: 2.6 }, // rope
+      ];
+
+      const fx = gx + 146;
+      const hy = gy - 196;
+      bodyPartStrokes = [
+        // 1: Head
+        [{ pts: buildCirclePoints(fx, hy, 25, 32, 2.1, 110), w: 3.6 }],
+        // 2: Torso
+        [{ pts: buildLinePoints(fx, hy + 25, fx + 1, hy + 104, 16, 2.0, 150), w: 3.6 }],
+        // 3: Left Arm
+        [{ pts: buildLinePoints(fx, hy + 42, fx - 34, hy + 78, 12, 1.9, 170), w: 3.4 }],
+        // 4: Right Arm
+        [{ pts: buildLinePoints(fx, hy + 42, fx + 34, hy + 78, 12, 1.9, 190), w: 3.4 }],
+        // 5: Left Leg
+        [{ pts: buildLinePoints(fx + 1, hy + 104, fx - 30, hy + 158, 14, 2.1, 210), w: 3.5 }],
+        // 6: Right Leg
+        [{ pts: buildLinePoints(fx + 1, hy + 104, fx + 32, hy + 158, 14, 2.1, 230), w: 3.5 }],
+      ];
+    }
+
+    function resizeCanvas() {
+      const rect = paperSheet.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+    }
+
+    function renderPaper() {
+      const cw = canvas.width;
+      const ch = canvas.height;
+      if (cw <= 0 || ch <= 0) return;
+
+      ctx.clearRect(0, 0, cw, ch);
+
+      // Fit logical 760x440 sketch area cleanly inside the paper sheet
+      const scale = Math.min(cw / LOG_W, ch / LOG_H);
+      const offX = (cw - LOG_W * scale) / 2;
+      const offY = (ch - LOG_H * scale) / 2;
+
+      ctx.save();
+      ctx.translate(offX, offY);
+      ctx.scale(scale, scale);
+
+      let activeTip = null;
+
+      // Subtle sketched title on top margin
+      ctx.font = '700 18px Georgia, "Times New Roman", serif';
+      ctx.fillStyle = 'rgba(44, 43, 41, 0.56)';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText('Hangman Sketchpad', 72, 22);
+
+      if (state.word) {
+        ctx.textAlign = 'right';
+        ctx.font = '700 14px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(44, 43, 41, 0.5)';
+        ctx.fillText(`${state.word.length} LETTERS • ${state.source.toUpperCase()} WORD`, LOG_W - 28, 25);
+      }
+
+      // Draw animated Gallows (5 sequential strokes over gallowsProgress 0..1)
+      const gTotal = gallowsStrokes.length;
+      for (let i = 0; i < gTotal; i++) {
+        const segStart = i / gTotal;
+        const segEnd = (i + 1) / gTotal;
+        const p = Math.max(0, Math.min(1, (state.gallowsProgress - segStart) / (segEnd - segStart)));
+        if (p > 0) {
+          const tip = drawPencilStroke(gallowsStrokes[i].pts, p, gallowsStrokes[i].w, '#34302c', 2);
+          if (p < 1) activeTip = tip;
+        }
+      }
+
+      // Draw animated Hangman body parts (each sketches in with pencil tip when wrongCount increases!)
+      const figColor = state.status === 'lost' ? '#a6332c' : '#2c2b29';
+      for (let part = 0; part < MAX_WRONG; part++) {
+        const prog = state.partProgress[part];
+        if (prog <= 0) continue;
+        for (const stroke of bodyPartStrokes[part]) {
+          const tip = drawPencilStroke(stroke.pts, prog, stroke.w, figColor, 2);
+          if (prog < 1) activeTip = tip;
+        }
+      }
+
+      // Draw sketchy X eyes & frown when lost and head is drawn
+      if (state.status === 'lost' && state.partProgress[5] >= 0.95) {
+        const fx = 92 + 146;
+        const hy = 368 - 196;
+        drawPencilStroke(buildLinePoints(fx - 12, hy - 7, fx - 4, hy + 1, 4, 0.8, 300), 1, 2.2, '#a6332c', 1);
+        drawPencilStroke(buildLinePoints(fx - 4, hy - 7, fx - 12, hy + 1, 4, 0.8, 310), 1, 2.2, '#a6332c', 1);
+        drawPencilStroke(buildLinePoints(fx + 4, hy - 7, fx + 12, hy + 1, 4, 0.8, 320), 1, 2.2, '#a6332c', 1);
+        drawPencilStroke(buildLinePoints(fx + 12, hy - 7, fx + 4, hy + 1, 4, 0.8, 330), 1, 2.2, '#a6332c', 1);
+      }
+
+      // Right Side: Hand-sketched Letter Blanks & Word
+      const rightStart = 304;
+      const rightW = LOG_W - rightStart - 28;
+      const word = state.word;
+
+      if (state.status === 'loading' || !word) {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'italic 700 24px Georgia, serif';
+        ctx.fillStyle = 'rgba(44, 43, 41, 0.58)';
+        ctx.fillText('Fetching a 4–12 letter word...', rightStart + rightW / 2, 195);
+      } else {
+        const len = word.length;
+        const gap = len >= 10 ? 6 : 10;
+        const slotW = Math.min(48, Math.floor((rightW - (len - 1) * gap) / len));
+        const totalW = len * slotW + (len - 1) * gap;
+        const startX = rightStart + (rightW - totalW) / 2;
+        const baseY = 205;
+
+        const fontSize = len >= 11 ? 30 : len >= 9 ? 36 : 44;
+        ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'alphabetic';
+
+        for (let i = 0; i < len; i++) {
+          const ch = word[i];
+          const cx = startX + i * (slotW + gap) + slotW / 2;
+          const revealed = state.guessed.has(ch) || state.status === 'lost';
+          const wasMissed = state.status === 'lost' && !state.guessed.has(ch);
+
+          // Hand-sketched pencil underline for each letter slot
+          const ul = buildLinePoints(cx - slotW * 0.44, baseY + 10, cx + slotW * 0.44, baseY + 10, 6, 1.1, 400 + i * 9);
+          drawPencilStroke(ul, 1, 2.6, 'rgba(44, 43, 41, 0.72)', 2);
+
+          if (revealed) {
+            ctx.fillStyle = wasMissed ? '#b93a32' : state.status === 'won' ? '#266b46' : '#2b2a29';
+            ctx.fillText(ch, cx, baseY);
+          }
+        }
+
+        // Missed Letters scribbled below
+        const misses = Array.from(state.guessed).filter((c) => !word.includes(c));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.font = '700 13px system-ui, sans-serif';
+        ctx.fillStyle = 'rgba(44, 43, 41, 0.48)';
+        ctx.fillText('MISSED LETTERS', rightStart + rightW / 2, 266);
+
+        ctx.font = '700 23px Georgia, serif';
+        ctx.fillStyle = '#b93a32';
+        ctx.fillText(misses.length > 0 ? misses.join('  ') : '—', rightStart + rightW / 2, 290);
+
+        // Status stamp / prompt
+        ctx.font = '700 20px Georgia, serif';
+        if (state.status === 'won') {
+          ctx.fillStyle = '#266b46';
+          ctx.fillText('Well solved! Press Enter or New Word', rightStart + rightW / 2, 354);
+        } else if (state.status === 'lost') {
+          ctx.fillStyle = '#b93a32';
+          ctx.fillText(`Out of tries — "${word}"`, rightStart + rightW / 2, 354);
+        } else {
+          const left = MAX_WRONG - state.wrongCount;
+          ctx.font = 'italic 600 16px Georgia, serif';
+          ctx.fillStyle = 'rgba(44, 43, 41, 0.56)';
+          ctx.fillText(`Type or tap a letter (${left} ${left === 1 ? 'try' : 'tries'} left)`, rightStart + rightW / 2, 356);
+        }
+      }
+
+      // Render the live animated graphite pencil whenever a stroke is being drawn
+      if (activeTip) {
+        drawLivePencilTip(activeTip);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. Keyboard, HUD & Round Flow
+    // =========================================================================
+    const keyboardTray = document.getElementById('keyboard-tray');
+    const livesDisplayEl = document.getElementById('lives-display');
+    const streakDisplayEl = document.getElementById('streak-display');
+    const bestDisplayEl = document.getElementById('best-display');
+    const sourceDisplayEl = document.getElementById('source-display');
+
+    const keyButtons = new Map();
+    ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].forEach((rowStr) => {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'key-row';
+      for (const ch of rowStr) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'letter-key';
+        btn.textContent = ch;
+        btn.addEventListener('click', () => handleGuess(ch));
+        rowEl.appendChild(btn);
+        keyButtons.set(ch, btn);
+      }
+      keyboardTray.appendChild(rowEl);
+    });
+
+    function syncUI() {
+      const left = Math.max(0, MAX_WRONG - state.wrongCount);
+      livesDisplayEl.textContent = String(left);
+      streakDisplayEl.textContent = String(state.streak);
+      bestDisplayEl.textContent = String(state.bestStreak);
+      sourceDisplayEl.textContent = state.source;
+
+      for (const [ch, btn] of keyButtons.entries()) {
+        const isGuessed = state.guessed.has(ch);
+        const isHit = isGuessed && state.word.includes(ch);
+        const isMiss = isGuessed && !state.word.includes(ch);
+        btn.classList.toggle('hit', isHit);
+        btn.classList.toggle('miss', isMiss);
+        btn.disabled = state.status !== 'playing' || isGuessed;
+      }
+    }
+
+    async function startNewRound() {
+      state.status = 'loading';
+      state.guessed.clear();
+      state.wrongCount = 0;
+      state.gallowsProgress = 0;
+      state.partProgress = [0, 0, 0, 0, 0, 0];
+      state.seed = Math.floor(Math.random() * 10000) + 1;
+      rebuildSketchPaths();
+      syncUI();
+
+      const { word, source } = await fetchNextWord(state.rangeKey);
+      state.word = word;
+      state.source = source;
+      state.status = 'playing';
+      syncUI();
+    }
+
+    function handleGuess(letter) {
+      if (state.status !== 'playing') return;
+      const ch = letter.toUpperCase();
+      if (!/^[A-Z]$/.test(ch) || state.guessed.has(ch)) return;
+
+      audio.ensure();
+      state.guessed.add(ch);
+
+      if (state.word.includes(ch)) {
+        audio.playPencilStroke(0.18, 2600);
+        const allRevealed = state.word.split('').every((c) => state.guessed.has(c));
+        if (allRevealed) {
+          state.status = 'won';
+          state.streak++;
+          if (state.streak > state.bestStreak) {
+            state.bestStreak = state.streak;
+            saveBestStreak(state.bestStreak);
+          }
+          audio.playWin();
+        }
+      } else {
+        state.wrongCount++;
+        if (state.wrongCount >= MAX_WRONG) {
+          state.status = 'lost';
+          state.streak = 0;
+          audio.playMiss();
+          setTimeout(() => audio.playLose(), 220);
+        } else {
+          audio.playMiss();
+        }
+      }
+
+      syncUI();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Enter' && (state.status === 'won' || state.status === 'lost')) {
+        e.preventDefault();
+        audio.ensure();
+        startNewRound();
+        return;
+      }
+      if (/^[a-z]$/i.test(e.key)) {
+        handleGuess(e.key);
+      }
+    });
+
+    const lenBtns = {
+      any: document.getElementById('len-any'),
+      short: document.getElementById('len-short'),
+      med: document.getElementById('len-med'),
+      long: document.getElementById('len-long'),
+    };
+    Object.entries(lenBtns).forEach(([key, btn]) => {
+      btn.addEventListener('click', () => {
+        audio.ensure();
+        state.rangeKey = key;
+        Object.entries(lenBtns).forEach(([k, b]) => b.classList.toggle('active', k === key));
+        startNewRound();
+      });
+    });
+
+    document.getElementById('btn-new').addEventListener('click', () => {
+      audio.ensure();
+      startNewRound();
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) audio.playPencilStroke(0.14, 2500);
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // =========================================================================
+    // 6. Pencil Stroke Animation Loop
+    // =========================================================================
+    let lastTime = performance.now();
+
+    function tick(now) {
+      requestAnimationFrame(tick);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      // Smoothly sketch the gallows on new word
+      if (state.gallowsProgress < 1) {
+        state.gallowsProgress = Math.min(1, state.gallowsProgress + dt * 1.45);
+      }
+
+      // Smoothly sketch each earned hangman body part in sequence
+      for (let i = 0; i < MAX_WRONG; i++) {
+        if (i < state.wrongCount && state.partProgress[i] < 1) {
+          const prevDone = i === 0 || state.partProgress[i - 1] >= 0.85;
+          if (prevDone) {
+            state.partProgress[i] = Math.min(1, state.partProgress[i] + dt * 2.8);
+          }
+        }
+      }
+
+      renderPaper();
+    }
+
+    resizeCanvas();
+    startNewRound();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

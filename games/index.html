@@ -231,6 +231,12 @@
         linear-gradient(135deg, #5b3c25 0%, #362214 100%);
     }
 
+    .card-stage.theme-paper {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 238, 210, 0.24), transparent 55%),
+        linear-gradient(135deg, #624631 0%, #3a2719 100%);
+    }
+
     .card-stage.theme-arcade-red {
       background:
         radial-gradient(circle at 50% 25%, rgba(66, 232, 122, 0.2), transparent 55%),
@@ -372,6 +378,15 @@
         0 4px 0 var(--arcade-dark),
         0 8px 16px rgba(14, 61, 82, 0.34),
         inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
+    .play-btn.graphite {
+      background: linear-gradient(180deg, #43413e 0%, #2b2a29 100%);
+      border-color: #181716;
+      box-shadow:
+        0 4px 0 #181716,
+        0 8px 16px rgba(18, 17, 16, 0.34),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
     }
 
     .game-card:active .play-btn {
@@ -620,6 +635,32 @@
               <circle cx="17" cy="17" r="2.2" fill="#1E1916"/>
               <circle cx="12" cy="12" r="2.2" fill="#1E1916"/>
             </g>
+          </svg>
+        `,
+      },
+      {
+        id: 'hangman',
+        catalogNo: 'NO. 04',
+        era: 'Paper & Pencil',
+        title: 'Hangman',
+        href: 'hangman.html',
+        theme: 'paper',
+        btnClass: 'graphite',
+        description:
+          'Ruled notepad sheet with live hand-sketched graphite pencil strokes, synthesized pencil-on-paper audio, and a live 4–12 letter word fetcher.',
+        features: ['4–12 Letter Fetcher', 'Pencil Strokes', 'Streak Counter', 'QWERTY / Keys'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="18" y="14" width="124" height="132" rx="9" fill="#F8F3E6" stroke="#D7CCB3" stroke-width="3"/>
+            <line x1="36" y1="16" x2="36" y2="144" stroke="rgba(196,86,82,0.32)" stroke-width="1.5"/>
+            <line x1="20" y1="42" x2="140" y2="42" stroke="rgba(82,126,178,0.22)" stroke-width="1"/>
+            <line x1="20" y1="64" x2="140" y2="64" stroke="rgba(82,126,178,0.22)" stroke-width="1"/>
+            <line x1="20" y1="86" x2="140" y2="86" stroke="rgba(82,126,178,0.22)" stroke-width="1"/>
+            <line x1="20" y1="108" x2="140" y2="108" stroke="rgba(82,126,178,0.22)" stroke-width="1"/>
+            <path d="M42 114 H86 M54 114 V34 H96 V46 M54 52 L70 34" stroke="#2D2B29" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="96" cy="56" r="10" stroke="#2D2B29" stroke-width="3"/>
+            <path d="M96 66 V92 M96 74 L84 84 M96 74 L108 84 M96 92 L86 106" stroke="#2D2B29" stroke-width="3" stroke-linecap="round"/>
+            <text x="80" y="133" text-anchor="middle" fill="#2D2B29" font-size="14" font-weight="800" font-family="Georgia, serif" letter-spacing="4">W O _ D</text>
           </svg>
         `,
       },
