@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>1970s Carpet Golf — Tactile Games</title>
+  <style>
+    :root {
+      --green: #248a3d;
+      --green-dark: #165e28;
+      --retro-yellow: #e8be36;
+      --retro-red: #c9332b;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.85);
+      --glass-border: rgba(255, 255, 255, 0.72);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #271e15;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: ew-resize;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 11px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--green);
+      color: var(--retro-yellow);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 11px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 6px rgba(22, 94, 40, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 44px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: var(--green-dark);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(24, 18, 12, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .status-pill.good {
+      background: rgba(28, 112, 54, 0.92);
+    }
+
+    .status-pill.warn {
+      background: rgba(176, 46, 38, 0.9);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--retro-yellow);
+    }
+
+    /* Tactile Vertical Spring-Loaded Trigger Lever (Right Side) */
+    .spring-dock {
+      position: fixed;
+      right: 16px;
+      top: 52%;
+      transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 12;
+      touch-action: none;
+    }
+
+    .spring-label {
+      font-size: 10.5px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--cream);
+      background: rgba(22, 16, 11, 0.72);
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+    }
+
+    .spring-track {
+      position: relative;
+      width: 54px;
+      height: 196px;
+      border-radius: 28px;
+      background: rgba(248, 244, 236, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 255, 255, 0.78);
+      box-shadow: 0 12px 28px rgba(15, 9, 4, 0.42), inset 0 4px 12px rgba(36, 29, 25, 0.18);
+      overflow: hidden;
+      cursor: ns-resize;
+      touch-action: none;
+    }
+
+    .spring-fill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 0%;
+      background: linear-gradient(180deg, #248a3d 0%, #e8be36 58%, #d9332b 100%);
+      opacity: 0.48;
+      pointer-events: none;
+    }
+
+    .spring-ticks {
+      position: absolute;
+      inset: 14px 10px;
+      background: repeating-linear-gradient(
+        180deg,
+        rgba(36, 29, 25, 0.22) 0px,
+        rgba(36, 29, 25, 0.22) 2px,
+        transparent 2px,
+        transparent 16px
+      );
+      pointer-events: none;
+    }
+
+    .spring-knob {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ff6c62, #c9332b 70%, #8f1d18 100%);
+      border: 2px solid rgba(255, 242, 236, 0.85);
+      box-shadow: 0 5px 12px rgba(143, 29, 24, 0.45);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      pointer-events: none;
+    }
+
+    .spring-pct {
+      font-size: 12px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--cream);
+      background: rgba(22, 16, 11, 0.72);
+      padding: 3px 9px;
+      border-radius: 999px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    /* Bottom Club & Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--green-dark);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.84);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+    }
+
+    .btn-primary {
+      background: var(--green);
+      color: var(--cream);
+      border-color: var(--green-dark);
+      box-shadow: 0 3px 10px rgba(36, 138, 61, 0.34);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(36, 138, 61, 0.15);
+      border-color: rgba(36, 138, 61, 0.45);
+      color: var(--green-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Hole Complete / Tournament Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 14, 9, 0.44);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.88);
+      border-radius: 22px;
+      padding: 26px 30px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(18, 11, 6, 0.45);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 370px;
+      width: calc(100vw - 38px);
+    }
+
+    .result-overlay.visible .result-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--green-dark);
+      background: rgba(36, 138, 61, 0.14);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: rgba(36, 29, 25, 0.68);
+      margin-bottom: 18px;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .result-metric {
+      background: rgba(36, 29, 25, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .result-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .result-metric-value {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .result-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 10px;
+        gap: 8px;
+      }
+      .status-pill {
+        font-size: 12.5px;
+        padding: 6px 13px;
+      }
+      .spring-dock {
+        right: 10px;
+      }
+      .spring-track {
+        width: 48px;
+        height: 174px;
+      }
+      .spring-knob {
+        width: 38px;
+        height: 38px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 8px;
+        gap: 5px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Carpet Golf Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge">CG</div>
+        <span class="brand-title">Carpet Golf</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Hole</span>
+          <span class="stat-value accent" id="hole-display">1/3</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Par</span>
+          <span class="stat-value" id="par-display">3</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Strokes</span>
+          <span class="stat-value" id="strokes-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Total</span>
+          <span class="stat-value" id="total-display">0</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Drag screen to aim &bull; Pull red spring lever &amp; release to flick!</span>
+    </div>
+  </div>
+
+  <!-- Tactile Spring-Loaded Trigger Lever -->
+  <div class="spring-dock" aria-label="Spring Trigger Control">
+    <div class="spring-label">Pull</div>
+    <div class="spring-track" id="spring-track">
+      <div class="spring-fill" id="spring-fill"></div>
+      <div class="spring-ticks"></div>
+      <div class="spring-knob" id="spring-knob">&#8595;</div>
+    </div>
+    <div class="spring-pct" id="spring-pct">0%</div>
+  </div>
+
+  <!-- Bottom Club & Camera Controls -->
+  <nav class="hud-bottom" aria-label="Carpet Golf Controls">
+    <div class="segmented" role="group" aria-label="Snap-In Club">
+      <button type="button" data-club="driver" class="active">Driver</button>
+      <button type="button" data-club="iron">Iron</button>
+      <button type="button" data-club="wedge">Wedge</button>
+      <button type="button" data-club="putter">Putter</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn" id="btn-reset-hole">Reset Hole</button>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+    </button>
+  </nav>
+
+  <!-- Hole / Tournament Complete Overlay -->
+  <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-tag" id="result-tag">In the Cup!</div>
+      <h2 class="result-title" id="result-title">Birdie!</h2>
+      <p class="result-subtitle" id="result-subtitle">Nice spring-loaded strike onto the flocked green.</p>
+      <div class="result-metrics">
+        <div class="result-metric">
+          <div class="result-metric-label">Strokes</div>
+          <div class="result-metric-value" id="res-strokes">2</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Total</div>
+          <div class="result-metric-value" id="res-total">2</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Best</div>
+          <div class="result-metric-value" id="res-best">&mdash;</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-res-replay">Replay Hole</button>
+        <button type="button" class="btn btn-primary" id="btn-res-next">Next Hole &rarr;</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. Synthesized Spring-Ratchet, Plastic Club Whack, Sand, Splash & Cup Audio
+    // =========================================================================
+    class GolfAudio {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuf = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.25);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.05));
+          }
+          this.noiseBuf = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playRatchetTick(tension = 0.5) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(900 + tension * 520, now);
+        osc.frequency.exponentialRampToValueAtTime(380, now + 0.015);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.055, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.02);
+      }
+
+      playClubWhack(power = 0.7, isPutter = false) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Spring snap + crisp hollow plastic club-on-ball clack
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(isPutter ? 1900 : 2400, now);
+        bp.Q.setValueAtTime(3.2, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.14 + power * 0.24, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isPutter ? 420 : 580 + power * 200, now);
+        osc.frequency.exponentialRampToValueAtTime(160, now + 0.048);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.16 + power * 0.12, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playBounce(intensity = 0.5, surface = 'carpet') {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const vol = Math.min(1, Math.max(0.08, intensity));
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const f = ctx.createBiquadFilter();
+        f.type = surface === 'sand' ? 'bandpass' : 'lowpass';
+        f.frequency.setValueAtTime(surface === 'sand' ? 950 : surface === 'tree' ? 1700 : 520, now);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.18 * vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (surface === 'sand' ? 0.09 : 0.04));
+        noise.connect(f);
+        f.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      playSplash() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1200, now);
+        bp.frequency.exponentialRampToValueAtTime(360, now + 0.22);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.24, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+        noise.connect(bp);
+        bp.connect(g);
+        g.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      playCupDrop() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Plastic cup rattle + celebratory chord
+        [680, 920].forEach((f, i) => {
+          const t = now + i * 0.055;
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          osc.frequency.exponentialRampToValueAtTime(340, t + 0.05);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.065);
+        });
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+          const t = now + 0.16 + i * 0.075;
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.1, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.58);
+        });
+      }
+    }
+
+    const audio = new GolfAudio();
+
+    // =========================================================================
+    // 2. Clubs & 3-Hole 1970s Living-Room Course Definitions
+    // =========================================================================
+    const CLUBS = {
+      driver: { name: 'Driver', maxSpeed: 13.8, loftDeg: 14, color: 0x7c4a24, headScale: [0.22, 0.16, 0.14] },
+      iron:   { name: 'Iron',   maxSpeed: 11.2, loftDeg: 29, color: 0xcfd6de, headScale: [0.18, 0.12, 0.07] },
+      wedge:  { name: 'Wedge',  maxSpeed: 8.8,  loftDeg: 47, color: 0xbac3cd, headScale: [0.17, 0.13, 0.06] },
+      putter: { name: 'Putter', maxSpeed: 6.4,  loftDeg: 0,  color: 0xd9a83c, headScale: [0.2, 0.08, 0.06] },
+    };
+
+    const HOLES = [
+      {
+        name: 'Living Room Straight',
+        par: 3,
+        tee: { x: 0, z: 6.2 },
+        green: { x: 0.2, z: -4.4, r: 2.95, h: 0.24 },
+        cup: { x: 0.35, z: -4.85 },
+        bunkers: [
+          { x: -3.2, z: -1.4, rx: 1.55, rz: 1.05, rot: 0.25 },
+          { x: 3.1, z: -5.4, rx: 1.45, rz: 1.0, rot: -0.3 },
+        ],
+        ponds: [
+          { x: 3.2, z: -0.6, rx: 1.6, rz: 1.15, rot: -0.2 },
+        ],
+        trees: [
+          { x: -4.2, z: 1.8, autumn: true },
+          { x: 4.1, z: 2.4, autumn: false },
+          { x: -2.9, z: -6.8, autumn: false },
+        ],
+      },
+      {
+        name: 'Over the Pond',
+        par: 3,
+        tee: { x: -0.4, z: 6.4 },
+        green: { x: 0.4, z: -4.6, r: 2.8, h: 0.24 },
+        cup: { x: 0.6, z: -5.0 },
+        bunkers: [
+          { x: -3.0, z: -4.8, rx: 1.5, rz: 1.1, rot: 0.35 },
+        ],
+        ponds: [
+          { x: 0.2, z: -0.2, rx: 2.35, rz: 1.35, rot: 0.08 },
+        ],
+        trees: [
+          { x: -3.7, z: 0.8, autumn: true },
+          { x: 3.8, z: -1.6, autumn: true },
+          { x: 3.1, z: -6.8, autumn: false },
+        ],
+      },
+      {
+        name: 'Bunker Alley',
+        par: 4,
+        tee: { x: -3.2, z: 6.2 },
+        green: { x: 2.2, z: -5.0, r: 2.75, h: 0.24 },
+        cup: { x: 2.5, z: -5.3 },
+        bunkers: [
+          { x: -1.6, z: 0.4, rx: 1.6, rz: 1.15, rot: 0.4 },
+          { x: 1.8, z: -1.4, rx: 1.7, rz: 1.05, rot: -0.35 },
+          { x: -1.1, z: -5.2, rx: 1.45, rz: 1.0, rot: 0.15 },
+        ],
+        ponds: [
+          { x: 4.2, z: 1.6, rx: 1.65, rz: 1.25, rot: -0.25 },
+        ],
+        trees: [
+          { x: 0.4, z: 2.2, autumn: false },
+          { x: -4.0, z: -2.4, autumn: true },
+          { x: 4.5, z: -4.2, autumn: true },
+        ],
+      },
+    ];
+
+    const BEST_KEY = 'tactile_carpet_golf_best_3hole';
+    function loadBest() {
+      try {
+        const raw = localStorage.getItem(BEST_KEY);
+        if (!raw) return null;
+        const v = parseInt(raw, 10);
+        return Number.isFinite(v) && v > 0 ? v : null;
+      } catch {
+        return null;
+      }
+    }
+    function saveBest(total) {
+      const prev = loadBest();
+      if (prev === null || total < prev) {
+        try {
+          localStorage.setItem(BEST_KEY, String(total));
+        } catch {}
+        return total;
+      }
+      return prev;
+    }
+
+    const BALL_R = 0.14;
+    const CUP_R = 0.34;
+
+    const state = {
+      holeIdx: 0,
+      strokes: 0,
+      totalStrokes: 0,
+      club: 'driver',
+      phase: 'aim',       // 'aim' | 'winding' | 'swinging' | 'rolling' | 'holed'
+      aimAngle: 0,        // radians; 0 = -Z (straight ahead)
+      springTension: 0,   // 0..1
+      lastTickStep: 0,
+      swingProgress: 0,
+      swingPower: 0,
+      struckBall: false,
+      ballPos: new THREE.Vector3(),
+      ballVel: new THREE.Vector3(),
+      lastSafePos: new THREE.Vector3(),
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+    };
+
+    // =========================================================================
+    // 3. Procedural 1970s Living-Room Carpet, Flocked Green & Sand Textures
+    // =========================================================================
+    function createCarpetTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Warm 1970s woven oatmeal-brown living-room carpet
+      ctx.fillStyle = '#8b6d4e';
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const px = (i / 4) % size;
+        const py = Math.floor((i / 4) / size);
+        const weave = ((px % 4 < 2) ^ (py % 4 < 2)) ? 6 : -6;
+        const n = (Math.random() - 0.5) * 18 + weave;
+        d[i] = Math.min(255, Math.max(0, d[i] + n));
+        d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n * 0.9));
+        d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n * 0.75));
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 9);
+      return tex;
+    }
+
+    function createFlockedGreenTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#2d943c';
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (Math.random() - 0.5) * 24;
+        d[i] = Math.min(255, Math.max(0, d[i] + n * 0.7));
+        d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+        d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n * 0.6));
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2.5, 2.5);
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & 1970s Course Elements
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x3a2c1f, 28, 66);
+    scene.background = new THREE.Color(0x3a2c1f);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 120);
+    const orthoCamera = new THREE.OrthographicCamera(-8, 8, 10, -10, 0.1, 60);
+    orthoCamera.position.set(0, 20, 0.4);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0.4);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.15;
+    controls.minPolarAngle = 0.15;
+    controls.minDistance = 4.5;
+    controls.maxDistance = 24;
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredW = 13.5;
+      const desiredH = 18.0;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Lighting
+    scene.add(new THREE.AmbientLight(0xfff5e4, 0.62));
+    const hemi = new THREE.HemisphereLight(0xfffaf0, 0x6b5038, 0.52);
+    hemi.position.set(0, 14, 0);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.75);
+    keyLight.position.set(7, 15, 8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 36;
+    const sb = 12;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    // Living-Room Woven Carpet Floor
+    const carpetTex = createCarpetTexture();
+    carpetTex.anisotropy = maxAnisotropy;
+    const carpetMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(54, 54),
+      new THREE.MeshStandardMaterial({ map: carpetTex, roughness: 0.94, metalness: 0.0 })
+    );
+    carpetMesh.rotation.x = -Math.PI / 2;
+    carpetMesh.receiveShadow = true;
+    scene.add(carpetMesh);
+
+    const greenTex = createFlockedGreenTexture();
+    greenTex.anisotropy = maxAnisotropy;
+
+    // White Molded Plastic Golf Ball
+    const ballMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(BALL_R, 24, 18),
+      new THREE.MeshStandardMaterial({ color: 0xfbf9f3, roughness: 0.22, metalness: 0.04 })
+    );
+    ballMesh.castShadow = true;
+    ballMesh.receiveShadow = true;
+    scene.add(ballMesh);
+
+    // Subtle Dotted Aim Line
+    const aimDots = [];
+    const aimDotGroup = new THREE.Group();
+    scene.add(aimDotGroup);
+    const dotGeo = new THREE.SphereGeometry(0.055, 10, 8);
+    const dotMat = new THREE.MeshBasicMaterial({ color: 0xfff3c4, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < 12; i++) {
+      const m = new THREE.Mesh(dotGeo, dotMat);
+      aimDotGroup.add(m);
+      aimDots.push(m);
+    }
+
+    // =========================================================================
+    // 5. 1970s Molded Plastic Spring-Loaded Golfer Figure
+    // =========================================================================
+    const golferGroup = new THREE.Group();
+    scene.add(golferGroup);
+
+    const plasticGreenMat = new THREE.MeshStandardMaterial({ color: 0x229944, roughness: 0.32 });
+    const trouserMat = new THREE.MeshStandardMaterial({ color: 0xf5f2ea, roughness: 0.36 });
+    const sweaterMat = new THREE.MeshStandardMaterial({ color: 0x2088cc, roughness: 0.34 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf0be96, roughness: 0.42 });
+    const capMat = new THREE.MeshStandardMaterial({ color: 0xd43129, roughness: 0.34 });
+    const leverMat = new THREE.MeshStandardMaterial({ color: 0xd8322a, roughness: 0.25, metalness: 0.1 });
+
+    // Stand golfer to the left of the ball facing right toward the ball (standard right-handed stance!)
+    const figureRoot = new THREE.Group();
+    figureRoot.position.set(-0.56, 0, 0.02);
+    golferGroup.add(figureRoot);
+
+    // Molded green figure base plate
+    const figBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.07, 24), plasticGreenMat);
+    figBase.position.set(0, 0.035, 0);
+    figBase.castShadow = true;
+    figureRoot.add(figBase);
+
+    // White molded legs
+    [-0.1, 0.1].forEach((zOff) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.056, 0.62, 12), trouserMat);
+      leg.position.set(0, 0.37, zOff);
+      leg.castShadow = true;
+      figureRoot.add(leg);
+    });
+
+    // Leaning blue sweater torso
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.48, 0.32), sweaterMat);
+    torso.position.set(0.08, 0.86, 0);
+    torso.rotation.z = -0.26;
+    torso.castShadow = true;
+    figureRoot.add(torso);
+
+    // Head + Vintage Red Cap
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 18, 14), skinMat);
+    head.position.set(0.18, 1.2, 0);
+    head.castShadow = true;
+    figureRoot.add(head);
+
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.152, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), capMat);
+    cap.position.set(0.17, 1.22, 0);
+    figureRoot.add(cap);
+
+    // Spring-Loaded Trigger Lever on the Golfer's Back!
+    const backLeverPivot = new THREE.Group();
+    backLeverPivot.position.set(-0.04, 0.92, 0);
+    figureRoot.add(backLeverPivot);
+
+    const leverArm = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.06, 0.06), leverMat);
+    leverArm.position.set(-0.12, 0, 0);
+    backLeverPivot.add(leverArm);
+
+    const leverTab = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 10), leverMat);
+    leverTab.position.set(-0.24, 0, 0);
+    backLeverPivot.add(leverTab);
+
+    // Pivoting Arms + Interchangeable Snap-In Golf Club
+    const swingPivot = new THREE.Group();
+    swingPivot.position.set(0.16, 1.0, 0);
+    figureRoot.add(swingPivot);
+
+    [-0.13, 0.13].forEach((zOff) => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.42, 10), sweaterMat);
+      arm.position.set(0.12, -0.18, zOff * 0.7);
+      arm.rotation.z = 0.45;
+      arm.rotation.x = -zOff * 1.4;
+      swingPivot.add(arm);
+    });
+
+    // Chrome club shaft extending down to ball level
+    const clubShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.018, 0.018, 0.96, 10),
+      new THREE.MeshStandardMaterial({ color: 0xe6ecf2, roughness: 0.18, metalness: 0.88 })
+    );
+    clubShaft.position.set(0.32, -0.5, 0);
+    clubShaft.rotation.z = 0.24;
+    clubShaft.castShadow = true;
+    swingPivot.add(clubShaft);
+
+    const clubHeadMat = new THREE.MeshStandardMaterial({ color: 0x7c4a24, roughness: 0.28, metalness: 0.35 });
+    const clubHeadMesh = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.12), clubHeadMat);
+    clubHeadMesh.position.set(0.45, -0.92, 0);
+    clubHeadMesh.castShadow = true;
+    swingPivot.add(clubHeadMesh);
+
+    function applyClubVisual(clubKey) {
+      const c = CLUBS[clubKey];
+      clubHeadMat.color.setHex(c.color);
+      clubHeadMesh.scale.set(c.headScale[0] / 0.22, c.headScale[1] / 0.14, c.headScale[2] / 0.12);
+    }
+
+    // =========================================================================
+    // 6. Hole Builder & Surface Height / Hazard Queries
+    // =========================================================================
+    let courseGroup = null;
+    let flagGroup = null;
+
+    function disposeCourse() {
+      if (!courseGroup) return;
+      courseGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        }
+      });
+      scene.remove(courseGroup);
+      courseGroup = null;
+      flagGroup = null;
+    }
+
+    function buildHole(idx) {
+      disposeCourse();
+      state.holeIdx = idx;
+      const hole = HOLES[idx];
+
+      courseGroup = new THREE.Group();
+      scene.add(courseGroup);
+
+      // Raised Flocked Putting Green Mound (beveled ramp edge)
+      const g = hole.green;
+      const greenPts = [
+        new THREE.Vector2(0, 0.01),
+        new THREE.Vector2(g.r + 0.45, 0.01),
+        new THREE.Vector2(g.r + 0.12, g.h * 0.65),
+        new THREE.Vector2(g.r - 0.15, g.h),
+        new THREE.Vector2(0, g.h),
+      ];
+      const greenMesh = new THREE.Mesh(
+        new THREE.LatheGeometry(greenPts, 60),
+        new THREE.MeshStandardMaterial({ map: greenTex, roughness: 0.92, metalness: 0.0 })
+      );
+      greenMesh.position.set(g.x, 0, g.z);
+      greenMesh.receiveShadow = true;
+      courseGroup.add(greenMesh);
+
+      // Recessed Dark Metal Cup + Red Plastic Flagstick
+      const cupRim = new THREE.Mesh(
+        new THREE.CylinderGeometry(CUP_R + 0.03, CUP_R + 0.03, 0.04, 28),
+        new THREE.MeshStandardMaterial({ color: 0xd0d4da, roughness: 0.35, metalness: 0.6 })
+      );
+      cupRim.position.set(hole.cup.x, g.h - 0.01, hole.cup.z);
+      courseGroup.add(cupRim);
+
+      const cupHole = new THREE.Mesh(
+        new THREE.CylinderGeometry(CUP_R, CUP_R, 0.06, 28),
+        new THREE.MeshStandardMaterial({ color: 0x0d0d0d, roughness: 0.9 })
+      );
+      cupHole.position.set(hole.cup.x, g.h - 0.005, hole.cup.z);
+      courseGroup.add(cupHole);
+
+      flagGroup = new THREE.Group();
+      flagGroup.position.set(hole.cup.x, g.h, hole.cup.z);
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.025, 0.025, 1.55, 10),
+        new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.3 })
+      );
+      pole.position.y = 0.77;
+      pole.castShadow = true;
+      flagGroup.add(pole);
+
+      const flagShape = new THREE.Shape();
+      flagShape.moveTo(0, 0);
+      flagShape.lineTo(0.55, -0.15);
+      flagShape.lineTo(0, -0.32);
+      flagShape.closePath();
+      const flagMesh = new THREE.Mesh(
+        new THREE.ShapeGeometry(flagShape),
+        new THREE.MeshStandardMaterial({ color: 0xd42c24, side: THREE.DoubleSide, roughness: 0.4 })
+      );
+      flagMesh.position.set(0.02, 1.5, 0);
+      flagGroup.add(flagMesh);
+      courseGroup.add(flagGroup);
+
+      // Molded Plastic Sand Bunkers (green rim + cream sand interior)
+      for (const b of hole.bunkers) {
+        const bg = new THREE.Group();
+        bg.position.set(b.x, 0.015, b.z);
+        bg.rotation.y = b.rot;
+        const rim = new THREE.Mesh(
+          new THREE.CylinderGeometry(1, 1.08, 0.08, 32),
+          new THREE.MeshStandardMaterial({ color: 0x229944, roughness: 0.4 })
+        );
+        rim.scale.set(b.rx, 1, b.rz);
+        rim.receiveShadow = true;
+        bg.add(rim);
+
+        const sand = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.84, 0.84, 0.09, 32),
+          new THREE.MeshStandardMaterial({ color: 0xe6d4a8, roughness: 0.96 })
+        );
+        sand.scale.set(b.rx, 1, b.rz);
+        sand.position.y = 0.005;
+        sand.receiveShadow = true;
+        bg.add(sand);
+        courseGroup.add(bg);
+      }
+
+      // Molded Plastic Blue Water Ponds
+      for (const p of hole.ponds) {
+        const pg = new THREE.Group();
+        pg.position.set(p.x, 0.015, p.z);
+        pg.rotation.y = p.rot;
+        const rim = new THREE.Mesh(
+          new THREE.CylinderGeometry(1, 1.08, 0.07, 32),
+          new THREE.MeshStandardMaterial({ color: 0x229944, roughness: 0.4 })
+        );
+        rim.scale.set(p.rx, 1, p.rz);
+        pg.add(rim);
+
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.86, 0.86, 0.08, 32),
+          new THREE.MeshStandardMaterial({ color: 0x1d84c9, roughness: 0.14, metalness: 0.18 })
+        );
+        water.scale.set(p.rx, 1, p.rz);
+        water.position.y = 0.005;
+        pg.add(water);
+        courseGroup.add(pg);
+      }
+
+      // 1970s Miniature Molded Plastic Trees
+      for (const t of hole.trees) {
+        const tg = new THREE.Group();
+        tg.position.set(t.x, 0, t.z);
+        const tBase = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 0.52, 0.06, 16),
+          new THREE.MeshStandardMaterial({ color: 0x229944, roughness: 0.4 })
+        );
+        tBase.position.y = 0.03;
+        tg.add(tBase);
+
+        const trunk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.13, 1.15, 10),
+          new THREE.MeshStandardMaterial({ color: 0x5c3a20, roughness: 0.6 })
+        );
+        trunk.position.y = 0.6;
+        trunk.castShadow = true;
+        tg.add(trunk);
+
+        const leafColors = t.autumn ? [0xd65b26, 0xe0a228, 0x3b8c3b] : [0x268c3e, 0x38ab4e, 0x1f7332];
+        const tiers = [
+          [0, 1.25, 0, 0.72, leafColors[0]],
+          [-0.28, 1.55, 0.18, 0.52, leafColors[1]],
+          [0.26, 1.62, -0.14, 0.48, leafColors[2]],
+        ];
+        for (const [lx, ly, lz, lr, col] of tiers) {
+          const foliage = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(lr, 1),
+            new THREE.MeshStandardMaterial({ color: col, roughness: 0.5 })
+          );
+          foliage.scale.set(1.15, 0.62, 1.15);
+          foliage.position.set(lx, ly, lz);
+          foliage.castShadow = true;
+          tg.add(foliage);
+        }
+        courseGroup.add(tg);
+      }
+
+      // Place ball on Tee & orient golfer toward the cup
+      state.strokes = 0;
+      state.phase = 'aim';
+      state.springTension = 0;
+      state.ballPos.set(hole.tee.x, BALL_R, hole.tee.z);
+      state.ballVel.set(0, 0, 0);
+      state.lastSafePos.copy(state.ballPos);
+      aimGolferAtCup();
+      selectClub('driver');
+      positionGolferBehindBall();
+      snapCameraBehindGolfer();
+      hideResultOverlay();
+      syncHUD();
+    }
+
+    function getSurfaceAt(x, z) {
+      const hole = HOLES[state.holeIdx];
+      const g = hole.green;
+      const distG = Math.hypot(x - g.x, z - g.z);
+      if (distG <= g.r + 0.45) {
+        const h = distG <= g.r - 0.15
+          ? g.h
+          : g.h * Math.max(0, 1 - (distG - (g.r - 0.15)) / 0.6);
+        return { kind: 'green', height: h, slopeX: distG > 0.01 && distG > g.r - 0.15 ? ((x - g.x) / distG) * 0.42 : 0, slopeZ: distG > 0.01 && distG > g.r - 0.15 ? ((z - g.z) / distG) * 0.42 : 0 };
+      }
+
+      for (const p of hole.ponds) {
+        const dx = x - p.x;
+        const dz = z - p.z;
+        const cos = Math.cos(-p.rot);
+        const sin = Math.sin(-p.rot);
+        const lx = (dx * cos - dz * sin) / (p.rx * 0.86);
+        const lz = (dx * sin + dz * cos) / (p.rz * 0.86);
+        if (lx * lx + lz * lz <= 1) return { kind: 'water', height: 0.04, slopeX: 0, slopeZ: 0 };
+      }
+
+      for (const b of hole.bunkers) {
+        const dx = x - b.x;
+        const dz = z - b.z;
+        const cos = Math.cos(-b.rot);
+        const sin = Math.sin(-b.rot);
+        const lx = (dx * cos - dz * sin) / (b.rx * 0.86);
+        const lz = (dx * sin + dz * cos) / (b.rz * 0.86);
+        if (lx * lx + lz * lz <= 1) return { kind: 'sand', height: 0.05, slopeX: 0, slopeZ: 0 };
+      }
+
+      return { kind: 'carpet', height: 0, slopeX: 0, slopeZ: 0 };
+    }
+
+    function aimGolferAtCup() {
+      const cup = HOLES[state.holeIdx].cup;
+      const dx = cup.x - state.ballPos.x;
+      const dz = cup.z - state.ballPos.z;
+      // Forward vector for angle a is (-sin(a), -cos(a))
+      state.aimAngle = Math.atan2(-dx, -dz);
+    }
+
+    function positionGolferBehindBall() {
+      const surf = getSurfaceAt(state.ballPos.x, state.ballPos.z);
+      golferGroup.position.set(state.ballPos.x, surf.height, state.ballPos.z);
+      golferGroup.rotation.y = state.aimAngle;
+      golferGroup.visible = state.phase === 'aim' || state.phase === 'winding' || state.phase === 'swinging';
+    }
+
+    function snapCameraBehindGolfer() {
+      const fx = -Math.sin(state.aimAngle);
+      const fz = -Math.cos(state.aimAngle);
+      const aspect = window.innerWidth / window.innerHeight;
+      const backDist = aspect < 0.85 ? 7.2 : 5.8;
+      const camH = aspect < 0.85 ? 5.6 : 4.2;
+      camera.position.set(
+        state.ballPos.x - fx * backDist,
+        state.ballPos.y + camH,
+        state.ballPos.z - fz * backDist
+      );
+      controls.target.set(
+        state.ballPos.x + fx * 3.0,
+        state.ballPos.y + 0.4,
+        state.ballPos.z + fz * 3.0
+      );
+      controls.update();
+    }
+
+    // =========================================================================
+    // 7. Spring-Loaded Strike & 3D Ballistic / Surface Physics
+    // =========================================================================
+    function launchBallWithClub(power) {
+      const club = CLUBS[state.club];
+      const surf = getSurfaceAt(state.ballPos.x, state.ballPos.z);
+      // Sand bunker cuts power unless using Wedge!
+      const sandPenalty = surf.kind === 'sand' && state.club !== 'wedge' ? 0.55 : 1.0;
+      const speed = (1.6 + power * (club.maxSpeed - 1.6)) * sandPenalty;
+      const loftRad = THREE.MathUtils.degToRad(club.loftDeg);
+
+      const fx = -Math.sin(state.aimAngle);
+      const fz = -Math.cos(state.aimAngle);
+      const horiz = speed * Math.cos(loftRad);
+      const vert = speed * Math.sin(loftRad);
+
+      state.lastSafePos.copy(state.ballPos);
+      state.ballVel.set(fx * horiz, vert, fz * horiz);
+      state.strokes++;
+      state.totalStrokes++;
+      audio.playClubWhack(power, state.club === 'putter');
+      syncHUD();
+    }
+
+    function stepBallPhysics(dt) {
+      if (state.phase !== 'rolling') return;
+
+      const hole = HOLES[state.holeIdx];
+      const subSteps = 3;
+      const h = dt / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        state.ballVel.y -= 18.5 * h;
+        state.ballPos.addScaledVector(state.ballVel, h);
+
+        // Tree trunk / canopy deflection
+        for (const t of hole.trees) {
+          const dx = state.ballPos.x - t.x;
+          const dz = state.ballPos.z - t.z;
+          const dist = Math.hypot(dx, dz);
+          const hitR = state.ballPos.y < 1.0 ? 0.28 : 0.85;
+          if (dist < hitR && state.ballPos.y < 2.1) {
+            const nx = dx / (dist || 1);
+            const nz = dz / (dist || 1);
+            state.ballPos.x = t.x + nx * (hitR + 0.02);
+            state.ballPos.z = t.z + nz * (hitR + 0.02);
+            const vn = state.ballVel.x * nx + state.ballVel.z * nz;
+            if (vn < 0) {
+              state.ballVel.x -= 1.45 * vn * nx;
+              state.ballVel.z -= 1.45 * vn * nz;
+              state.ballVel.multiplyScalar(0.62);
+              audio.playBounce(0.6, 'tree');
+            }
+          }
+        }
+
+        // Ground & raised green surface contact
+        const surf = getSurfaceAt(state.ballPos.x, state.ballPos.z);
+        const floorY = surf.height + BALL_R;
+
+        if (state.ballPos.y <= floorY) {
+          state.ballPos.y = floorY;
+
+          // Water pond hazard!
+          if (surf.kind === 'water') {
+            audio.playSplash();
+            state.strokes++;
+            state.totalStrokes++;
+            state.ballPos.copy(state.lastSafePos);
+            state.ballVel.set(0, 0, 0);
+            state.phase = 'aim';
+            positionGolferBehindBall();
+            setStatus('Splash! +1 penalty stroke — dropped at previous lie', 'warn');
+            syncHUD();
+            return;
+          }
+
+          if (state.ballVel.y < -0.7) {
+            const bounce = surf.kind === 'sand' ? 0.14 : surf.kind === 'green' ? 0.34 : 0.42;
+            audio.playBounce(Math.min(1, -state.ballVel.y / 8), surf.kind);
+            state.ballVel.y = -state.ballVel.y * bounce;
+            state.ballVel.x *= surf.kind === 'sand' ? 0.48 : 0.84;
+            state.ballVel.z *= surf.kind === 'sand' ? 0.48 : 0.84;
+          } else {
+            state.ballVel.y = 0;
+            // Gentle bevel slope push on raised green edge
+            state.ballVel.x += surf.slopeX * 5.2 * h;
+            state.ballVel.z += surf.slopeZ * 5.2 * h;
+
+            const drag = surf.kind === 'sand' ? 5.5 : surf.kind === 'green' ? 1.25 : 1.75;
+            const damp = Math.exp(-drag * h);
+            state.ballVel.x *= damp;
+            state.ballVel.z *= damp;
+          }
+        }
+
+        // Cup capture check!
+        const distCup = Math.hypot(state.ballPos.x - hole.cup.x, state.ballPos.z - hole.cup.z);
+        const speedHoriz = Math.hypot(state.ballVel.x, state.ballVel.z);
+        if (distCup < CUP_R && state.ballPos.y <= hole.green.h + BALL_R + 0.18 && speedHoriz < 4.6) {
+          state.ballPos.set(hole.cup.x, hole.green.h - 0.08, hole.cup.z);
+          state.ballVel.set(0, 0, 0);
+          state.phase = 'holed';
+          audio.playCupDrop();
+          if (state.holeIdx === HOLES.length - 1) {
+            saveBest(state.totalStrokes);
+          }
+          syncHUD();
+          setTimeout(() => {
+            if (state.phase === 'holed') showResultOverlay();
+          }, 550);
+          return;
+        }
+      }
+
+      // Soft living-room carpet boundary clamp
+      const limit = 11.5;
+      if (Math.abs(state.ballPos.x) > limit) {
+        state.ballPos.x = Math.sign(state.ballPos.x) * limit;
+        state.ballVel.x *= -0.5;
+      }
+      if (Math.abs(state.ballPos.z) > limit) {
+        state.ballPos.z = Math.sign(state.ballPos.z) * limit;
+        state.ballVel.z *= -0.5;
+      }
+
+      // Settle ball and ready golfer for next shot
+      if (state.ballVel.length() < 0.08 && Math.abs(state.ballVel.y) < 0.05) {
+        state.ballVel.set(0, 0, 0);
+        state.phase = 'aim';
+        aimGolferAtCup();
+        const lie = getSurfaceAt(state.ballPos.x, state.ballPos.z);
+        if (lie.kind === 'green') selectClub('putter');
+        else if (lie.kind === 'sand') selectClub('wedge');
+        positionGolferBehindBall();
+        if (state.cameraLocked) snapCameraBehindGolfer();
+        syncHUD();
+      }
+    }
+
+    // =========================================================================
+    // 8. Spring Lever Drag, Screen Aim Drag & Keyboard Controls
+    // =========================================================================
+    const springTrack = document.getElementById('spring-track');
+    const springFill = document.getElementById('spring-fill');
+    const springKnob = document.getElementById('spring-knob');
+    const springPctEl = document.getElementById('spring-pct');
+
+    function updateSpringUI(tension) {
+      const clamped = Math.max(0, Math.min(1, tension));
+      state.springTension = clamped;
+      const pct = Math.round(clamped * 100);
+      springFill.style.height = `${pct}%`;
+      const maxTop = springTrack.clientHeight - springKnob.clientHeight - 16;
+      springKnob.style.top = `${8 + clamped * maxTop}px`;
+      springPctEl.textContent = `${pct}%`;
+
+      const step = Math.floor(clamped * 10);
+      if (step > state.lastTickStep) {
+        audio.playRatchetTick(clamped);
+      }
+      state.lastTickStep = step;
+    }
+
+    function releaseSpringStrike() {
+      if (state.phase !== 'winding') return;
+      const power = state.springTension;
+      if (power < 0.08) {
+        state.phase = 'aim';
+        updateSpringUI(0);
+        return;
+      }
+      state.swingPower = power;
+      state.swingProgress = 0;
+      state.struckBall = false;
+      state.phase = 'swinging';
+      updateSpringUI(0);
+    }
+
+    let springPointerId = null;
+
+    springTrack.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      audio.ensure();
+      if (state.phase !== 'aim') return;
+      springPointerId = e.pointerId;
+      springTrack.setPointerCapture(e.pointerId);
+      state.phase = 'winding';
+      state.lastTickStep = 0;
+      const rect = springTrack.getBoundingClientRect();
+      updateSpringUI((e.clientY - rect.top - 22) / (rect.height - 44));
+    });
+
+    springTrack.addEventListener('pointermove', (e) => {
+      if (e.pointerId !== springPointerId || state.phase !== 'winding') return;
+      const rect = springTrack.getBoundingClientRect();
+      updateSpringUI((e.clientY - rect.top - 22) / (rect.height - 44));
+    });
+
+    function endSpringDrag(e) {
+      if (e.pointerId !== springPointerId) return;
+      springPointerId = null;
+      releaseSpringStrike();
+    }
+
+    springTrack.addEventListener('pointerup', endSpringDrag);
+    springTrack.addEventListener('pointercancel', endSpringDrag);
+
+    // Drag left/right on main canvas to aim golfer when Camera Lock is ON
+    let aimDragX = null;
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      audio.ensure();
+      if (state.phase === 'aim' && (state.cameraLocked || state.viewMode === '2d')) {
+        aimDragX = e.clientX;
+      } else if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (aimDragX !== null && state.phase === 'aim') {
+        const dx = e.clientX - aimDragX;
+        aimDragX = e.clientX;
+        state.aimAngle -= dx * 0.0075;
+        positionGolferBehindBall();
+        if (state.viewMode === '3d' && state.cameraLocked) {
+          snapCameraBehindGolfer();
+        }
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', () => {
+      aimDragX = null;
+      container.classList.remove('grabbing');
+    });
+
+    // Keyboard: Left/Right aim, hold Space to wind spring & release to strike, 1-4 switch clubs
+    const keys = { left: false, right: false, space: false };
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') keys.left = true;
+      else if (k === 'arrowright' || k === 'd') keys.right = true;
+      else if (k === ' ' && !keys.space && state.phase === 'aim') {
+        e.preventDefault();
+        audio.ensure();
+        keys.space = true;
+        state.phase = 'winding';
+        state.lastTickStep = 0;
+        updateSpringUI(0.1);
+      } else if (k === '1') selectClub('driver');
+      else if (k === '2') selectClub('iron');
+      else if (k === '3') selectClub('wedge');
+      else if (k === '4') selectClub('putter');
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'arrowleft' || k === 'a') keys.left = false;
+      else if (k === 'arrowright' || k === 'd') keys.right = false;
+      else if (k === ' ') {
+        keys.space = false;
+        releaseSpringStrike();
+      }
+    });
+
+    // =========================================================================
+    // 9. HUD, Club Selector & Overlay Wiring
+    // =========================================================================
+    const holeEl = document.getElementById('hole-display');
+    const parEl = document.getElementById('par-display');
+    const strokesEl = document.getElementById('strokes-display');
+    const totalEl = document.getElementById('total-display');
+    const statusPillEl = document.getElementById('status-pill');
+    const statusTextEl = document.getElementById('status-text');
+    const clubBtns = Array.from(document.querySelectorAll('[data-club]'));
+
+    const resultOverlay = document.getElementById('result-overlay');
+    const resultTag = document.getElementById('result-tag');
+    const resultTitle = document.getElementById('result-title');
+    const resultSubtitle = document.getElementById('result-subtitle');
+    const resStrokes = document.getElementById('res-strokes');
+    const resTotal = document.getElementById('res-total');
+    const resBest = document.getElementById('res-best');
+    const resNextBtn = document.getElementById('btn-res-next');
+
+    function setStatus(text, tone = '') {
+      statusTextEl.textContent = text;
+      statusPillEl.classList.remove('good', 'warn');
+      if (tone) statusPillEl.classList.add(tone);
+    }
+
+    function selectClub(clubKey) {
+      state.club = clubKey;
+      applyClubVisual(clubKey);
+      clubBtns.forEach((b) => b.classList.toggle('active', b.dataset.club === clubKey));
+      syncHUD();
+    }
+
+    function syncHUD() {
+      const hole = HOLES[state.holeIdx];
+      holeEl.textContent = `${state.holeIdx + 1}/${HOLES.length}`;
+      parEl.textContent = String(hole.par);
+      strokesEl.textContent = String(state.strokes);
+      totalEl.textContent = String(state.totalStrokes);
+
+      if (state.phase === 'aim') {
+        const lie = getSurfaceAt(state.ballPos.x, state.ballPos.z).kind;
+        const lieLabel = lie === 'green' ? 'On the Green' : lie === 'sand' ? 'In Sand Bunker (use Wedge!)' : 'Fairway Carpet';
+        setStatus(`${hole.name} • ${lieLabel} • Drag to aim, pull red spring`);
+      } else if (state.phase === 'rolling') {
+        setStatus('Ball in play...');
+      } else if (state.phase === 'holed') {
+        setStatus('In the cup!', 'good');
+      }
+    }
+
+    function showResultOverlay() {
+      const hole = HOLES[state.holeIdx];
+      const diff = state.strokes - hole.par;
+      const callout = state.strokes === 1
+        ? 'Hole in One!'
+        : diff <= -2 ? 'Eagle!'
+        : diff === -1 ? 'Birdie!'
+        : diff === 0 ? 'Par!'
+        : diff === 1 ? 'Bogey'
+        : `+${diff}`;
+
+      const isFinal = state.holeIdx === HOLES.length - 1;
+      resultTag.textContent = isFinal ? '3-Hole Tournament Complete!' : `Hole ${state.holeIdx + 1} Complete`;
+      resultTitle.textContent = callout;
+      resultSubtitle.textContent = isFinal
+        ? `Finished all 3 living-room holes in ${state.totalStrokes} total strokes.`
+        : `${hole.name} (Par ${hole.par}) cleared in ${state.strokes} strokes.`;
+
+      const best = loadBest();
+      resStrokes.textContent = String(state.strokes);
+      resTotal.textContent = String(state.totalStrokes);
+      resBest.textContent = best !== null ? String(best) : '—';
+      resNextBtn.textContent = isFinal ? 'New Tournament' : 'Next Hole →';
+      resultOverlay.classList.add('visible');
+    }
+
+    function hideResultOverlay() {
+      resultOverlay.classList.remove('visible');
+    }
+
+    clubBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        audio.ensure();
+        if (state.phase === 'aim') selectClub(btn.dataset.club);
+      });
+    });
+
+    document.getElementById('btn-reset-hole').addEventListener('click', () => {
+      audio.ensure();
+      state.totalStrokes = Math.max(0, state.totalStrokes - state.strokes);
+      buildHole(state.holeIdx);
+    });
+
+    document.getElementById('btn-res-replay').addEventListener('click', () => {
+      audio.ensure();
+      state.totalStrokes = Math.max(0, state.totalStrokes - state.strokes);
+      buildHole(state.holeIdx);
+    });
+
+    resNextBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.holeIdx < HOLES.length - 1) {
+        buildHole(state.holeIdx + 1);
+      } else {
+        state.totalStrokes = 0;
+        buildHole(0);
+      }
+    });
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+      else if (state.cameraLocked) snapCameraBehindGolfer();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '3d';
+      syncCameraState();
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '2d';
+      syncCameraState();
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      if (state.cameraLocked && state.viewMode === '3d') snapCameraBehindGolfer();
+    });
+
+    // =========================================================================
+    // 10. Main Animation Loop
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      // Keyboard aiming & spacebar spring wind-up
+      if (state.phase === 'aim') {
+        if (keys.left) {
+          state.aimAngle += 1.45 * dt;
+          positionGolferBehindBall();
+          if (state.cameraLocked) snapCameraBehindGolfer();
+        } else if (keys.right) {
+          state.aimAngle -= 1.45 * dt;
+          positionGolferBehindBall();
+          if (state.cameraLocked) snapCameraBehindGolfer();
+        }
+      } else if (state.phase === 'winding' && keys.space) {
+        updateSpringUI(Math.min(1, state.springTension + dt * 0.95));
+      }
+
+      // Spring-Loaded Club Swing Animation
+      if (state.phase === 'aim') {
+        swingPivot.rotation.x += (0 - swingPivot.rotation.x) * Math.min(1, dt * 14);
+        backLeverPivot.rotation.z += (0 - backLeverPivot.rotation.z) * Math.min(1, dt * 14);
+      } else if (state.phase === 'winding') {
+        // Pull back the club & back trigger lever under spring tension!
+        const windAngle = state.springTension * 1.95;
+        swingPivot.rotation.x += (windAngle - swingPivot.rotation.x) * Math.min(1, dt * 22);
+        backLeverPivot.rotation.z = state.springTension * 0.75;
+      } else if (state.phase === 'swinging') {
+        state.swingProgress += dt * 7.8;
+        const startAng = state.swingPower * 1.95;
+        const followAng = -1.15 * state.swingPower;
+        const t = Math.min(1, state.swingProgress);
+        swingPivot.rotation.x = THREE.MathUtils.lerp(startAng, followAng, t);
+        backLeverPivot.rotation.z = (1 - t) * state.swingPower * 0.75;
+
+        // Strike ball at bottom of the swing arc!
+        if (!state.struckBall && swingPivot.rotation.x <= 0.08) {
+          state.struckBall = true;
+          launchBallWithClub(state.swingPower);
+        }
+        if (t >= 1) {
+          state.phase = 'rolling';
+          positionGolferBehindBall();
+        }
+      }
+
+      // Step 3D ball physics
+      stepBallPhysics(dt);
+      ballMesh.position.copy(state.ballPos);
+
+      // Gently follow ball in flight when Camera Lock is ON
+      if (state.phase === 'rolling' && state.viewMode === '3d' && state.cameraLocked) {
+        const fx = -Math.sin(state.aimAngle);
+        const fz = -Math.cos(state.aimAngle);
+        const desiredCam = new THREE.Vector3(
+          state.ballPos.x - fx * 6.5,
+          Math.max(4.4, state.ballPos.y + 4.4),
+          state.ballPos.z - fz * 6.5
+        );
+        camera.position.lerp(desiredCam, Math.min(1, dt * 3.8));
+        controls.target.lerp(state.ballPos, Math.min(1, dt * 5.2));
+        controls.update();
+      } else if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      // Update dotted aim trajectory preview
+      const showAim = state.phase === 'aim' || state.phase === 'winding';
+      aimDotGroup.visible = showAim;
+      if (showAim) {
+        const fx = -Math.sin(state.aimAngle);
+        const fz = -Math.cos(state.aimAngle);
+        const club = CLUBS[state.club];
+        const previewPower = state.phase === 'winding' ? Math.max(0.25, state.springTension) : 0.65;
+        const speed = 1.6 + previewPower * (club.maxSpeed - 1.6);
+        const loftRad = THREE.MathUtils.degToRad(club.loftDeg);
+        const horiz = speed * Math.cos(loftRad);
+        const vert = speed * Math.sin(loftRad);
+
+        for (let i = 0; i < aimDots.length; i++) {
+          const tStep = (i + 1) * 0.075;
+          const px = state.ballPos.x + fx * horiz * tStep;
+          const pz = state.ballPos.z + fz * horiz * tStep;
+          const surfY = getSurfaceAt(px, pz).height + 0.08;
+          const py = Math.max(surfY, state.ballPos.y + vert * tStep - 0.5 * 18.5 * tStep * tStep);
+          aimDots[i].position.set(px, py, pz);
+          const s = 1 - i * 0.05;
+          aimDots[i].scale.setScalar(Math.max(0.35, s));
+        }
+      }
+
+      // Lift flagstick slightly when ball is close to the cup
+      if (flagGroup) {
+        const hole = HOLES[state.holeIdx];
+        const dCup = Math.hypot(state.ballPos.x - hole.cup.x, state.ballPos.z - hole.cup.z);
+        const targetFlagY = hole.green.h + (dCup < 1.35 || state.phase === 'holed' ? 1.2 : 0);
+        flagGroup.position.y += (targetFlagY - flagGroup.position.y) * Math.min(1, dt * 8);
+      }
+
+      renderer.render(scene, activeCamera);
+    }
+
+    buildHole(0);
+    updateOrthoFrustum();
+    syncCameraState();
+    animate();
+  </script>
+</body>
+</html>
