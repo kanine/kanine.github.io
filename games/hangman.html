@@ -906,18 +906,18 @@
 
       let activeTip = null;
 
-      // Subtle sketched title on top margin
-      ctx.font = '700 18px Georgia, "Times New Roman", serif';
-      ctx.fillStyle = 'rgba(44, 43, 41, 0.56)';
+      // Sketched title on top margin
+      ctx.font = '800 24px Georgia, "Times New Roman", serif';
+      ctx.fillStyle = '#22201e';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('Hangman Sketchpad', 72, 22);
+      ctx.fillText('Hangman Sketchpad', 68, 18);
 
       if (state.word) {
         ctx.textAlign = 'right';
-        ctx.font = '700 14px system-ui, sans-serif';
-        ctx.fillStyle = 'rgba(44, 43, 41, 0.5)';
-        ctx.fillText(`${state.word.length} LETTERS • ${state.source.toUpperCase()} WORD`, LOG_W - 28, 25);
+        ctx.font = '800 18px system-ui, sans-serif';
+        ctx.fillStyle = '#2d2b28';
+        ctx.fillText(`${state.word.length} LETTERS • ${state.source.toUpperCase()} WORD`, LOG_W - 24, 22);
       }
 
       // Draw animated Gallows (5 sequential strokes over gallowsProgress 0..1)
@@ -961,19 +961,19 @@
       if (state.status === 'loading' || !word) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = 'italic 700 24px Georgia, serif';
-        ctx.fillStyle = 'rgba(44, 43, 41, 0.58)';
+        ctx.font = 'italic 700 27px Georgia, serif';
+        ctx.fillStyle = '#252321';
         ctx.fillText('Fetching a 4–12 letter word...', rightStart + rightW / 2, 195);
       } else {
         const len = word.length;
         const gap = len >= 10 ? 6 : 10;
-        const slotW = Math.min(48, Math.floor((rightW - (len - 1) * gap) / len));
+        const slotW = Math.min(50, Math.floor((rightW - (len - 1) * gap) / len));
         const totalW = len * slotW + (len - 1) * gap;
         const startX = rightStart + (rightW - totalW) / 2;
-        const baseY = 205;
+        const baseY = 202;
 
-        const fontSize = len >= 11 ? 30 : len >= 9 ? 36 : 44;
-        ctx.font = `700 ${fontSize}px Georgia, "Times New Roman", serif`;
+        const fontSize = len >= 11 ? 36 : len >= 9 ? 42 : 50;
+        ctx.font = `800 ${fontSize}px Georgia, "Times New Roman", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
 
@@ -984,11 +984,11 @@
           const wasMissed = state.status === 'lost' && !state.guessed.has(ch);
 
           // Hand-sketched pencil underline for each letter slot
-          const ul = buildLinePoints(cx - slotW * 0.44, baseY + 10, cx + slotW * 0.44, baseY + 10, 6, 1.1, 400 + i * 9);
-          drawPencilStroke(ul, 1, 2.6, 'rgba(44, 43, 41, 0.72)', 2);
+          const ul = buildLinePoints(cx - slotW * 0.44, baseY + 12, cx + slotW * 0.44, baseY + 12, 6, 1.1, 400 + i * 9);
+          drawPencilStroke(ul, 1, 3.3, '#22201e', 2);
 
           if (revealed) {
-            ctx.fillStyle = wasMissed ? '#b93a32' : state.status === 'won' ? '#266b46' : '#2b2a29';
+            ctx.fillStyle = wasMissed ? '#a82820' : state.status === 'won' ? '#1d5c3a' : '#1b1a18';
             ctx.fillText(ch, cx, baseY);
           }
         }
@@ -997,27 +997,27 @@
         const misses = Array.from(state.guessed).filter((c) => !word.includes(c));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.font = '700 13px system-ui, sans-serif';
-        ctx.fillStyle = 'rgba(44, 43, 41, 0.48)';
-        ctx.fillText('MISSED LETTERS', rightStart + rightW / 2, 266);
+        ctx.font = '800 17px system-ui, sans-serif';
+        ctx.fillStyle = '#2b2927';
+        ctx.fillText('MISSED LETTERS', rightStart + rightW / 2, 260);
 
-        ctx.font = '700 23px Georgia, serif';
-        ctx.fillStyle = '#b93a32';
-        ctx.fillText(misses.length > 0 ? misses.join('  ') : '—', rightStart + rightW / 2, 290);
+        ctx.font = '800 28px Georgia, serif';
+        ctx.fillStyle = '#a82820';
+        ctx.fillText(misses.length > 0 ? misses.join('  ') : '—', rightStart + rightW / 2, 286);
 
         // Status stamp / prompt
-        ctx.font = '700 20px Georgia, serif';
+        ctx.font = '800 23px Georgia, serif';
         if (state.status === 'won') {
-          ctx.fillStyle = '#266b46';
-          ctx.fillText('Well solved! Press Enter or New Word', rightStart + rightW / 2, 354);
+          ctx.fillStyle = '#1d5c3a';
+          ctx.fillText('Well solved! Press Enter or New Word', rightStart + rightW / 2, 352);
         } else if (state.status === 'lost') {
-          ctx.fillStyle = '#b93a32';
-          ctx.fillText(`Out of tries — "${word}"`, rightStart + rightW / 2, 354);
+          ctx.fillStyle = '#a82820';
+          ctx.fillText(`Out of tries — "${word}"`, rightStart + rightW / 2, 352);
         } else {
           const left = MAX_WRONG - state.wrongCount;
-          ctx.font = 'italic 600 16px Georgia, serif';
-          ctx.fillStyle = 'rgba(44, 43, 41, 0.56)';
-          ctx.fillText(`Type or tap a letter (${left} ${left === 1 ? 'try' : 'tries'} left)`, rightStart + rightW / 2, 356);
+          ctx.font = 'italic 700 21px Georgia, serif';
+          ctx.fillStyle = '#252321';
+          ctx.fillText(`Type or tap a letter (${left} ${left === 1 ? 'try' : 'tries'} left)`, rightStart + rightW / 2, 354);
         }
       }
 
