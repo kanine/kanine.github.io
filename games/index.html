@@ -519,7 +519,7 @@
       <div class="games-grid" id="arcade-grid"></div>
     </section>
 
-    <section aria-labelledby="soon-heading">
+    <section aria-labelledby="soon-heading" id="soon-section">
       <div class="section-header">
         <h2 class="section-title" id="soon-heading">On the Workbench</h2>
         <span class="section-count">Planned Additions</span>
@@ -786,6 +786,30 @@
           </svg>
         `,
       },
+      {
+        id: 'tower-of-hanoi',
+        catalogNo: 'NO. 09',
+        era: 'Wooden Classic',
+        title: 'Tower of Hanoi',
+        href: 'tower-of-hanoi.html',
+        theme: 'felt',
+        btnClass: '',
+        description:
+          'Transfer graduated beveled wooden rings across three turned dowel pegs using effortless 2-tap peg selection, smooth arc drops, and Auto-Solve demo.',
+        features: ['3 to 7 Rings', '2-Tap & Swipe', 'Auto-Solve', '3D / 2D View'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="12" y="114" width="136" height="22" rx="7" fill="#5C361E" stroke="#361E0E" stroke-width="3.5"/>
+            <rect x="38" y="42" width="8" height="72" rx="4" fill="#E6CFA8"/>
+            <rect x="76" y="42" width="8" height="72" rx="4" fill="#E6CFA8"/>
+            <rect x="114" y="42" width="8" height="72" rx="4" fill="#E6CFA8"/>
+            <rect x="20" y="100" width="44" height="13" rx="6" fill="#2C6EB8" stroke="#1C4B80" stroke-width="1.5"/>
+            <rect x="24" y="86" width="36" height="13" rx="6" fill="#278A6A" stroke="#185C46" stroke-width="1.5"/>
+            <rect x="28" y="72" width="28" height="13" rx="6" fill="#E09B28" stroke="#9C6814" stroke-width="1.5"/>
+            <rect x="70" y="24" width="20" height="13" rx="6" fill="#C93A2B" stroke="#8C2419" stroke-width="1.5"/>
+          </svg>
+        `,
+      },
     ];
 
     const ARCADE_GAMES = [
@@ -857,12 +881,7 @@
       },
     ];
 
-    const COMING_SOON = [
-      {
-        name: 'Tower of Hanoi',
-        desc: 'Stacked graduated rings on three wooden pegs with smooth arc transfers.',
-      },
-    ];
+    const COMING_SOON = [];
 
     function renderGameCards(targetEl, list) {
       targetEl.innerHTML = list.map((g) => `
@@ -894,16 +913,21 @@
       `${ARCADE_GAMES.length} Tabletop Cabinet${ARCADE_GAMES.length === 1 ? '' : 's'}`;
     renderGameCards(arcadeGrid, ARCADE_GAMES);
 
+    const soonSection = document.getElementById('soon-section');
     const soonGrid = document.getElementById('soon-grid');
-    soonGrid.innerHTML = COMING_SOON.map((item) => `
-      <div class="soon-card">
-        <div class="soon-top">
-          <span class="soon-name">${item.name}</span>
-          <span class="soon-badge">Soon</span>
+    if (COMING_SOON.length === 0) {
+      soonSection.style.display = 'none';
+    } else {
+      soonGrid.innerHTML = COMING_SOON.map((item) => `
+        <div class="soon-card">
+          <div class="soon-top">
+            <span class="soon-name">${item.name}</span>
+            <span class="soon-badge">Soon</span>
+          </div>
+          <p class="soon-desc">${item.desc}</p>
         </div>
-        <p class="soon-desc">${item.desc}</p>
-      </div>
-    `).join('');
+      `).join('');
+    }
   </script>
 </body>
 </html>
