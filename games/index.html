@@ -694,6 +694,98 @@
           </svg>
         `,
       },
+      {
+        id: 'klotski',
+        catalogNo: 'NO. 06',
+        era: 'Huarong Classic',
+        title: 'Klotski',
+        href: 'klotski.html',
+        theme: 'red',
+        btnClass: '',
+        description:
+          'Slide rectangular molded blocks around a tight 4×5 wooden tray to free the red 2×2 hero block through the brass exit gate. Includes Warm-Up, Classic & Huarong Pass.',
+        features: ['3 Classic Puzzles', 'Drag & Tap Slide', 'Undo Stack', '3D / 2D View'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="24" y="10" width="112" height="140" rx="14" fill="#63371E" stroke="#3E2010" stroke-width="4"/>
+            <rect x="34" y="20" width="92" height="120" rx="6" fill="#201814"/>
+            <rect x="58" y="138" width="44" height="12" fill="#D9A236"/>
+            <rect x="38" y="24" width="19" height="44" rx="4" fill="#EFE6D2"/>
+            <rect x="61" y="24" width="38" height="44" rx="5" fill="#C22F28"/>
+            <polygon points="80,35 83,43 91,43 85,48 87,56 80,51 73,56 75,48 69,43 77,43" fill="#F2C864"/>
+            <rect x="103" y="24" width="19" height="44" rx="4" fill="#EFE6D2"/>
+            <rect x="38" y="72" width="19" height="44" rx="4" fill="#EFE6D2"/>
+            <rect x="61" y="72" width="38" height="20" rx="4" fill="#D6982B"/>
+            <rect x="103" y="72" width="19" height="44" rx="4" fill="#EFE6D2"/>
+            <rect x="61" y="96" width="17" height="20" rx="4" fill="#276C66"/>
+            <rect x="82" y="96" width="17" height="20" rx="4" fill="#276C66"/>
+            <rect x="38" y="120" width="19" height="16" rx="4" fill="#276C66"/>
+            <rect x="103" y="120" width="19" height="16" rx="4" fill="#276C66"/>
+          </svg>
+        `,
+      },
+      {
+        id: 'lights-out',
+        catalogNo: 'NO. 07',
+        era: '5×5 Electronic',
+        title: 'Lights Out',
+        href: 'lights-out.html',
+        theme: 'arcade-red',
+        btnClass: '',
+        description:
+          '5×5 backlit silicone-button handheld grid where every press toggles its orthogonal neighbors. Guaranteed-solvable puzzles with Hint & Undo.',
+        features: ['5×5 Backlit Grid', 'Guaranteed Solvable', 'Hint & Undo', '3D / 2D View'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="24" y="10" width="112" height="140" rx="16" fill="#242830" stroke="#111419" stroke-width="4"/>
+            <rect x="36" y="18" width="88" height="16" rx="4" fill="#15181E"/>
+            <text x="80" y="29" text-anchor="middle" fill="#F5EFE2" font-size="8.5" font-weight="900" font-family="system-ui, sans-serif">LIGHTS OUT</text>
+            <rect x="34" y="42" width="92" height="94" rx="7" fill="#13161B"/>
+            ${(() => {
+              const lit = new Set(['0,2', '1,1', '1,2', '1,3', '2,2', '3,0', '3,4', '4,2']);
+              const cells = [];
+              for (let r = 0; r < 5; r++) {
+                for (let c = 0; c < 5; c++) {
+                  const on = lit.has(`${r},${c}`);
+                  cells.push(`<rect x="${39 + c * 17}" y="${47 + r * 17}" width="13" height="13" rx="3" fill="${on ? '#FF4B42' : '#3A3538'}"/>`);
+                }
+              }
+              return cells.join('');
+            })()}
+          </svg>
+        `,
+      },
+      {
+        id: 'lights-out-junior',
+        catalogNo: 'NO. 08',
+        era: '1978 Merlin',
+        title: 'Lights Out Junior',
+        href: 'lights-out.html?mode=junior',
+        theme: 'red',
+        btnClass: '',
+        description:
+          'Classic 1978 3×3 red handheld inspired by Merlin’s Magic Square — corners toggle 2×2 quadrants, edges toggle full rows/cols, and center toggles the + cross.',
+        features: ['1978 3×3 Rules', 'Ruby LED Pads', 'Hint & Undo', '3D / 2D View'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="24" y="10" width="112" height="140" rx="16" fill="#9E211E" stroke="#681311" stroke-width="4"/>
+            <rect x="36" y="18" width="88" height="16" rx="4" fill="#781815"/>
+            <text x="80" y="29" text-anchor="middle" fill="#F5EFE2" font-size="8" font-weight="900" font-family="system-ui, sans-serif">LIGHTS OUT JR.</text>
+            <rect x="34" y="42" width="92" height="94" rx="7" fill="#201515"/>
+            ${(() => {
+              const lit = new Set(['0,0', '0,2', '1,1', '2,0', '2,2']);
+              const cells = [];
+              for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                  const on = lit.has(`${r},${c}`);
+                  cells.push(`<rect x="${41 + c * 28}" y="${49 + r * 28}" width="22" height="22" rx="5" fill="${on ? '#FF4B42' : '#423335'}"/>`);
+                }
+              }
+              return cells.join('');
+            })()}
+          </svg>
+        `,
+      },
     ];
 
     const ARCADE_GAMES = [
@@ -766,14 +858,6 @@
     ];
 
     const COMING_SOON = [
-      {
-        name: 'Klotski / Traffic Jam',
-        desc: 'Slide rectangular molded blocks around a tight tray to free the hero red tile.',
-      },
-      {
-        name: 'Lights Out',
-        desc: '5×5 backlit silicone-button grid where every press toggles orthogonal neighbors.',
-      },
       {
         name: 'Tower of Hanoi',
         desc: 'Stacked graduated rings on three wooden pegs with smooth arc transfers.',

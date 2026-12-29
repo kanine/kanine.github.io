@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Lights Out &amp; Junior — Tactile Games</title>
+  <style>
+    :root {
+      --led-red: #e63935;
+      --led-red-dark: #9e1e1b;
+      --led-amber: #f0a82e;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #231912;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--led-red);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 11px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 10px rgba(230, 57, 53, 0.45);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 44px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: var(--led-red);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(24, 17, 13, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--led-red);
+      box-shadow: 0 0 8px var(--led-red);
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--led-red);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--led-red);
+      color: var(--cream);
+      border-color: var(--led-red-dark);
+      box-shadow: 0 3px 10px rgba(230, 57, 53, 0.34);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #f04843;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(230, 57, 53, 0.14);
+      border-color: rgba(230, 57, 53, 0.42);
+      color: var(--led-red-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Win Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 14, 9, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 22px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(18, 11, 6, 0.44);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 360px;
+      width: calc(100vw - 40px);
+    }
+
+    .result-overlay.visible .result-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--led-red);
+      background: rgba(230, 57, 53, 0.12);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: rgba(36, 29, 25, 0.68);
+      margin-bottom: 20px;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .result-metric {
+      background: rgba(36, 29, 25, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .result-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .result-metric-value {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .result-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 11px;
+        gap: 9px;
+      }
+      .status-pill {
+        font-size: 13px;
+        padding: 6px 14px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 9px;
+        gap: 6px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status Pill -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Lights Out Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge" id="brand-badge">5×5</div>
+        <span class="brand-title" id="brand-title">Lights Out</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Lit</span>
+          <span class="stat-value accent" id="lit-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value" id="moves-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best-display">&mdash;</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Turn all lights off — each press toggles neighbors</span>
+    </div>
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Lights Out Controls">
+    <div class="segmented" role="group" aria-label="Lights Out Edition">
+      <button type="button" id="mode-classic" class="active">5&times;5 Classic</button>
+      <button type="button" id="mode-junior">3&times;3 Junior</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn" id="btn-hint" title="Pulse one optimal button">Hint</button>
+    <button type="button" class="btn" id="btn-undo" disabled>Undo</button>
+    <button type="button" class="btn btn-primary" id="btn-new">New Puzzle</button>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+    </button>
+  </nav>
+
+  <!-- Victory Overlay -->
+  <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-tag">All Lights Out!</div>
+      <h2 class="result-title" id="result-title">Board Cleared!</h2>
+      <p class="result-subtitle" id="result-subtitle">Every silicone LED pad switched off cleanly.</p>
+      <div class="result-metrics">
+        <div class="result-metric">
+          <div class="result-metric-label">Moves</div>
+          <div class="result-metric-value" id="res-moves">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Par</div>
+          <div class="result-metric-value" id="res-par">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Best</div>
+          <div class="result-metric-value" id="res-best">0</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-res-close">Inspect</button>
+        <button type="button" class="btn btn-primary" id="btn-res-new">Next Puzzle</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. Synthesized Silicone Button Pop & Retro Electronic Chime Audio
+    // =========================================================================
+    class ElectronicAudio {
+      constructor() {
+        this.ctx = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playButtonPop(turnedOn = true, pitchOffset = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        const base = (turnedOn ? 460 : 340) + pitchOffset * 28;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(turnedOn ? base * 1.25 : base * 0.78, now + 0.055);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.linearRampToValueAtTime(0.14, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.068);
+
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.075);
+      }
+
+      playHintPing() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1174, now + 0.09);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      }
+
+      playWinFanfare() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.12, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.58);
+        });
+      }
+    }
+
+    const audio = new ElectronicAudio();
+
+    // =========================================================================
+    // 2. Game State & Authentic Rules (5x5 Classic + 3x3 1978 Junior / Merlin)
+    // =========================================================================
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode') === 'junior' ? 'junior' : 'classic';
+
+    const state = {
+      mode: initialMode,   // 'classic' (5x5) | 'junior' (3x3 1978 Merlin rules)
+      size: initialMode === 'junior' ? 3 : 5,
+      grid: [],            // boolean[][]
+      solutionParity: [],  // boolean[][] tracking exact presses needed to solve (powers Hint!)
+      buttons: [],         // [{ r, c, mesh, mat, glow, press }]
+      history: [],         // [{ r, c }]
+      moves: 0,
+      parMoves: 0,
+      hintCell: null,      // { r, c } | null
+      hoveredCell: null,
+      solved: false,
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+    };
+
+    function getBestKey(mode = state.mode) {
+      return `tactile_lights_out_best_${mode}`;
+    }
+
+    function loadBest(mode = state.mode) {
+      try {
+        const raw = localStorage.getItem(getBestKey(mode));
+        if (!raw) return null;
+        const n = parseInt(raw, 10);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveBest(moves, mode = state.mode) {
+      const prev = loadBest(mode);
+      if (prev === null || moves < prev) {
+        try {
+          localStorage.setItem(getBestKey(mode), String(moves));
+        } catch {}
+        return moves;
+      }
+      return prev;
+    }
+
+    // Return list of [r, c] cells toggled by pressing (r, c)
+    function getAffectedCells(mode, size, r, c) {
+      if (mode === 'classic') {
+        // Standard 5x5 Lights Out: self + orthogonal neighbors
+        const out = [[r, c]];
+        if (r > 0) out.push([r - 1, c]);
+        if (r < size - 1) out.push([r + 1, c]);
+        if (c > 0) out.push([r, c - 1]);
+        if (c < size - 1) out.push([r, c + 1]);
+        return out;
+      }
+
+      // 1978 Junior (Merlin Magic Square 3x3 rules!):
+      // - Corners toggle their 2x2 corner quadrant
+      // - Edges toggle their entire 3-cell edge row/column
+      // - Center toggles the 5-cell '+' cross
+      const isCorner = (r === 0 || r === 2) && (c === 0 || c === 2);
+      const isCenter = r === 1 && c === 1;
+      if (isCenter) {
+        return [[1, 1], [0, 1], [2, 1], [1, 0], [1, 2]];
+      }
+      if (isCorner) {
+        const r0 = r === 0 ? 0 : 1;
+        const c0 = c === 0 ? 0 : 1;
+        return [[r0, c0], [r0, c0 + 1], [r0 + 1, c0], [r0 + 1, c0 + 1]];
+      }
+      // Edge cell: toggle that full outer row or column
+      if (r === 0 || r === 2) {
+        return [[r, 0], [r, 1], [r, 2]];
+      }
+      return [[0, c], [1, c], [2, c]];
+    }
+
+    function applyToggle(r, c) {
+      const affected = getAffectedCells(state.mode, state.size, r, c);
+      for (const [ar, ac] of affected) {
+        state.grid[ar][ac] = !state.grid[ar][ac];
+      }
+      state.solutionParity[r][c] = !state.solutionParity[r][c];
+    }
+
+    function countLit() {
+      let n = 0;
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          if (state.grid[r][c]) n++;
+        }
+      }
+      return n;
+    }
+
+    // =========================================================================
+    // 3. Procedural Oak Tabletop & Molded Console Faceplate
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+        for (let i = 0; i < 64; i++) {
+          const baseY = yStart + (i / 64) * plankH;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 24, 12, 0.09)' : 'rgba(176, 132, 88, 0.07)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const y = baseY + Math.sin(x * 0.008 + i * 0.3 + p) * 3;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 4.5);
+      return tex;
+    }
+
+    function createConsoleHeaderTexture(mode) {
+      const w = 512;
+      const h = 112;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = mode === 'junior' ? '#8c1e1b' : '#1b1f26';
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = mode === 'junior' ? '#f0c458' : '#e63935';
+      ctx.fillRect(22, 18, w - 44, 5);
+      ctx.fillRect(22, h - 22, w - 44, 4);
+
+      ctx.font = '900 40px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#f5efe2';
+      ctx.fillText(mode === 'junior' ? 'LIGHTS OUT JR.' : 'LIGHTS OUT', w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & Handheld Console Factory
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x231912, 44, 98);
+    scene.background = new THREE.Color(0x231912);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
+    const defaultTarget = new THREE.Vector3(0, 0.2, 0.1);
+    const defaultViewDir = new THREE.Vector3(0, 13.4, 7.2).normalize();
+
+    const orthoCamera = new THREE.OrthographicCamera(-5, 5, 6, -6, 0.1, 60);
+    orthoCamera.position.set(0, 16, 0.1);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0.1);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minPolarAngle = 0.1;
+    controls.target.copy(defaultTarget);
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const bodyW = 6.2;
+      const bodyD = 7.6;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      const padW = aspect < 0.85 ? 1.2 : 1.4;
+      const padD = aspect < 0.85 ? 1.62 : 1.5;
+      const distW = ((bodyW * padW) / 2) / halfTanH;
+      const distH = ((bodyD * padD) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 14.5);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.5);
+      controls.maxDistance = Math.max(26, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredW = 8.4;
+      const desiredH = 10.6;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.54));
+    const hemi = new THREE.HemisphereLight(0xfff8ee, 0x5c3e28, 0.54);
+    hemi.position.set(0, 14, 0);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.8);
+    keyLight.position.set(5.5, 13, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const sb = 6.5;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const ledAmbientGlow = new THREE.PointLight(0xff4238, 0.6, 8);
+    ledAmbientGlow.position.set(0, 2.0, 0.3);
+    scene.add(ledAmbientGlow);
+
+    // Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.74, metalness: 0.02 })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Dynamic Console Builder (Switches smoothly between 5x5 Classic charcoal & 3x3 1978 Junior ruby-red Merlin!)
+    let consoleGroup = null;
+    let pickableButtons = [];
+
+    function disposeConsole() {
+      if (!consoleGroup) return;
+      consoleGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (m && m.map) m.map.dispose();
+            if (m) m.dispose();
+          });
+        }
+      });
+      scene.remove(consoleGroup);
+      consoleGroup = null;
+      pickableButtons = [];
+      state.buttons = [];
+    }
+
+    function buildGame(mode) {
+      disposeConsole();
+
+      state.mode = mode;
+      state.size = mode === 'junior' ? 3 : 5;
+      state.grid = Array.from({ length: state.size }, () => Array(state.size).fill(false));
+      state.solutionParity = Array.from({ length: state.size }, () => Array(state.size).fill(false));
+      state.history = [];
+      state.moves = 0;
+      state.hintCell = null;
+      state.hoveredCell = null;
+      state.solved = false;
+
+      // Generate guaranteed-solvable puzzle by applying random distinct valid toggles from all-off
+      const totalCells = state.size * state.size;
+      const numClicks = mode === 'junior'
+        ? 3 + Math.floor(Math.random() * 3) // 3-5 moves for 3x3 Junior
+        : 6 + Math.floor(Math.random() * 5); // 6-10 moves for 5x5 Classic
+      const pool = [];
+      for (let i = 0; i < totalCells; i++) pool.push(i);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      for (let k = 0; k < numClicks; k++) {
+        const idx = pool[k];
+        applyToggle(Math.floor(idx / state.size), idx % state.size);
+      }
+      // Guarantee at least 1 lit cell
+      if (countLit() === 0) {
+        applyToggle(Math.floor(state.size / 2), Math.floor(state.size / 2));
+      }
+      state.parMoves = numClicks;
+
+      consoleGroup = new THREE.Group();
+      scene.add(consoleGroup);
+
+      const isJunior = mode === 'junior';
+      const bodyColor = isJunior ? 0x9e211e : 0x242830;
+      const trayColor = isJunior ? 0x201515 : 0x13161b;
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: bodyColor,
+        roughness: 0.34,
+        metalness: 0.08,
+      });
+
+      // Molded Handheld Console Body
+      const bodyMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(6.0, 0.56, 7.4, 4, 0.2),
+        bodyMat
+      );
+      bodyMesh.position.set(0, 0.29, 0);
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      consoleGroup.add(bodyMesh);
+
+      // Header Nameplate Plaque
+      const headerTex = createConsoleHeaderTexture(mode);
+      headerTex.anisotropy = maxAnisotropy;
+      const headerPlate = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.8, 1.0),
+        new THREE.MeshStandardMaterial({ map: headerTex, roughness: 0.36, metalness: 0.08 })
+      );
+      headerPlate.rotation.x = -Math.PI / 2;
+      headerPlate.position.set(0, 0.576, -2.72);
+      consoleGroup.add(headerPlate);
+
+      // Dark Recessed Button Matrix Well
+      const wellMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(5.1, 0.14, 5.1, 2, 0.06),
+        new THREE.MeshStandardMaterial({ color: trayColor, roughness: 0.72 })
+      );
+      wellMesh.position.set(0, 0.53, 0.58);
+      wellMesh.receiveShadow = true;
+      consoleGroup.add(wellMesh);
+
+      // Silicone Translucent Backlit LED Buttons
+      const gridSpan = 4.68;
+      const cellStep = gridSpan / state.size;
+      const btnSize = cellStep * 0.82;
+      const btnGeo = new RoundedBoxGeometry(btnSize, 0.24, btnSize, 3, 0.08);
+      const startOffset = -((state.size - 1) * cellStep) / 2;
+
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0x3b3537,
+            emissive: 0xff3b30,
+            emissiveIntensity: 0.02,
+            roughness: 0.26,
+            metalness: 0.04,
+          });
+          const mesh = new THREE.Mesh(btnGeo.clone(), mat);
+          mesh.position.set(
+            startOffset + c * cellStep,
+            0.64,
+            0.58 + startOffset + r * cellStep
+          );
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          mesh.userData.cellR = r;
+          mesh.userData.cellC = c;
+          consoleGroup.add(mesh);
+          pickableButtons.push(mesh);
+
+          state.buttons.push({
+            r,
+            c,
+            mesh,
+            mat,
+            litAnim: state.grid[r][c] ? 1 : 0,
+            pressAnim: 0,
+          });
+        }
+      }
+      btnGeo.dispose();
+
+      hideResultOverlay();
+      syncHUD();
+    }
+
+    // =========================================================================
+    // 5. Gameplay Interaction, Hint & Undo
+    // =========================================================================
+    const brandBadgeEl = document.getElementById('brand-badge');
+    const brandTitleEl = document.getElementById('brand-title');
+    const litDisplayEl = document.getElementById('lit-display');
+    const movesDisplayEl = document.getElementById('moves-display');
+    const bestDisplayEl = document.getElementById('best-display');
+    const statusTextEl = document.getElementById('status-text');
+    const modeClassicBtn = document.getElementById('mode-classic');
+    const modeJuniorBtn = document.getElementById('mode-junior');
+    const undoBtn = document.getElementById('btn-undo');
+    const resultOverlay = document.getElementById('result-overlay');
+    const resMoves = document.getElementById('res-moves');
+    const resPar = document.getElementById('res-par');
+    const resBest = document.getElementById('res-best');
+
+    function syncHUD() {
+      const lit = countLit();
+      const best = loadBest();
+      const isJunior = state.mode === 'junior';
+
+      brandBadgeEl.textContent = isJunior ? '3×3' : '5×5';
+      brandTitleEl.textContent = isJunior ? 'Lights Out Jr.' : 'Lights Out';
+      litDisplayEl.textContent = String(lit);
+      movesDisplayEl.textContent = String(state.moves);
+      bestDisplayEl.textContent = best !== null ? String(best) : '—';
+
+      modeClassicBtn.classList.toggle('active', !isJunior);
+      modeJuniorBtn.classList.toggle('active', isJunior);
+      undoBtn.disabled = state.history.length === 0 || state.solved;
+
+      if (state.solved) {
+        statusTextEl.textContent = `All lights out in ${state.moves} moves!`;
+      } else if (isJunior) {
+        statusTextEl.textContent = '1978 Merlin rules: Corners = 2×2 • Edges = 3-row • Center = +';
+      } else {
+        statusTextEl.textContent = 'Turn all lights off — each press toggles its + neighbors';
+      }
+    }
+
+    function showResultOverlay() {
+      const best = loadBest();
+      resMoves.textContent = String(state.moves);
+      resPar.textContent = String(state.parMoves);
+      resBest.textContent = best !== null ? String(best) : String(state.moves);
+      resultOverlay.classList.add('visible');
+    }
+
+    function hideResultOverlay() {
+      resultOverlay.classList.remove('visible');
+    }
+
+    function pressCell(r, c, recordHistory = true) {
+      if (state.solved) return;
+      audio.ensure();
+      applyToggle(r, c);
+      state.hintCell = null;
+
+      const btnObj = state.buttons.find((b) => b.r === r && b.c === c);
+      if (btnObj) btnObj.pressAnim = 1;
+
+      if (recordHistory) {
+        state.history.push({ r, c });
+        state.moves++;
+      }
+
+      const lit = countLit();
+      if (lit === 0) {
+        state.solved = true;
+        saveBest(state.moves);
+        audio.playWinFanfare();
+        syncHUD();
+        setTimeout(() => {
+          if (state.solved) showResultOverlay();
+        }, 420);
+      } else {
+        audio.playButtonPop(state.grid[r][c], r - c);
+        syncHUD();
+      }
+    }
+
+    function undoLast() {
+      if (state.history.length === 0 || state.solved) return;
+      const last = state.history.pop();
+      applyToggle(last.r, last.c);
+      state.moves = Math.max(0, state.moves - 1);
+      state.hintCell = null;
+      audio.playButtonPop(false, -2);
+      syncHUD();
+    }
+
+    function showHint() {
+      if (state.solved) return;
+      audio.ensure();
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          if (state.solutionParity[r][c]) {
+            state.hintCell = { r, c };
+            audio.playHintPing();
+            return;
+          }
+        }
+      }
+    }
+
+    // Pointer & Raycast
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = null;
+
+    function getHitCell(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(pickableButtons, false);
+      if (hits.length > 0) {
+        return { r: hits[0].object.userData.cellR, c: hits[0].object.userData.cellC };
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      audio.ensure();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !state.solved) {
+        const hit = getHitCell(e.clientX, e.clientY);
+        state.hoveredCell = hit;
+        container.classList.toggle('pointer', !!hit);
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      container.classList.remove('grabbing');
+      if (!pointerDownPos) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      pointerDownPos = null;
+      const tapThreshold = state.viewMode === '2d' || state.cameraLocked ? 18 : 8;
+      if (dist <= tapThreshold) {
+        const hit = getHitCell(e.clientX, e.clientY);
+        if (hit) pressCell(hit.r, hit.c, true);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if ((k === 'z' && !e.altKey) || k === 'backspace') {
+        e.preventDefault();
+        undoLast();
+      } else if (k === 'h') {
+        showHint();
+      }
+    });
+
+    modeClassicBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.mode !== 'classic') buildGame('classic');
+    });
+
+    modeJuniorBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.mode !== 'junior') buildGame('junior');
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', showHint);
+    undoBtn.addEventListener('click', undoLast);
+    document.getElementById('btn-new').addEventListener('click', () => {
+      audio.ensure();
+      buildGame(state.mode);
+      audio.playButtonPop(true, 0);
+    });
+    document.getElementById('btn-res-close').addEventListener('click', hideResultOverlay);
+    document.getElementById('btn-res-new').addEventListener('click', () => {
+      audio.ensure();
+      buildGame(state.mode);
+    });
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '3d';
+      syncCameraState();
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '2d';
+      syncCameraState();
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) audio.playButtonPop(true, 1);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (state.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 6. Animation Loop & Bootstrap
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const offColor = new THREE.Color(0x3a3538);
+    const litColor = new THREE.Color(0xd93832);
+    const hintColor = new THREE.Color(0xf2b535);
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const t = clock.elapsedTime;
+
+      if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      const smooth = 1 - Math.exp(-20 * dt);
+      let litSum = 0;
+
+      for (const b of state.buttons) {
+        const isLit = state.grid[b.r][b.c];
+        const isHint = state.hintCell && state.hintCell.r === b.r && state.hintCell.c === b.c;
+        const isHov = state.hoveredCell && state.hoveredCell.r === b.r && state.hoveredCell.c === b.c;
+
+        b.litAnim += ((isLit ? 1 : 0) - b.litAnim) * smooth;
+        b.pressAnim = Math.max(0, b.pressAnim - dt * 6.5);
+        litSum += b.litAnim;
+
+        b.mesh.position.y = 0.64 - b.pressAnim * 0.08;
+
+        if (isHint) {
+          const pulse = 0.55 + Math.sin(t * 7) * 0.45;
+          b.mat.color.copy(offColor).lerp(hintColor, 0.75);
+          b.mat.emissive.setHex(0xffc13b);
+          b.mat.emissiveIntensity = 0.4 + pulse * 0.9;
+        } else {
+          b.mat.color.copy(offColor).lerp(litColor, b.litAnim);
+          b.mat.emissive.setHex(0xff3b30);
+          b.mat.emissiveIntensity = 0.03 + b.litAnim * 1.15 + (isHov ? 0.14 : 0);
+        }
+      }
+
+      ledAmbientGlow.intensity = Math.min(1.4, (litSum / (state.size * state.size)) * 1.6);
+      renderer.render(scene, activeCamera);
+    }
+
+    buildGame(initialMode);
+    fitPerspectiveCamera();
+    updateOrthoFrustum();
+    syncCameraState();
+    animate();
+  </script>
+</body>
+</html>

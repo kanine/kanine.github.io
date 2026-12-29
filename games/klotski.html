@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Klotski — Tactile Games</title>
+  <style>
+    :root {
+      --hero-red: #c22f28;
+      --hero-red-dark: #8c1e19;
+      --wood: #6b3c21;
+      --wood-dark: #472512;
+      --brass: #d49a2a;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #241a13;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--hero-red);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 2px 6px rgba(140, 30, 25, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 46px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: var(--hero-red);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(24, 17, 12, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brass);
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--hero-red);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--hero-red);
+      color: var(--cream);
+      border-color: var(--hero-red-dark);
+      box-shadow: 0 3px 10px rgba(194, 47, 40, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #d43831;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(194, 47, 40, 0.14);
+      border-color: rgba(194, 47, 40, 0.42);
+      color: var(--hero-red-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* Win Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 14, 9, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 22px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(18, 11, 6, 0.44);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 370px;
+      width: calc(100vw - 40px);
+    }
+
+    .result-overlay.visible .result-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--hero-red);
+      background: rgba(194, 47, 40, 0.12);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: rgba(36, 29, 25, 0.68);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .result-metric {
+      background: rgba(36, 29, 25, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .result-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .result-metric-value {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .result-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 11px;
+        gap: 9px;
+      }
+      .status-pill {
+        font-size: 13px;
+        padding: 6px 14px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 9px;
+        gap: 6px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status Pill -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Klotski Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge">KL</div>
+        <span class="brand-title">Klotski</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Moves</span>
+          <span class="stat-value accent" id="moves-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best-display">&mdash;</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Time</span>
+          <span class="stat-value" id="timer-display">00:00</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Slide the red hero block out the bottom exit</span>
+    </div>
+  </div>
+
+  <!-- Bottom Controls Bar -->
+  <nav class="hud-bottom" aria-label="Klotski Controls">
+    <div class="segmented" role="group" aria-label="Puzzle Preset">
+      <button type="button" id="preset-warmup" class="active">Warm-Up</button>
+      <button type="button" id="preset-classic">Classic</button>
+      <button type="button" id="preset-huarong">Huarong</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn" id="btn-undo" disabled>Undo</button>
+    <button type="button" class="btn btn-primary" id="btn-reset">Reset</button>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+    </button>
+  </nav>
+
+  <!-- Victory Overlay -->
+  <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-tag">Escaped!</div>
+      <h2 class="result-title" id="result-title">Puzzle Solved!</h2>
+      <p class="result-subtitle" id="result-subtitle">The red hero block slid cleanly through the gate.</p>
+      <div class="result-metrics">
+        <div class="result-metric">
+          <div class="result-metric-label">Moves</div>
+          <div class="result-metric-value" id="res-moves">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Best</div>
+          <div class="result-metric-value" id="res-best">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Time</div>
+          <div class="result-metric-value" id="res-time">00:00</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-res-replay">Replay</button>
+        <button type="button" class="btn btn-primary" id="btn-res-next">Next Puzzle</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. Synthesized Tactile Block Clack & Win Chord Web Audio
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuf = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.06);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const d = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.012));
+          }
+          this.noiseBuf = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playSlideClack(heavy = false) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(heavy ? 1250 : 1750, now);
+        bp.Q.setValueAtTime(2.6, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(heavy ? 0.28 : 0.22, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(heavy ? 240 : 340, now);
+        osc.frequency.exponentialRampToValueAtTime(115, now + 0.05);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.18, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playUndo() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(460, now);
+        osc.frequency.exponentialRampToValueAtTime(300, now + 0.07);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.09, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      playWinChord() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.11, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.75);
+        });
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    // =========================================================================
+    // 2. Classic 4x5 Klotski Puzzle Presets (Verified Zero-Overlap & Solvable)
+    // =========================================================================
+    const COLS = 4;
+    const ROWS = 5;
+
+    const PRESETS = {
+      warmup: {
+        name: 'Warm-Up',
+        next: 'classic',
+        blocks: [
+          { id: 'hero', r: 0, c: 1, w: 2, h: 2, kind: 'hero' },
+          { id: 'v1',   r: 0, c: 0, w: 1, h: 2, kind: 'tall' },
+          { id: 'v2',   r: 0, c: 3, w: 1, h: 2, kind: 'tall' },
+          { id: 's1',   r: 2, c: 0, w: 1, h: 1, kind: 'small' },
+          { id: 's2',   r: 2, c: 1, w: 1, h: 1, kind: 'small' },
+          { id: 's3',   r: 2, c: 2, w: 1, h: 1, kind: 'small' },
+          { id: 's4',   r: 2, c: 3, w: 1, h: 1, kind: 'small' },
+          { id: 'h1',   r: 3, c: 0, w: 2, h: 1, kind: 'wide' },
+          { id: 'h2',   r: 3, c: 2, w: 2, h: 1, kind: 'wide' },
+          { id: 's5',   r: 4, c: 0, w: 1, h: 1, kind: 'small' },
+          { id: 's6',   r: 4, c: 3, w: 1, h: 1, kind: 'small' },
+        ],
+      },
+      classic: {
+        name: 'Classic',
+        next: 'huarong',
+        blocks: [
+          { id: 'hero', r: 0, c: 1, w: 2, h: 2, kind: 'hero' },
+          { id: 'v1',   r: 0, c: 0, w: 1, h: 2, kind: 'tall' },
+          { id: 'v2',   r: 0, c: 3, w: 1, h: 2, kind: 'tall' },
+          { id: 'h1',   r: 2, c: 0, w: 2, h: 1, kind: 'wide' },
+          { id: 'h2',   r: 2, c: 2, w: 2, h: 1, kind: 'wide' },
+          { id: 'h3',   r: 3, c: 1, w: 2, h: 1, kind: 'wide' },
+          { id: 's1',   r: 3, c: 0, w: 1, h: 1, kind: 'small' },
+          { id: 's2',   r: 3, c: 3, w: 1, h: 1, kind: 'small' },
+          { id: 's3',   r: 4, c: 0, w: 1, h: 1, kind: 'small' },
+          { id: 's4',   r: 4, c: 3, w: 1, h: 1, kind: 'small' },
+        ],
+      },
+      huarong: {
+        name: 'Huarong Pass',
+        next: 'warmup',
+        blocks: [
+          { id: 'hero', r: 0, c: 1, w: 2, h: 2, kind: 'hero' },
+          { id: 'v1',   r: 0, c: 0, w: 1, h: 2, kind: 'tall' },
+          { id: 'v2',   r: 0, c: 3, w: 1, h: 2, kind: 'tall' },
+          { id: 'v3',   r: 2, c: 0, w: 1, h: 2, kind: 'tall' },
+          { id: 'v4',   r: 2, c: 3, w: 1, h: 2, kind: 'tall' },
+          { id: 'h1',   r: 2, c: 1, w: 2, h: 1, kind: 'wide' },
+          { id: 's1',   r: 3, c: 1, w: 1, h: 1, kind: 'small' },
+          { id: 's2',   r: 3, c: 2, w: 1, h: 1, kind: 'small' },
+          { id: 's3',   r: 4, c: 0, w: 1, h: 1, kind: 'small' },
+          { id: 's4',   r: 4, c: 3, w: 1, h: 1, kind: 'small' },
+        ],
+      },
+    };
+
+    const LAYOUT = {
+      cell: 1.18,
+      gap: 0.065,
+      floorY: 0.2,
+      blockH: 0.44,
+      wallT: 0.42,
+      wallH: 0.72,
+    };
+
+    const state = {
+      presetKey: 'warmup',
+      blocks: [],       // [{ id, r, c, w, h, kind, mesh, mat, targetX, targetZ, curX, curZ }]
+      history: [],      // [{ id, fromR, fromC, toR, toC }]
+      selectedId: null,
+      hoveredId: null,
+      moves: 0,
+      elapsedSeconds: 0,
+      timerRunning: false,
+      solved: false,
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+    };
+
+    function getBestKey(preset = state.presetKey) {
+      return `tactile_klotski_best_${preset}`;
+    }
+
+    function loadBestMoves(preset = state.presetKey) {
+      try {
+        const raw = localStorage.getItem(getBestKey(preset));
+        if (!raw) return null;
+        const n = parseInt(raw, 10);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveBestMoves(moves, preset = state.presetKey) {
+      const prev = loadBestMoves(preset);
+      if (prev === null || moves < prev) {
+        try {
+          localStorage.setItem(getBestKey(preset), String(moves));
+        } catch {}
+        return moves;
+      }
+      return prev;
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function blockCenterWorld(r, c, w, h) {
+      const x = (c + w / 2 - COLS / 2) * LAYOUT.cell;
+      const z = (r + h / 2 - ROWS / 2) * LAYOUT.cell;
+      return { x, z };
+    }
+
+    // =========================================================================
+    // 3. Procedural Textures (Oak Desk, Micro-Noise Plastic, Hero Star Medallion)
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+        for (let i = 0; i < 64; i++) {
+          const baseY = yStart + (i / 64) * plankH;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 24, 12, 0.09)' : 'rgba(176, 132, 88, 0.07)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const y = baseY + Math.sin(x * 0.008 + i * 0.3 + p) * 3;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 4.5);
+      return tex;
+    }
+
+    function createMicroNoiseTexture(hex, variance = 6) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = hex;
+      ctx.fillRect(0, 0, size, size);
+      const img = ctx.getImageData(0, 0, size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (Math.random() - 0.5) * variance * 2;
+        d[i] = Math.min(255, Math.max(0, d[i] + n));
+        d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+        d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+      }
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createHeroEmblemTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      ctx.strokeStyle = 'rgba(246, 212, 124, 0.85)';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 82, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 5-point inlaid brass star
+      ctx.fillStyle = '#f2c864';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 === 0 ? 58 : 25;
+        const a = -Math.PI / 2 + (i * Math.PI) / 5;
+        const x = cx + Math.cos(a) * r;
+        const y = cy + Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & Molded Tray
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x241a13, 44, 98);
+    scene.background = new THREE.Color(0x241a13);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
+    const defaultTarget = new THREE.Vector3(0, 0.2, 0.2);
+    const defaultViewDir = new THREE.Vector3(0, 13.5, 7.2).normalize();
+
+    const orthoCamera = new THREE.OrthographicCamera(-5, 5, 6, -6, 0.1, 60);
+    orthoCamera.position.set(0, 16, 0.15);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0.15);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minPolarAngle = 0.1;
+    controls.target.copy(defaultTarget);
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const trayW = COLS * LAYOUT.cell + LAYOUT.wallT * 2;
+      const trayD = ROWS * LAYOUT.cell + LAYOUT.wallT * 2 + 0.9;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      const padW = aspect < 0.85 ? 1.24 : 1.45;
+      const padD = aspect < 0.85 ? 1.65 : 1.5;
+      const distW = ((trayW * padW) / 2) / halfTanH;
+      const distH = ((trayD * padD) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 14.2);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.5);
+      controls.maxDistance = Math.max(26, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredW = (COLS * LAYOUT.cell + LAYOUT.wallT * 2) * 1.38;
+      const desiredH = (ROWS * LAYOUT.cell + LAYOUT.wallT * 2 + 0.8) * 1.5;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.56));
+    const hemi = new THREE.HemisphereLight(0xfff8ee, 0x5c3e28, 0.55);
+    hemi.position.set(0, 14, 0);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
+    keyLight.position.set(5.5, 13.5, 5.5);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const sb = 6.5;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdce8ff, 0.4);
+    rimLight.position.set(-6, 7, -5);
+    scene.add(rimLight);
+
+    // Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.74, metalness: 0.02 })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Shared Block & Tray Materials
+    const trayWoodMat = new THREE.MeshStandardMaterial({
+      map: createMicroNoiseTexture('#63371e', 5),
+      roughness: 0.42,
+      metalness: 0.05,
+    });
+    const recessMat = new THREE.MeshStandardMaterial({
+      color: 0x201814,
+      roughness: 0.85,
+      metalness: 0.02,
+    });
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd9a236,
+      roughness: 0.28,
+      metalness: 0.82,
+    });
+    const heroEmblemTex = createHeroEmblemTexture();
+    heroEmblemTex.anisotropy = maxAnisotropy;
+
+    const BLOCK_TEXTURES = {
+      hero: createMicroNoiseTexture('#c22f28', 5),
+      tall: createMicroNoiseTexture('#efe6d2', 4),
+      wide: createMicroNoiseTexture('#d6982b', 5),
+      small: createMicroNoiseTexture('#276c66', 4),
+    };
+
+    // Build Static 4x5 Tray with Open Bottom Exit Gate (Cols 1 & 2)
+    const trayGroup = new THREE.Group();
+    scene.add(trayGroup);
+
+    const innerW = COLS * LAYOUT.cell + 0.06;
+    const innerD = ROWS * LAYOUT.cell + 0.06;
+    const outerW = innerW + LAYOUT.wallT * 2;
+    const outerD = innerD + LAYOUT.wallT * 2;
+
+    const basePlate = new THREE.Mesh(
+      new RoundedBoxGeometry(outerW, LAYOUT.floorY, outerD, 2, 0.04),
+      trayWoodMat
+    );
+    basePlate.position.set(0, LAYOUT.floorY / 2 + 0.005, 0);
+    basePlate.castShadow = true;
+    basePlate.receiveShadow = true;
+    trayGroup.add(basePlate);
+
+    const innerFloor = new THREE.Mesh(
+      new THREE.BoxGeometry(innerW, 0.02, innerD),
+      recessMat
+    );
+    innerFloor.position.set(0, LAYOUT.floorY + 0.006, 0);
+    innerFloor.receiveShadow = true;
+    trayGroup.add(innerFloor);
+
+    const wallY = LAYOUT.wallH / 2 + 0.005;
+    // Back wall (solid)
+    const backWall = new THREE.Mesh(
+      new RoundedBoxGeometry(outerW, LAYOUT.wallH, LAYOUT.wallT, 2, 0.05),
+      trayWoodMat
+    );
+    backWall.position.set(0, wallY, -innerD / 2 - LAYOUT.wallT / 2);
+    backWall.castShadow = true;
+    backWall.receiveShadow = true;
+    trayGroup.add(backWall);
+
+    // Left & right walls (solid)
+    [-1, 1].forEach((s) => {
+      const sideWall = new THREE.Mesh(
+        new RoundedBoxGeometry(LAYOUT.wallT, LAYOUT.wallH, innerD + 0.06, 2, 0.05),
+        trayWoodMat
+      );
+      sideWall.position.set(s * (innerW / 2 + LAYOUT.wallT / 2), wallY, 0);
+      sideWall.castShadow = true;
+      sideWall.receiveShadow = true;
+      trayGroup.add(sideWall);
+    });
+
+    // Split Front Wall leaving a clean 2-cell-wide Exit Gate in the center!
+    const gateHalfW = LAYOUT.cell + 0.03;
+    const sideSegW = outerW / 2 - gateHalfW;
+    [-1, 1].forEach((s) => {
+      const seg = new THREE.Mesh(
+        new RoundedBoxGeometry(sideSegW, LAYOUT.wallH, LAYOUT.wallT, 2, 0.05),
+        trayWoodMat
+      );
+      seg.position.set(s * (gateHalfW + sideSegW / 2), wallY, innerD / 2 + LAYOUT.wallT / 2);
+      seg.castShadow = true;
+      seg.receiveShadow = true;
+      trayGroup.add(seg);
+
+      // Brass gate post caps framing the exit opening
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.06, LAYOUT.wallH + 0.01, LAYOUT.wallT + 0.02), brassMat);
+      cap.position.set(s * gateHalfW, wallY, innerD / 2 + LAYOUT.wallT / 2);
+      trayGroup.add(cap);
+    });
+
+    // Subtle recessed brass exit threshold bar & directional chevron outside the gate
+    const threshold = new THREE.Mesh(
+      new THREE.BoxGeometry(gateHalfW * 2 - 0.08, 0.03, LAYOUT.wallT * 0.72),
+      brassMat
+    );
+    threshold.position.set(0, LAYOUT.floorY + 0.005, innerD / 2 + LAYOUT.wallT / 2);
+    trayGroup.add(threshold);
+
+    // =========================================================================
+    // 5. Block Factory & Collision / Slide Rules
+    // =========================================================================
+    let blocksGroup = null;
+    let pickableBlocks = [];
+
+    function disposeBlocks() {
+      if (!blocksGroup) return;
+      blocksGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          if (obj.material) obj.material.dispose();
+        }
+      });
+      scene.remove(blocksGroup);
+      blocksGroup = null;
+      pickableBlocks = [];
+      state.blocks = [];
+    }
+
+    function loadPreset(presetKey) {
+      disposeBlocks();
+      state.presetKey = presetKey;
+      state.history = [];
+      state.selectedId = null;
+      state.hoveredId = null;
+      state.moves = 0;
+      state.elapsedSeconds = 0;
+      state.timerRunning = false;
+      state.solved = false;
+
+      blocksGroup = new THREE.Group();
+      scene.add(blocksGroup);
+
+      const preset = PRESETS[presetKey];
+      for (const def of preset.blocks) {
+        const bw = def.w * LAYOUT.cell - LAYOUT.gap;
+        const bd = def.h * LAYOUT.cell - LAYOUT.gap;
+        const geo = new RoundedBoxGeometry(bw, LAYOUT.blockH, bd, 3, 0.075);
+        const mat = new THREE.MeshStandardMaterial({
+          map: BLOCK_TEXTURES[def.kind],
+          roughness: def.kind === 'hero' ? 0.24 : 0.34,
+          metalness: 0.05,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        const pos = blockCenterWorld(def.r, def.c, def.w, def.h);
+        mesh.position.set(pos.x, LAYOUT.floorY + LAYOUT.blockH / 2 + 0.015, pos.z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        mesh.userData.blockId = def.id;
+        blocksGroup.add(mesh);
+        pickableBlocks.push(mesh);
+
+        // Inlaid brass star emblem on top of the 2x2 red Hero block
+        if (def.kind === 'hero') {
+          const emblem = new THREE.Mesh(
+            new THREE.PlaneGeometry(bw * 0.72, bd * 0.72),
+            new THREE.MeshStandardMaterial({
+              map: heroEmblemTex,
+              transparent: true,
+              roughness: 0.28,
+              metalness: 0.45,
+            })
+          );
+          emblem.rotation.x = -Math.PI / 2;
+          emblem.position.set(0, LAYOUT.blockH / 2 + 0.004, 0);
+          mesh.add(emblem);
+        }
+
+        state.blocks.push({
+          ...def,
+          mesh,
+          mat,
+          curX: pos.x,
+          curZ: pos.z,
+          targetX: pos.x,
+          targetZ: pos.z,
+        });
+      }
+
+      hideResultOverlay();
+      syncHUD();
+    }
+
+    function buildOccupancyGrid(excludeId = null) {
+      const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (const b of state.blocks) {
+        if (b.id === excludeId) continue;
+        for (let dr = 0; dr < b.h; dr++) {
+          for (let dc = 0; dc < b.w; dc++) {
+            const rr = b.r + dr;
+            const cc = b.c + dc;
+            if (rr >= 0 && rr < ROWS && cc >= 0 && cc < COLS) {
+              grid[rr][cc] = b.id;
+            }
+          }
+        }
+      }
+      return grid;
+    }
+
+    function canPlaceBlock(block, nr, nc, grid) {
+      // Special win escape: Hero 2x2 can slide straight out the bottom exit gate at c=1, r=4..5!
+      if (block.kind === 'hero' && nc === 1 && nr === 4) {
+        return true;
+      }
+      if (nr < 0 || nc < 0 || nr + block.h > ROWS || nc + block.w > COLS) return false;
+      for (let dr = 0; dr < block.h; dr++) {
+        for (let dc = 0; dc < block.w; dc++) {
+          if (grid[nr + dr][nc + dc] !== null) return false;
+        }
+      }
+      return true;
+    }
+
+    function getValidDirections(block) {
+      const grid = buildOccupancyGrid(block.id);
+      const dirs = [
+        { dr: -1, dc: 0 },
+        { dr: 1, dc: 0 },
+        { dr: 0, dc: -1 },
+        { dr: 0, dc: 1 },
+      ];
+      return dirs.filter(({ dr, dc }) => canPlaceBlock(block, block.r + dr, block.c + dc, grid));
+    }
+
+    function getSlideBounds(block) {
+      const grid = buildOccupancyGrid(block.id);
+      let minR = block.r;
+      let maxR = block.r;
+      let minC = block.c;
+      let maxC = block.c;
+      while (canPlaceBlock(block, minR - 1, block.c, grid)) minR--;
+      while (canPlaceBlock(block, maxR + 1, block.c, grid)) maxR++;
+      while (canPlaceBlock(block, block.r, minC - 1, grid)) minC--;
+      while (canPlaceBlock(block, block.r, maxC + 1, grid)) maxC++;
+      return { minR, maxR, minC, maxC };
+    }
+
+    function moveBlockTo(block, nr, nc, recordHistory = true) {
+      if (block.r === nr && block.c === nc) return false;
+      if (!state.timerRunning && !state.solved) {
+        state.timerRunning = true;
+      }
+      if (recordHistory) {
+        state.history.push({ id: block.id, fromR: block.r, fromC: block.c, toR: nr, toC: nc });
+        state.moves++;
+      }
+
+      block.r = nr;
+      block.c = nc;
+
+      // Check win condition: Hero reaches bottom exit gate (r >= 3, c === 1)
+      if (block.kind === 'hero' && block.c === 1 && block.r >= 3) {
+        // Glide hero right out through the brass gate!
+        block.r = 4.45;
+        const outPos = blockCenterWorld(block.r, block.c, block.w, block.h);
+        block.targetX = outPos.x;
+        block.targetZ = outPos.z;
+        state.solved = true;
+        state.timerRunning = false;
+        saveBestMoves(state.moves);
+        soundFX.playWinChord();
+        syncHUD();
+        setTimeout(() => {
+          if (state.solved) showResultOverlay();
+        }, 560);
+        return true;
+      }
+
+      const pos = blockCenterWorld(block.r, block.c, block.w, block.h);
+      block.targetX = pos.x;
+      block.targetZ = pos.z;
+      soundFX.playSlideClack(block.w * block.h >= 2);
+      syncHUD();
+      return true;
+    }
+
+    function undoMove() {
+      if (state.history.length === 0 || state.solved) return;
+      const last = state.history.pop();
+      const block = state.blocks.find((b) => b.id === last.id);
+      if (!block) return;
+      block.r = last.fromR;
+      block.c = last.fromC;
+      const pos = blockCenterWorld(block.r, block.c, block.w, block.h);
+      block.targetX = pos.x;
+      block.targetZ = pos.z;
+      state.moves = Math.max(0, state.moves - 1);
+      soundFX.playUndo();
+      syncHUD();
+    }
+
+    // =========================================================================
+    // 6. Direct Drag-to-Slide, Tap-to-Slide & Keyboard Controls
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(LAYOUT.floorY + LAYOUT.blockH / 2));
+    const planeHit = new THREE.Vector3();
+
+    let dragState = null; // { block, startPt, startR, startC, bounds, moved, axis }
+
+    function screenToDragPlane(clientX, clientY, outVec) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      return raycaster.ray.intersectPlane(dragPlane, outVec);
+    }
+
+    function getHitBlock(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(pickableBlocks, false);
+      if (hits.length > 0) {
+        const id = hits[0].object.userData.blockId;
+        return state.blocks.find((b) => b.id === id) || null;
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      soundFX.ensure();
+      if (state.solved) return;
+
+      const block = getHitBlock(e.clientX, e.clientY);
+      if (block && (state.cameraLocked || state.viewMode === '2d')) {
+        const pt = new THREE.Vector3();
+        if (screenToDragPlane(e.clientX, e.clientY, pt)) {
+          state.selectedId = block.id;
+          dragState = {
+            block,
+            startPt: pt,
+            startR: block.r,
+            startC: block.c,
+            bounds: getSlideBounds(block),
+            axis: null,
+            moved: false,
+          };
+          container.classList.add('grabbing');
+          return;
+        }
+      }
+
+      if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (dragState) {
+        if (!screenToDragPlane(e.clientX, e.clientY, planeHit)) return;
+        const dx = planeHit.x - dragState.startPt.x;
+        const dz = planeHit.z - dragState.startPt.z;
+        const { block, bounds, startR, startC } = dragState;
+
+        const canH = bounds.minC < startC || bounds.maxC > startC;
+        const canV = bounds.minR < startR || bounds.maxR > startR;
+
+        if (!dragState.axis && Math.hypot(dx, dz) > 0.12) {
+          if (canH && canV) {
+            dragState.axis = Math.abs(dx) >= Math.abs(dz) ? 'h' : 'v';
+          } else if (canH) {
+            dragState.axis = 'h';
+          } else if (canV) {
+            dragState.axis = 'v';
+          }
+        }
+
+        if (dragState.axis === 'h') {
+          const rawC = startC + dx / LAYOUT.cell;
+          const clampedC = Math.max(bounds.minC, Math.min(bounds.maxC, rawC));
+          const pos = blockCenterWorld(startR, clampedC, block.w, block.h);
+          block.targetX = pos.x;
+          block.targetZ = pos.z;
+          if (Math.abs(clampedC - startC) > 0.15) dragState.moved = true;
+        } else if (dragState.axis === 'v') {
+          const rawR = startR + dz / LAYOUT.cell;
+          const clampedR = Math.max(bounds.minR, Math.min(bounds.maxR, rawR));
+          const pos = blockCenterWorld(clampedR, startC, block.w, block.h);
+          block.targetX = pos.x;
+          block.targetZ = pos.z;
+          if (Math.abs(clampedR - startR) > 0.15) dragState.moved = true;
+        }
+        return;
+      }
+
+      if (e.pointerType === 'mouse' && !state.solved) {
+        const hit = getHitBlock(e.clientX, e.clientY);
+        state.hoveredId = hit ? hit.id : null;
+        container.classList.toggle('pointer', !!hit && getValidDirections(hit).length > 0);
+      }
+    });
+
+    function finishDrag() {
+      container.classList.remove('grabbing');
+      if (!dragState) return;
+      const { block, bounds, startR, startC, axis, moved } = dragState;
+      dragState = null;
+
+      if (moved && axis) {
+        let nr = startR;
+        let nc = startC;
+        if (axis === 'h') {
+          const curC = block.targetX / LAYOUT.cell + COLS / 2 - block.w / 2;
+          nc = Math.max(bounds.minC, Math.min(bounds.maxC, Math.round(curC)));
+        } else {
+          const curR = block.targetZ / LAYOUT.cell + ROWS / 2 - block.h / 2;
+          nr = Math.max(bounds.minR, Math.min(bounds.maxR, Math.round(curR)));
+        }
+        if (nr !== startR || nc !== startC) {
+          moveBlockTo(block, nr, nc, true);
+          return;
+        }
+      } else {
+        // Quick tap: if block has exactly 1 valid slide direction, slide it automatically!
+        const dirs = getValidDirections(block);
+        if (dirs.length === 1) {
+          moveBlockTo(block, block.r + dirs[0].dr, block.c + dirs[0].dc, true);
+          return;
+        }
+      }
+
+      // Snap cleanly back to grid slot
+      const snap = blockCenterWorld(block.r, block.c, block.w, block.h);
+      block.targetX = snap.x;
+      block.targetZ = snap.z;
+    }
+
+    renderer.domElement.addEventListener('pointerup', finishDrag);
+    renderer.domElement.addEventListener('pointercancel', finishDrag);
+
+    // Keyboard: Arrow/WASD slides selected block, Z/Backspace undoes
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if ((k === 'z' && !e.altKey) || k === 'backspace') {
+        e.preventDefault();
+        soundFX.ensure();
+        undoMove();
+        return;
+      }
+      if (!state.selectedId || state.solved) return;
+      const block = state.blocks.find((b) => b.id === state.selectedId);
+      if (!block) return;
+
+      const map = { arrowup: [-1, 0], w: [-1, 0], arrowdown: [1, 0], s: [1, 0], arrowleft: [0, -1], a: [0, -1], arrowright: [0, 1], d: [0, 1] };
+      if (map[k]) {
+        e.preventDefault();
+        const [dr, dc] = map[k];
+        const grid = buildOccupancyGrid(block.id);
+        if (canPlaceBlock(block, block.r + dr, block.c + dc, grid)) {
+          moveBlockTo(block, block.r + dr, block.c + dc, true);
+        }
+      }
+    });
+
+    // =========================================================================
+    // 7. HUD, Presets, View Mode & Result Overlay
+    // =========================================================================
+    const movesEl = document.getElementById('moves-display');
+    const bestEl = document.getElementById('best-display');
+    const timerEl = document.getElementById('timer-display');
+    const statusTextEl = document.getElementById('status-text');
+    const undoBtn = document.getElementById('btn-undo');
+    const presetBtns = {
+      warmup: document.getElementById('preset-warmup'),
+      classic: document.getElementById('preset-classic'),
+      huarong: document.getElementById('preset-huarong'),
+    };
+    const resultOverlay = document.getElementById('result-overlay');
+    const resMoves = document.getElementById('res-moves');
+    const resBest = document.getElementById('res-best');
+    const resTime = document.getElementById('res-time');
+
+    function syncHUD() {
+      const best = loadBestMoves();
+      movesEl.textContent = String(state.moves);
+      bestEl.textContent = best !== null ? String(best) : '—';
+      timerEl.textContent = formatTime(state.elapsedSeconds);
+      undoBtn.disabled = state.history.length === 0 || state.solved;
+
+      Object.entries(presetBtns).forEach(([k, btn]) => {
+        btn.classList.toggle('active', k === state.presetKey);
+      });
+
+      statusTextEl.textContent = state.solved
+        ? `${PRESETS[state.presetKey].name} solved in ${state.moves} moves!`
+        : 'Drag or tap blocks to slide the red hero out the bottom gate';
+    }
+
+    function showResultOverlay() {
+      const best = loadBestMoves();
+      resMoves.textContent = String(state.moves);
+      resBest.textContent = best !== null ? String(best) : String(state.moves);
+      resTime.textContent = formatTime(state.elapsedSeconds);
+      resultOverlay.classList.add('visible');
+    }
+
+    function hideResultOverlay() {
+      resultOverlay.classList.remove('visible');
+    }
+
+    Object.entries(presetBtns).forEach(([key, btn]) => {
+      btn.addEventListener('click', () => {
+        soundFX.ensure();
+        if (state.presetKey !== key) loadPreset(key);
+      });
+    });
+
+    undoBtn.addEventListener('click', () => {
+      soundFX.ensure();
+      undoMove();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      soundFX.ensure();
+      loadPreset(state.presetKey);
+      soundFX.playSlideClack(false);
+    });
+
+    document.getElementById('btn-res-replay').addEventListener('click', () => {
+      soundFX.ensure();
+      loadPreset(state.presetKey);
+    });
+
+    document.getElementById('btn-res-next').addEventListener('click', () => {
+      soundFX.ensure();
+      loadPreset(PRESETS[state.presetKey].next);
+    });
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      soundFX.ensure();
+      state.viewMode = '3d';
+      syncCameraState();
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      soundFX.ensure();
+      state.viewMode = '2d';
+      syncCameraState();
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      soundFX.ensure();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      soundFX.ensure();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) soundFX.playSlideClack(false);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (state.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 8. Animation Loop & Bootstrap
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      if (state.timerRunning) {
+        const prev = Math.floor(state.elapsedSeconds);
+        state.elapsedSeconds += dt;
+        if (Math.floor(state.elapsedSeconds) !== prev) {
+          timerEl.textContent = formatTime(state.elapsedSeconds);
+        }
+      }
+
+      const smooth = 1 - Math.exp(-22 * dt);
+      for (const b of state.blocks) {
+        b.curX += (b.targetX - b.curX) * smooth;
+        b.curZ += (b.targetZ - b.curZ) * smooth;
+        b.mesh.position.x = b.curX;
+        b.mesh.position.z = b.curZ;
+
+        const isSel = state.selectedId === b.id && !state.solved;
+        const isHov = state.hoveredId === b.id && !isSel && !state.solved;
+        const targetEm = isSel ? 0.16 : isHov ? 0.08 : 0;
+        b.mat.emissive.setHex(0xffe8b0);
+        b.mat.emissiveIntensity += (targetEm - b.mat.emissiveIntensity) * smooth;
+      }
+
+      renderer.render(scene, activeCamera);
+    }
+
+    loadPreset('warmup');
+    fitPerspectiveCamera();
+    updateOrthoFrustum();
+    syncCameraState();
+    animate();
+  </script>
+</body>
+</html>
