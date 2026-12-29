@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Peg Solitaire (Hi-Q) — Tactile Games</title>
+  <style>
+    :root {
+      --teal: #1e6b63;
+      --teal-dark: #134741;
+      --red: #b82a2a;
+      --mustard: #d4962a;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.8);
+      --glass-border: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 12px 32px rgba(26, 17, 11, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #2b2119;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      position: fixed;
+      top: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 16px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--teal);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(19, 71, 65, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 48px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--teal);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.78);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: var(--cream);
+      border-color: var(--teal-dark);
+      box-shadow: 0 3px 10px rgba(30, 107, 99, 0.3);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #237c73;
+      box-shadow: 0 5px 14px rgba(30, 107, 99, 0.4);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(30, 107, 99, 0.15);
+      border-color: rgba(30, 107, 99, 0.45);
+      color: var(--teal-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .hint-pill {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(248, 244, 236, 0.78);
+      background: rgba(26, 17, 11, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 5;
+      white-space: nowrap;
+      transition: opacity 0.35s ease;
+    }
+
+    /* End-of-Game / Win Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(24, 16, 11, 0.36);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: rgba(248, 244, 236, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 22px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(18, 11, 6, 0.42);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 360px;
+      width: calc(100vw - 40px);
+    }
+
+    .result-overlay.visible .result-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--teal);
+      background: rgba(30, 107, 99, 0.12);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: rgba(36, 29, 25, 0.68);
+      margin-bottom: 20px;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .result-metric {
+      background: rgba(36, 29, 25, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .result-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .result-metric-value {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .result-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 640px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 8px;
+      }
+      .hud-top {
+        top: 12px;
+        padding: 8px 12px;
+        gap: 10px;
+      }
+      .hud-bottom {
+        bottom: 12px;
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      .hint-pill {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD -->
+  <header class="hud-top" aria-label="Peg Solitaire Telemetry">
+    <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+    <div class="brand">
+      <div class="brand-badge" id="brand-badge">32</div>
+      <span class="brand-title">Peg Solitaire</span>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-label">Pegs</span>
+        <span class="stat-value" id="pegs-left">32</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Moves</span>
+        <span class="stat-value" id="move-count">0</span>
+      </div>
+      <div class="stat">
+        <span class="stat-label">Time</span>
+        <span class="stat-value" id="timer-display">00:00</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="hint-pill" id="hint-pill">
+    Click a peg to select, then click a highlighted hole to jump &bull; Z to undo &bull; Drag to orbit
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Peg Solitaire Controls">
+    <div class="segmented" role="group" aria-label="Board Variant">
+      <button type="button" id="board-english" class="active">English (33)</button>
+      <button type="button" id="board-european">Euro (37)</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn" id="btn-undo" disabled>Undo</button>
+    <button type="button" class="btn btn-primary" id="btn-restart">Restart</button>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128275;</span>
+      <span id="cam-lock-label">Lock</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+      <span id="sound-label">Sound</span>
+    </button>
+  </nav>
+
+  <!-- Result Overlay -->
+  <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-tag" id="result-tag">Game Over</div>
+      <h2 class="result-title" id="result-title">No Moves Left</h2>
+      <p class="result-subtitle" id="result-subtitle">Nice run! Try undoing or starting fresh.</p>
+      <div class="result-metrics">
+        <div class="result-metric">
+          <div class="result-metric-label">Pegs Left</div>
+          <div class="result-metric-value" id="res-pegs">1</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Moves</div>
+          <div class="result-metric-value" id="res-moves">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Time</div>
+          <div class="result-metric-value" id="res-time">00:00</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-res-undo">Undo Move</button>
+        <button type="button" class="btn btn-primary" id="btn-res-restart">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. Synthesized Tactile Web Audio
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.noiseBuffer = null;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.06);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.012));
+          }
+          this.noiseBuffer = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playSelect() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(760, now + 0.045);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playPegDrop(pitch = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1950 + pitch * 240, now);
+        bp.Q.setValueAtTime(3.0, now);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.24, now);
+        ng.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(360 + pitch * 40, now);
+        osc.frequency.exponentialRampToValueAtTime(150, now + 0.05);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.18, now);
+        og.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playUndo() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(480, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.07);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.085);
+      }
+
+      playWinChord() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const start = now + i * 0.08;
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.linearRampToValueAtTime(0.11, start + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, start + 0.72);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.75);
+        });
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    // =========================================================================
+    // 2. Procedural Canvas Textures
+    // =========================================================================
+    function createMicroNoiseTexture(baseHex, variance = 5, size = 256) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = baseHex;
+      ctx.fillRect(0, 0, size, size);
+
+      const img = ctx.getImageData(0, 0, size, size);
+      const data = img.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const n = (Math.random() - 0.5) * variance * 2;
+        data[i] = Math.min(255, Math.max(0, data[i] + n));
+        data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + n));
+        data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + n));
+      }
+      ctx.putImageData(img, 0, 0);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createWoodTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+
+        const phase = p * 1.9 + 0.4;
+        for (let i = 0; i < 68; i++) {
+          const baseY = yStart + (i / 68) * plankH;
+          const amp = 2.5 + Math.sin(i * 0.35 + phase) * 3.5;
+          const freq = 0.006 + (i % 7) * 0.0011;
+          const alpha = 0.04 + (i % 5) * 0.015;
+          ctx.strokeStyle = i % 3 === 0
+            ? `rgba(42, 24, 12, ${alpha + 0.03})`
+            : `rgba(176, 132, 88, ${alpha})`;
+          ctx.lineWidth = 1 + (i % 3) * 0.7;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const wave =
+              Math.sin(x * freq + phase + i * 0.22) * amp +
+              Math.sin(x * freq * 2.3 + i) * (amp * 0.35);
+            const y = Math.min(yStart + plankH - 1, Math.max(yStart + 1, baseY + wave));
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      ctx.fillStyle = 'rgba(34, 19, 9, 0.08)';
+      for (let i = 0; i < 1500; i++) {
+        ctx.fillRect(Math.random() * size, Math.random() * size, 14 + Math.random() * 54, 1);
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(3.2, 3.2);
+      return texture;
+    }
+
+    // =========================================================================
+    // 3. Game State & Board Layouts
+    // =========================================================================
+    const LAYOUT = {
+      spacing: 0.88,
+      boardHeight: 0.34,
+      outerRadius: 4.3,
+      moatRadius: 3.76,
+      plateauRadius: 3.3,
+      pegBaseY: 0.24,
+      moatPegY: 0.24,
+    };
+
+    const DIRS = [
+      [-1, 0],
+      [1, 0],
+      [0, -1],
+      [0, 1],
+    ];
+
+    const state = {
+      variant: 'english',       // 'english' (33) | 'european' (37)
+      grid: [],                 // 7x7: -1 = invalid, 0 = empty, >0 = pegId
+      pegs: new Map(),          // pegId -> { mesh, mat, row, col, captured, moatSlot, anim }
+      sockets: new Map(),       // "r,c" -> { hitMesh, ringMesh, ringMat, row, col }
+      selectedKey: null,        // "r,c"
+      validTargets: new Map(),  // "toR,toC" -> { midR, midC }
+      hoveredKey: null,
+      history: [],              // [{ fromR, fromC, midR, midC, toR, toC, jumperId, jumpedId, moatSlot }]
+      moatOccupancy: [],        // Array of 36 booleans
+      moves: 0,
+      pegsLeft: 32,
+      elapsedSeconds: 0,
+      timerRunning: false,
+      gameOver: false,
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: false,
+      celebrateTime: 0,
+      celebrating: false,
+    };
+
+    function keyOf(r, c) {
+      return `${r},${c}`;
+    }
+
+    function isCellValid(variant, r, c) {
+      if (r < 0 || r >= 7 || c < 0 || c >= 7) return false;
+      const inCross = (r >= 2 && r <= 4) || (c >= 2 && c <= 4);
+      if (inCross) return true;
+      if (variant === 'european') {
+        return (r === 1 || r === 5) && (c === 1 || c === 5);
+      }
+      return false;
+    }
+
+    function gridToWorld(r, c) {
+      const x = (c - 3) * LAYOUT.spacing;
+      const z = (r - 3) * LAYOUT.spacing;
+      return new THREE.Vector3(x, LAYOUT.pegBaseY, z);
+    }
+
+    function moatSlotToWorld(slotIdx) {
+      const angle = (slotIdx / 36) * Math.PI * 2 - Math.PI / 2;
+      const x = Math.cos(angle) * LAYOUT.moatRadius;
+      const z = Math.sin(angle) * LAYOUT.moatRadius;
+      return new THREE.Vector3(x, LAYOUT.moatPegY, z);
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & Controls
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x281e16, 20, 42);
+    scene.background = new THREE.Color(0x281e16);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.set(0, 12.6, 7.6);
+    camera.lookAt(0, 0.1, 0);
+
+    const orthoCamera = new THREE.OrthographicCamera(-6, 6, 6, -6, 0.1, 50);
+    orthoCamera.position.set(0, 16, 0);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0);
+
+    let activeCamera = camera;
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desiredSpan = LAYOUT.outerRadius * 2 * 1.44;
+      let halfW;
+      let halfH;
+      if (aspect >= 1) {
+        halfH = desiredSpan / 2;
+        halfW = halfH * aspect;
+      } else {
+        halfW = desiredSpan / 2;
+        halfH = Math.max(desiredSpan / 2, halfW / aspect);
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.3;
+    controls.minPolarAngle = 0.1;
+    controls.minDistance = 8.5;
+    controls.maxDistance = 21;
+    controls.target.set(0, 0.15, 0);
+    controls.update();
+
+    // Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.52));
+
+    const hemiLight = new THREE.HemisphereLight(0xfff8ee, 0x6b4c35, 0.58);
+    hemiLight.position.set(0, 12, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.85);
+    keyLight.position.set(6.0, 12.5, 5.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 28;
+    const sb = 6.2;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0xdce8ff, 0.38);
+    fillLight.position.set(-6, 7, -5);
+    scene.add(fillLight);
+
+    // Procedural Oak Tabletop
+    const woodTexture = createWoodTexture();
+    woodTexture.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(48, 48),
+      new THREE.MeshStandardMaterial({
+        map: woodTexture,
+        roughness: 0.74,
+        metalness: 0.02,
+      })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Shared procedural plastic textures & peg lathe geometry
+    const boardPlasticTex = createMicroNoiseTexture('#1E6B63', 4, 256);
+    const pegPlasticTex = createMicroNoiseTexture('#F4EEE1', 4, 256);
+
+    function createPegGeometry() {
+      // Classic Hi-Q mushroom / bowling-pin peg silhouette
+      const pts = [
+        new THREE.Vector2(0.0, 0.0),
+        new THREE.Vector2(0.11, 0.0),
+        new THREE.Vector2(0.125, 0.16),
+        new THREE.Vector2(0.16, 0.24),
+        new THREE.Vector2(0.115, 0.33),
+        new THREE.Vector2(0.14, 0.42),
+        new THREE.Vector2(0.22, 0.52),
+        new THREE.Vector2(0.245, 0.62),
+        new THREE.Vector2(0.22, 0.72),
+        new THREE.Vector2(0.145, 0.8),
+        new THREE.Vector2(0.06, 0.835),
+        new THREE.Vector2(0.0, 0.845),
+      ];
+      return new THREE.LatheGeometry(pts, 28);
+    }
+
+    function createBoardProfileGeometry() {
+      // Lathe profile for circular molded board with recessed outer peg moat
+      const pts = [
+        new THREE.Vector2(0.0, 0.01),
+        new THREE.Vector2(LAYOUT.outerRadius - 0.12, 0.01),
+        new THREE.Vector2(LAYOUT.outerRadius, 0.07),
+        new THREE.Vector2(LAYOUT.outerRadius, 0.33),
+        new THREE.Vector2(LAYOUT.outerRadius - 0.08, 0.4),
+        new THREE.Vector2(LAYOUT.outerRadius - 0.22, 0.4),
+        new THREE.Vector2(LAYOUT.outerRadius - 0.3, 0.32),
+        // Outer peg catcher moat groove
+        new THREE.Vector2(LAYOUT.moatRadius + 0.16, 0.24),
+        new THREE.Vector2(LAYOUT.moatRadius, 0.22),
+        new THREE.Vector2(LAYOUT.moatRadius - 0.16, 0.24),
+        // Inner plateau bevel
+        new THREE.Vector2(LAYOUT.plateauRadius + 0.14, 0.35),
+        new THREE.Vector2(LAYOUT.plateauRadius, 0.36),
+        new THREE.Vector2(0.0, 0.36),
+      ];
+      return new THREE.LatheGeometry(pts, 72);
+    }
+
+    const sharedPegGeo = createPegGeometry();
+    const sharedBoardGeo = createBoardProfileGeometry();
+
+    // =========================================================================
+    // 5. Board Factory & Cleanup
+    // =========================================================================
+    let boardGroup = null;
+    let pickableMeshes = [];
+
+    function disposeBoard() {
+      if (!boardGroup) return;
+      boardGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry && obj.geometry !== sharedPegGeo && obj.geometry !== sharedBoardGeo) {
+            obj.geometry.dispose();
+          }
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => m && m.dispose());
+        }
+      });
+      scene.remove(boardGroup);
+      boardGroup = null;
+      pickableMeshes = [];
+      state.pegs.clear();
+      state.sockets.clear();
+    }
+
+    function buildBoard(variant) {
+      disposeBoard();
+
+      state.variant = variant;
+      state.grid = Array.from({ length: 7 }, () => Array(7).fill(-1));
+      state.selectedKey = null;
+      state.validTargets.clear();
+      state.hoveredKey = null;
+      state.history = [];
+      state.moatOccupancy = Array(36).fill(false);
+      state.moves = 0;
+      state.elapsedSeconds = 0;
+      state.timerRunning = false;
+      state.gameOver = false;
+      state.celebrating = false;
+      state.celebrateTime = 0;
+
+      boardGroup = new THREE.Group();
+      scene.add(boardGroup);
+
+      // Molded circular teal board
+      const boardMat = new THREE.MeshStandardMaterial({
+        map: boardPlasticTex,
+        color: 0xffffff,
+        roughness: 0.34,
+        metalness: 0.05,
+      });
+      const boardMesh = new THREE.Mesh(sharedBoardGeo, boardMat);
+      boardMesh.castShadow = true;
+      boardMesh.receiveShadow = true;
+      boardGroup.add(boardMesh);
+
+      // Cream pinstripe ring around the inner plateau
+      const stripeGeo = new THREE.TorusGeometry(LAYOUT.plateauRadius + 0.02, 0.022, 12, 72);
+      const stripeMat = new THREE.MeshStandardMaterial({
+        color: 0xe9e1cf,
+        roughness: 0.4,
+        metalness: 0.05,
+      });
+      const stripeMesh = new THREE.Mesh(stripeGeo, stripeMat);
+      stripeMesh.rotation.x = Math.PI / 2;
+      stripeMesh.position.y = 0.362;
+      boardGroup.add(stripeMesh);
+
+      // Sockets & pegs
+      const socketOuterGeo = new THREE.RingGeometry(0.16, 0.23, 24);
+      const socketHoleGeo = new THREE.CircleGeometry(0.16, 24);
+      const hitCylinderGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.72, 16);
+      const targetRingGeo = new THREE.RingGeometry(0.24, 0.33, 28);
+
+      const socketBevelMat = new THREE.MeshStandardMaterial({
+        color: 0x16534d,
+        roughness: 0.55,
+      });
+      const socketDarkMat = new THREE.MeshStandardMaterial({
+        color: 0x0c2824,
+        roughness: 0.92,
+      });
+      const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+
+      // English starts with center (3,3) empty; European starts with (2,3) empty (guaranteed solvable)
+      const emptyR = variant === 'english' ? 3 : 2;
+      const emptyC = 3;
+
+      let nextPegId = 1;
+
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          if (!isCellValid(variant, r, c)) continue;
+
+          const worldPos = gridToWorld(r, c);
+          const cellKey = keyOf(r, c);
+
+          // Recessed socket disc
+          const bevel = new THREE.Mesh(socketOuterGeo, socketBevelMat);
+          bevel.rotation.x = -Math.PI / 2;
+          bevel.position.set(worldPos.x, 0.363, worldPos.z);
+          boardGroup.add(bevel);
+
+          const hole = new THREE.Mesh(socketHoleGeo, socketDarkMat);
+          hole.rotation.x = -Math.PI / 2;
+          hole.position.set(worldPos.x, 0.365, worldPos.z);
+          boardGroup.add(hole);
+
+          // Center socket golden registration dot (for English center goal)
+          if (r === 3 && c === 3) {
+            const centerRing = new THREE.Mesh(
+              new THREE.RingGeometry(0.23, 0.265, 28),
+              new THREE.MeshStandardMaterial({ color: 0xd4962a, roughness: 0.35 })
+            );
+            centerRing.rotation.x = -Math.PI / 2;
+            centerRing.position.set(worldPos.x, 0.366, worldPos.z);
+            boardGroup.add(centerRing);
+          }
+
+          // Pulsing target indicator ring (hidden by default)
+          const ringMat = new THREE.MeshBasicMaterial({
+            color: 0xf6c344,
+            transparent: true,
+            opacity: 0,
+            side: THREE.DoubleSide,
+          });
+          const ringMesh = new THREE.Mesh(targetRingGeo, ringMat);
+          ringMesh.rotation.x = -Math.PI / 2;
+          ringMesh.position.set(worldPos.x, 0.372, worldPos.z);
+          boardGroup.add(ringMesh);
+
+          // Invisible generous hit target per cell (works for both peg and empty hole clicks!)
+          const hitMesh = new THREE.Mesh(hitCylinderGeo, hitMat);
+          hitMesh.position.set(worldPos.x, 0.56, worldPos.z);
+          hitMesh.userData.cellRow = r;
+          hitMesh.userData.cellCol = c;
+          boardGroup.add(hitMesh);
+          pickableMeshes.push(hitMesh);
+
+          state.sockets.set(cellKey, { hitMesh, ringMesh, ringMat, row: r, col: c });
+
+          if (r === emptyR && c === emptyC) {
+            state.grid[r][c] = 0;
+          } else {
+            const pegId = nextPegId++;
+            state.grid[r][c] = pegId;
+
+            const pegMat = new THREE.MeshStandardMaterial({
+              map: pegPlasticTex,
+              color: 0xffffff,
+              roughness: 0.24,
+              metalness: 0.06,
+            });
+            const pegMesh = new THREE.Mesh(sharedPegGeo, pegMat);
+            pegMesh.position.copy(worldPos);
+            pegMesh.castShadow = true;
+            pegMesh.receiveShadow = true;
+            boardGroup.add(pegMesh);
+
+            state.pegs.set(pegId, {
+              id: pegId,
+              mesh: pegMesh,
+              mat: pegMat,
+              row: r,
+              col: c,
+              captured: false,
+              moatSlot: -1,
+              hoverLift: 0,
+              anim: null, // { from, to, elapsed, duration, arcHeight, onDone }
+            });
+          }
+        }
+      }
+
+      state.pegsLeft = nextPegId - 1;
+
+      document.getElementById('brand-badge').textContent = String(state.pegsLeft);
+      document.getElementById('board-english').classList.toggle('active', variant === 'english');
+      document.getElementById('board-european').classList.toggle('active', variant === 'european');
+      hideResultOverlay();
+      updateHUD();
+      updateOrthoFrustum();
+    }
+
+    // =========================================================================
+    // 6. Peg Solitaire Rules, Selection, Jump & Undo
+    // =========================================================================
+    function getValidJumpsFrom(r, c) {
+      const moves = [];
+      if (state.grid[r]?.[c] <= 0) return moves;
+      for (const [dr, dc] of DIRS) {
+        const mr = r + dr;
+        const mc = c + dc;
+        const tr = r + dr * 2;
+        const tc = c + dc * 2;
+        if (
+          tr >= 0 && tr < 7 && tc >= 0 && tc < 7 &&
+          state.grid[mr][mc] > 0 &&
+          state.grid[tr][tc] === 0
+        ) {
+          moves.push({ midR: mr, midC: mc, toR: tr, toC: tc });
+        }
+      }
+      return moves;
+    }
+
+    function hasAnyLegalMove() {
+      for (let r = 0; r < 7; r++) {
+        for (let c = 0; c < 7; c++) {
+          if (state.grid[r][c] > 0 && getValidJumpsFrom(r, c).length > 0) {
+            return true;
+          }
+        }
+      }
+      return false;
+    }
+
+    function clearSelection() {
+      state.selectedKey = null;
+      state.validTargets.clear();
+    }
+
+    function selectCell(r, c) {
+      const jumps = getValidJumpsFrom(r, c);
+      if (jumps.length === 0) {
+        clearSelection();
+        return false;
+      }
+      state.selectedKey = keyOf(r, c);
+      state.validTargets.clear();
+      jumps.forEach((j) => {
+        state.validTargets.set(keyOf(j.toR, j.toC), { midR: j.midR, midC: j.midC });
+      });
+      soundFX.playSelect();
+      return true;
+    }
+
+    function allocateMoatSlot() {
+      for (let i = 0; i < state.moatOccupancy.length; i++) {
+        if (!state.moatOccupancy[i]) {
+          state.moatOccupancy[i] = true;
+          return i;
+        }
+      }
+      return 0;
+    }
+
+    function executeJump(fromR, fromC, midR, midC, toR, toC) {
+      const jumperId = state.grid[fromR][fromC];
+      const jumpedId = state.grid[midR][midC];
+      if (jumperId <= 0 || jumpedId <= 0 || state.grid[toR][toC] !== 0) return;
+
+      if (!state.timerRunning) state.timerRunning = true;
+
+      state.grid[fromR][fromC] = 0;
+      state.grid[midR][midC] = 0;
+      state.grid[toR][toC] = jumperId;
+
+      const moatSlot = allocateMoatSlot();
+      state.history.push({ fromR, fromC, midR, midC, toR, toC, jumperId, jumpedId, moatSlot });
+      state.moves += 1;
+      state.pegsLeft -= 1;
+
+      clearSelection();
+
+      // Animate jumping peg in a crisp parabolic arc
+      const jumper = state.pegs.get(jumperId);
+      jumper.row = toR;
+      jumper.col = toC;
+      jumper.anim = {
+        from: jumper.mesh.position.clone(),
+        to: gridToWorld(toR, toC),
+        elapsed: 0,
+        duration: 0.24,
+        arcHeight: 0.85,
+        onDone: () => soundFX.playPegDrop(0.15),
+      };
+
+      // Animate captured peg arcing out into the perimeter catcher moat
+      const jumped = state.pegs.get(jumpedId);
+      jumped.captured = true;
+      jumped.moatSlot = moatSlot;
+      jumped.row = -1;
+      jumped.col = -1;
+      jumped.anim = {
+        from: jumped.mesh.position.clone(),
+        to: moatSlotToWorld(moatSlot),
+        elapsed: 0,
+        duration: 0.34,
+        arcHeight: 1.25,
+        onDone: () => soundFX.playPegDrop(-0.35),
+      };
+
+      updateHUD();
+      checkEndState();
+    }
+
+    function undoLastMove() {
+      if (state.history.length === 0) return;
+      const last = state.history.pop();
+
+      state.grid[last.toR][last.toC] = 0;
+      state.grid[last.fromR][last.fromC] = last.jumperId;
+      state.grid[last.midR][last.midC] = last.jumpedId;
+      state.moatOccupancy[last.moatSlot] = false;
+
+      state.moves = Math.max(0, state.moves - 1);
+      state.pegsLeft += 1;
+      state.gameOver = false;
+      state.celebrating = false;
+      clearSelection();
+      hideResultOverlay();
+
+      const jumper = state.pegs.get(last.jumperId);
+      jumper.row = last.fromR;
+      jumper.col = last.fromC;
+      jumper.anim = {
+        from: jumper.mesh.position.clone(),
+        to: gridToWorld(last.fromR, last.fromC),
+        elapsed: 0,
+        duration: 0.22,
+        arcHeight: 0.75,
+        onDone: null,
+      };
+
+      const jumped = state.pegs.get(last.jumpedId);
+      jumped.captured = false;
+      jumped.moatSlot = -1;
+      jumped.row = last.midR;
+      jumped.col = last.midC;
+      jumped.anim = {
+        from: jumped.mesh.position.clone(),
+        to: gridToWorld(last.midR, last.midC),
+        elapsed: 0,
+        duration: 0.28,
+        arcHeight: 1.1,
+        onDone: null,
+      };
+
+      soundFX.playUndo();
+      updateHUD();
+    }
+
+    function checkEndState() {
+      if (hasAnyLegalMove()) return;
+
+      state.gameOver = true;
+      state.timerRunning = false;
+
+      const isSingleCenter = state.pegsLeft === 1 && state.grid[3][3] > 0;
+      const isWin = state.pegsLeft === 1;
+
+      if (isWin) {
+        state.celebrating = true;
+        state.celebrateTime = 0;
+        soundFX.playWinChord();
+      }
+
+      setTimeout(() => {
+        if (!state.gameOver) return;
+        showResultOverlay(isSingleCenter, isWin);
+      }, 380);
+    }
+
+    function handleCellClick(r, c) {
+      const clickedKey = keyOf(r, c);
+
+      // 1) If clicking a valid highlighted jump target for the selected peg, execute jump!
+      if (state.selectedKey && state.validTargets.has(clickedKey)) {
+        const [fromR, fromC] = state.selectedKey.split(',').map(Number);
+        const { midR, midC } = state.validTargets.get(clickedKey);
+        executeJump(fromR, fromC, midR, midC, r, c);
+        return;
+      }
+
+      // 2) Clicking the already-selected peg: if it has exactly 1 valid jump, auto-jump; else deselect
+      if (state.selectedKey === clickedKey) {
+        if (state.validTargets.size === 1) {
+          const [[targetKey, { midR, midC }]] = state.validTargets.entries();
+          const [toR, toC] = targetKey.split(',').map(Number);
+          executeJump(r, c, midR, midC, toR, toC);
+        } else {
+          clearSelection();
+        }
+        return;
+      }
+
+      // 3) Clicking a peg with legal jumps selects it
+      if (state.grid[r][c] > 0) {
+        selectCell(r, c);
+      } else {
+        clearSelection();
+      }
+    }
+
+    // =========================================================================
+    // 7. HUD & Result Overlay
+    // =========================================================================
+    const pegsLeftEl = document.getElementById('pegs-left');
+    const moveCountEl = document.getElementById('move-count');
+    const timerDisplayEl = document.getElementById('timer-display');
+    const undoBtn = document.getElementById('btn-undo');
+    const hintPill = document.getElementById('hint-pill');
+
+    const resultOverlay = document.getElementById('result-overlay');
+    const resultTag = document.getElementById('result-tag');
+    const resultTitle = document.getElementById('result-title');
+    const resultSubtitle = document.getElementById('result-subtitle');
+    const resPegs = document.getElementById('res-pegs');
+    const resMoves = document.getElementById('res-moves');
+    const resTime = document.getElementById('res-time');
+
+    function formatTime(secs) {
+      const s = Math.floor(secs);
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function updateHUD() {
+      pegsLeftEl.textContent = String(state.pegsLeft);
+      moveCountEl.textContent = String(state.moves);
+      timerDisplayEl.textContent = formatTime(state.elapsedSeconds);
+      undoBtn.disabled = state.history.length === 0;
+    }
+
+    function showResultOverlay(isSingleCenter, isWin) {
+      if (isSingleCenter) {
+        resultTag.textContent = 'Center Champion';
+        resultTitle.textContent = 'Masterpiece!';
+        resultSubtitle.textContent = 'Single peg left right in the center socket.';
+      } else if (isWin) {
+        resultTag.textContent = 'Solved!';
+        resultTitle.textContent = '1 Peg Left!';
+        resultSubtitle.textContent = 'Brilliant — you cleared the entire board.';
+      } else {
+        const rank =
+          state.pegsLeft === 2 ? 'Genius' :
+          state.pegsLeft === 3 ? 'Clever' :
+          state.pegsLeft <= 5 ? 'Good Run' : 'Keep Practicing';
+        resultTag.textContent = `Hi-Q Rank: ${rank}`;
+        resultTitle.textContent = 'No Moves Left';
+        resultSubtitle.textContent = `${state.pegsLeft} pegs remaining on the board.`;
+      }
+
+      resPegs.textContent = String(state.pegsLeft);
+      resMoves.textContent = String(state.moves);
+      resTime.textContent = formatTime(state.elapsedSeconds);
+      resultOverlay.classList.add('visible');
+    }
+
+    function hideResultOverlay() {
+      resultOverlay.classList.remove('visible');
+    }
+
+    // =========================================================================
+    // 8. Raycasting, Pointer, Keyboard & Controls Wiring
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = null;
+    let isOrbitDragging = false;
+
+    function getHitCell(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(pickableMeshes, false);
+      if (hits.length > 0) {
+        const { cellRow, cellCol } = hits[0].object.userData;
+        return { r: cellRow, c: cellCol };
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      soundFX.ensureContext();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      isOrbitDragging = false;
+      if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+      if (hintPill) hintPill.style.opacity = '0';
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (pointerDownPos) {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) {
+          isOrbitDragging = true;
+        }
+      }
+
+      if (e.pointerType === 'mouse' && !isOrbitDragging) {
+        const hit = getHitCell(e.clientX, e.clientY);
+        if (hit) {
+          const k = keyOf(hit.r, hit.c);
+          const isTarget = state.validTargets.has(k);
+          const isMovablePeg = state.grid[hit.r][hit.c] > 0 && getValidJumpsFrom(hit.r, hit.c).length > 0;
+          if (isTarget || isMovablePeg) {
+            state.hoveredKey = k;
+            container.classList.add('pointer');
+            return;
+          }
+        }
+        state.hoveredKey = null;
+        container.classList.remove('pointer');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      container.classList.remove('grabbing');
+      if (!pointerDownPos) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      pointerDownPos = null;
+
+      const tapThreshold = state.viewMode === '2d' || state.cameraLocked ? 16 : 8;
+      if (dist <= tapThreshold) {
+        const hit = getHitCell(e.clientX, e.clientY);
+        if (hit) {
+          handleCellClick(hit.r, hit.c);
+        } else {
+          clearSelection();
+        }
+      }
+      isOrbitDragging = false;
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      state.hoveredKey = null;
+      container.classList.remove('pointer');
+      container.classList.remove('grabbing');
+    });
+
+    // Keyboard shortcuts: Z / Backspace to Undo, Escape to deselect
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'escape') {
+        clearSelection();
+      } else if ((k === 'z' && (e.ctrlKey || e.metaKey || !e.altKey)) || k === 'backspace') {
+        e.preventDefault();
+        soundFX.ensureContext();
+        undoLastMove();
+      }
+    });
+
+    // View & Camera Lock wiring
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode !== '3d') {
+        state.viewMode = '3d';
+        syncCameraState();
+      }
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode !== '2d') {
+        state.viewMode = '2d';
+        syncCameraState();
+      }
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    document.getElementById('board-english').addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.variant !== 'english') buildBoard('english');
+    });
+
+    document.getElementById('board-european').addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.variant !== 'european') buildBoard('european');
+    });
+
+    undoBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      undoLastMove();
+    });
+
+    document.getElementById('btn-restart').addEventListener('click', () => {
+      soundFX.ensureContext();
+      buildBoard(state.variant);
+      soundFX.playPegDrop(0);
+    });
+
+    document.getElementById('btn-res-undo').addEventListener('click', () => {
+      soundFX.ensureContext();
+      undoLastMove();
+    });
+
+    document.getElementById('btn-res-restart').addEventListener('click', () => {
+      soundFX.ensureContext();
+      buildBoard(state.variant);
+      soundFX.playPegDrop(0);
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) soundFX.playSelect();
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 9. Animation Loop
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      if (state.timerRunning) {
+        const prev = Math.floor(state.elapsedSeconds);
+        state.elapsedSeconds += dt;
+        if (Math.floor(state.elapsedSeconds) !== prev) {
+          timerDisplayEl.textContent = formatTime(state.elapsedSeconds);
+        }
+      }
+
+      if (state.celebrating) {
+        state.celebrateTime += dt;
+      }
+
+      // Pulse valid target rings
+      const pulse = 0.65 + Math.sin(elapsed * 6.5) * 0.3;
+      for (const [k, sock] of state.sockets.entries()) {
+        const isTarget = state.validTargets.has(k);
+        const isHoveredTarget = isTarget && state.hoveredKey === k;
+        const targetOpacity = isTarget ? (isHoveredTarget ? 0.98 : pulse) : 0;
+        sock.ringMat.opacity += (targetOpacity - sock.ringMat.opacity) * Math.min(1, dt * 16);
+        const s = isHoveredTarget ? 1.12 : 1.0;
+        sock.ringMesh.scale.setScalar(s);
+      }
+
+      // Update pegs (parabolic jump/capture arcs, selection lift, hover highlight, win bounce)
+      const liftAlpha = 1 - Math.exp(-16 * dt);
+      for (const peg of state.pegs.values()) {
+        if (peg.anim) {
+          peg.anim.elapsed += dt;
+          const t = Math.min(1, peg.anim.elapsed / peg.anim.duration);
+          // Smooth cubic ease-in-out for horizontal travel, sine arc for height
+          const ease = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const x = THREE.MathUtils.lerp(peg.anim.from.x, peg.anim.to.x, ease);
+          const z = THREE.MathUtils.lerp(peg.anim.from.z, peg.anim.to.z, ease);
+          const baseY = THREE.MathUtils.lerp(peg.anim.from.y, peg.anim.to.y, ease);
+          const arcY = Math.sin(t * Math.PI) * peg.anim.arcHeight;
+          peg.mesh.position.set(x, baseY + arcY, z);
+
+          if (t >= 1) {
+            peg.mesh.position.copy(peg.anim.to);
+            const cb = peg.anim.onDone;
+            peg.anim = null;
+            if (cb) cb();
+          }
+          continue;
+        }
+
+        if (peg.captured) continue;
+
+        const cellKey = keyOf(peg.row, peg.col);
+        const isSelected = state.selectedKey === cellKey;
+        const isHovered = state.hoveredKey === cellKey && !isSelected;
+
+        let targetLift = 0;
+        if (isSelected) targetLift = 0.24 + Math.sin(elapsed * 6) * 0.03;
+        else if (isHovered) targetLift = 0.08;
+        else if (state.celebrating) targetLift = Math.abs(Math.sin(state.celebrateTime * 5)) * 0.32;
+
+        peg.hoverLift += (targetLift - peg.hoverLift) * liftAlpha;
+        peg.mesh.position.y = LAYOUT.pegBaseY + peg.hoverLift;
+
+        // Warm golden tint on selected peg, subtle highlight on hover
+        const targetEmissive = isSelected ? 0.32 : isHovered ? 0.1 : 0;
+        peg.mat.emissive.setHex(isSelected ? 0xd4962a : 0xfff0d0);
+        peg.mat.emissiveIntensity += (targetEmissive - peg.mat.emissiveIntensity) * liftAlpha;
+      }
+
+      renderer.render(scene, activeCamera);
+    }
+
+    // =========================================================================
+    // 10. Bootstrap
+    // =========================================================================
+    buildBoard('english');
+    syncCameraState();
+    animate();
+  </script>
+</body>
+</html>

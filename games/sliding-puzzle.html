@@ -76,6 +76,25 @@
       justify-content: center;
     }
 
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
     .brand {
       display: flex;
       align-items: center;
@@ -402,6 +421,7 @@
 
   <!-- Top Telemetry HUD -->
   <header class="hud-top" aria-label="Puzzle Telemetry">
+    <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
     <div class="brand">
       <div class="brand-badge" id="brand-badge">15</div>
       <span class="brand-title">Sliding Puzzle</span>

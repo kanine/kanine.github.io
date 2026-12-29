@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tactile Games — Classic Tabletop Brainteasers</title>
+  <style>
+    :root {
+      --wood-dark: #2c1e15;
+      --wood-mid: #4a3323;
+      --wood-light: #6a4a33;
+      --cream: #f4eee1;
+      --cream-deep: #e6dcc8;
+      --red: #b82a2a;
+      --red-dark: #871c1c;
+      --teal: #1e6b63;
+      --teal-dark: #144a44;
+      --mustard: #d4962a;
+      --ink: #241b15;
+      --ink-soft: rgba(36, 27, 21, 0.68);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--wood-dark);
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 226, 184, 0.16) 0%, transparent 62%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 224, 185, 0.025) 0px,
+          rgba(255, 224, 185, 0.025) 2px,
+          rgba(16, 8, 3, 0.06) 2px,
+          rgba(16, 8, 3, 0.06) 7px
+        ),
+        linear-gradient(180deg, #5c3f2b 0%, #3d291c 55%, #271a11 100%);
+      background-attachment: fixed;
+    }
+
+    .page {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 40px 22px 64px;
+    }
+
+    /* Retro Molded Header Plaque */
+    .hero {
+      position: relative;
+      background: linear-gradient(180deg, #f8f3e8 0%, #eae1ce 100%);
+      border-radius: 24px;
+      padding: 34px 36px 30px;
+      border: 2px solid rgba(255, 255, 255, 0.7);
+      box-shadow:
+        0 18px 42px rgba(15, 8, 3, 0.45),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -4px 0 rgba(130, 110, 86, 0.25);
+      margin-bottom: 34px;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        var(--red) 0 42px,
+        var(--mustard) 42px 84px,
+        var(--teal) 84px 126px
+      );
+    }
+
+    .hero-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 12px;
+    }
+
+    .edition-stamp {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--red-dark);
+      background: rgba(184, 42, 42, 0.1);
+      border: 1px solid rgba(184, 42, 42, 0.25);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .edition-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 0 2px rgba(184, 42, 42, 0.25);
+    }
+
+    .hero-meta {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(36, 27, 21, 0.5);
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4.5vw, 3rem);
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--ink);
+      margin-bottom: 10px;
+    }
+
+    .hero h1 span {
+      color: var(--red);
+    }
+
+    .hero p {
+      max-width: 660px;
+      font-size: 15.5px;
+      line-height: 1.55;
+      color: var(--ink-soft);
+    }
+
+    /* Section Headings */
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 0 4px 16px;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(244, 238, 225, 0.88);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .section-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: rgba(244, 238, 225, 0.56);
+    }
+
+    /* Playable Games Grid */
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+      gap: 24px;
+      margin-bottom: 44px;
+    }
+
+    .game-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #faf5eb 0%, #ece3d2 100%);
+      border-radius: 22px;
+      border: 2px solid rgba(255, 255, 255, 0.72);
+      box-shadow:
+        0 16px 34px rgba(15, 8, 3, 0.42),
+        inset 0 2px 0 rgba(255, 255, 255, 0.9),
+        inset 0 -4px 0 rgba(120, 102, 80, 0.24);
+      overflow: hidden;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .game-card:hover {
+      transform: translateY(-5px);
+      box-shadow:
+        0 24px 44px rgba(12, 6, 2, 0.52),
+        inset 0 2px 0 rgba(255, 255, 255, 0.95),
+        inset 0 -4px 0 rgba(120, 102, 80, 0.24);
+    }
+
+    .card-stage {
+      position: relative;
+      height: 186px;
+      display: grid;
+      place-items: center;
+      padding: 18px;
+      background: radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.22), rgba(20, 12, 6, 0.22));
+      border-bottom: 1px solid rgba(36, 27, 21, 0.1);
+      overflow: hidden;
+    }
+
+    .card-stage.theme-red {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 232, 200, 0.25), transparent 55%),
+        linear-gradient(135deg, #684831 0%, #442d1e 100%);
+    }
+
+    .card-stage.theme-teal {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 236, 208, 0.22), transparent 55%),
+        linear-gradient(135deg, #5e4430 0%, #39261a 100%);
+    }
+
+    .catalog-no {
+      position: absolute;
+      top: 12px;
+      left: 14px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: rgba(244, 238, 225, 0.9);
+      background: rgba(24, 15, 9, 0.5);
+      backdrop-filter: blur(6px);
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .era-tag {
+      position: absolute;
+      top: 12px;
+      right: 14px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: rgba(244, 238, 225, 0.9);
+      padding: 4px 9px;
+      border-radius: 999px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+    }
+
+    .card-art {
+      width: 148px;
+      height: 148px;
+      filter: drop-shadow(0 12px 16px rgba(15, 8, 3, 0.45));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .game-card:hover .card-art {
+      transform: scale(1.05) rotate(-1.5deg);
+    }
+
+    .card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .card-title {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .card-desc {
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--ink-soft);
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    .feature-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 18px;
+    }
+
+    .pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: rgba(36, 27, 21, 0.72);
+      background: rgba(36, 27, 21, 0.07);
+      padding: 4px 9px;
+      border-radius: 7px;
+    }
+
+    /* Tactile Raised Plastic Play Button */
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--cream);
+      background: linear-gradient(180deg, #ca3434 0%, var(--red) 100%);
+      border: 1px solid var(--red-dark);
+      box-shadow:
+        0 4px 0 var(--red-dark),
+        0 8px 16px rgba(135, 28, 28, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.32);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .play-btn.teal {
+      background: linear-gradient(180deg, #257e75 0%, var(--teal) 100%);
+      border-color: var(--teal-dark);
+      box-shadow:
+        0 4px 0 var(--teal-dark),
+        0 8px 16px rgba(20, 74, 68, 0.3),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .game-card:active .play-btn {
+      transform: translateY(3px);
+      box-shadow:
+        0 1px 0 var(--red-dark),
+        0 3px 8px rgba(135, 28, 28, 0.25);
+    }
+
+    .game-card:active .play-btn.teal {
+      box-shadow:
+        0 1px 0 var(--teal-dark),
+        0 3px 8px rgba(20, 74, 68, 0.25);
+    }
+
+    /* Coming Soon Workbench Shelf */
+    .soon-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 42px;
+    }
+
+    .soon-card {
+      background: rgba(244, 238, 225, 0.08);
+      border: 1px dashed rgba(244, 238, 225, 0.26);
+      border-radius: 16px;
+      padding: 16px 18px;
+      color: rgba(244, 238, 225, 0.82);
+      backdrop-filter: blur(4px);
+    }
+
+    .soon-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .soon-name {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f4eee1;
+    }
+
+    .soon-badge {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--mustard);
+      background: rgba(212, 150, 42, 0.16);
+      border: 1px solid rgba(212, 150, 42, 0.32);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .soon-desc {
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: rgba(244, 238, 225, 0.62);
+    }
+
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: rgba(244, 238, 225, 0.48);
+      padding-top: 12px;
+      border-top: 1px solid rgba(244, 238, 225, 0.12);
+    }
+
+    @media (max-width: 600px) {
+      .page {
+        padding: 24px 14px 48px;
+      }
+      .hero {
+        padding: 24px 20px 22px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="edition-stamp">
+          <span class="edition-dot"></span>
+          Pocket &amp; Tabletop Collection
+        </span>
+        <span class="hero-meta">3D WebGL &bull; 2D Mode &bull; Synthesized Audio</span>
+      </div>
+      <h1>Tactile <span>Games</span></h1>
+      <p>
+        Classic mid-century molded-plastic and wooden desk puzzles recreated in interactive 3D &amp; 2D.
+        Pick a game off the shelf — zero downloads, tactile physics, and nostalgic click-clack sound effects.
+      </p>
+    </header>
+
+    <section aria-labelledby="playable-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="playable-heading">On the Tabletop</h2>
+        <span class="section-count" id="playable-count">2 Playable Games</span>
+      </div>
+      <div class="games-grid" id="games-grid"></div>
+    </section>
+
+    <section aria-labelledby="soon-heading">
+      <div class="section-header">
+        <h2 class="section-title" id="soon-heading">On the Workbench</h2>
+        <span class="section-count">Planned Additions</span>
+      </div>
+      <div class="soon-grid" id="soon-grid"></div>
+    </section>
+
+    <footer>
+      Tactile Games &bull; Built with Three.js, Procedural Canvas Textures &amp; Web Audio API
+    </footer>
+  </main>
+
+  <script>
+    const GAMES = [
+      {
+        id: 'sliding-puzzle',
+        catalogNo: 'NO. 01',
+        era: '15 & 24 Puzzle',
+        title: 'Sliding Tile Puzzle',
+        href: 'sliding-puzzle.html',
+        theme: 'red',
+        btnClass: '',
+        description:
+          'Classic retro red & cream molded-plastic tile slider with guaranteed-solvable shuffles, multi-tile row/column slides, and crisp plastic clacks.',
+        features: ['4×4 & 5×5', '3D / 2D View', 'Camera Lock', 'Arrow / WASD'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="10" y="10" width="140" height="140" rx="18" fill="#B82A2A" stroke="#871C1C" stroke-width="4"/>
+            <rect x="22" y="22" width="116" height="116" rx="9" fill="#231B18"/>
+            ${[
+              [26, 26, '1'], [54, 26, '2'], [82, 26, '3'], [110, 26, '4'],
+              [26, 54, '5'], [54, 54, '6'], [82, 54, '7'], [110, 54, '8'],
+              [26, 82, '9'], [54, 82, '10'], [82, 82, '11'], [110, 82, '12'],
+              [26, 110, '13'], [54, 110, '14'], [82, 110, '15'],
+            ].map(([x, y, n]) => `
+              <rect x="${x}" y="${y}" width="24" height="24" rx="5" fill="#F2EDE1" stroke="#D7CEBC" stroke-width="1.5"/>
+              <text x="${x + 12}" y="${y + 16}" text-anchor="middle" fill="#B82A2A" font-size="11" font-weight="800" font-family="system-ui, sans-serif">${n}</text>
+            `).join('')}
+          </svg>
+        `,
+      },
+      {
+        id: 'peg-solitaire',
+        catalogNo: 'NO. 02',
+        era: 'Hi-Q Classic',
+        title: 'Peg Solitaire',
+        href: 'peg-solitaire.html',
+        theme: 'teal',
+        btnClass: 'teal',
+        description:
+          'Jump pegs orthogonally over neighbors into empty sockets and clear the board down to a single champion peg in the center.',
+        features: ['English 33 & Euro 37', '3D / 2D View', 'Undo & Hints', 'Camera Lock'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="80" cy="80" r="70" fill="#1E6B63" stroke="#134640" stroke-width="4"/>
+            <circle cx="80" cy="80" r="61" fill="none" stroke="rgba(244,238,225,0.22)" stroke-width="2"/>
+            ${(() => {
+              const cells = [];
+              for (let r = 0; r < 7; r++) {
+                for (let c = 0; c < 7; c++) {
+                  const inCross = (r >= 2 && r <= 4) || (c >= 2 && c <= 4);
+                  if (!inCross) continue;
+                  const cx = 32 + c * 16;
+                  const cy = 32 + r * 16;
+                  if (r === 3 && c === 3) {
+                    cells.push(`<circle cx="${cx}" cy="${cy}" r="5.5" fill="#0F3530" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>`);
+                  } else {
+                    cells.push(`
+                      <circle cx="${cx}" cy="${cy + 1.5}" r="5.5" fill="rgba(0,0,0,0.28)"/>
+                      <circle cx="${cx}" cy="${cy}" r="5.5" fill="#F4EEE1"/>
+                      <circle cx="${cx - 1.5}" cy="${cy - 1.5}" r="1.8" fill="#FFFFFF"/>
+                    `);
+                  }
+                }
+              }
+              return cells.join('');
+            })()}
+          </svg>
+        `,
+      },
+    ];
+
+    const COMING_SOON = [
+      {
+        name: 'Klotski / Traffic Jam',
+        desc: 'Slide rectangular molded blocks around a tight tray to free the hero red tile.',
+      },
+      {
+        name: 'Lights Out',
+        desc: '5×5 backlit silicone-button grid where every press toggles orthogonal neighbors.',
+      },
+      {
+        name: 'Shut the Box',
+        desc: 'Felt-lined wooden box with numbered flip tiles and physics-tumbled dice.',
+      },
+      {
+        name: 'Tower of Hanoi',
+        desc: 'Stacked graduated rings on three wooden pegs with smooth arc transfers.',
+      },
+    ];
+
+    const gamesGrid = document.getElementById('games-grid');
+    document.getElementById('playable-count').textContent =
+      `${GAMES.length} Playable Game${GAMES.length === 1 ? '' : 's'}`;
+
+    gamesGrid.innerHTML = GAMES.map((g) => `
+      <a class="game-card" href="${g.href}">
+        <div class="card-stage theme-${g.theme}">
+          <span class="catalog-no">${g.catalogNo}</span>
+          <span class="era-tag">${g.era}</span>
+          ${g.svg}
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">${g.title}</h3>
+          <p class="card-desc">${g.description}</p>
+          <div class="feature-pills">
+            ${g.features.map((f) => `<span class="pill">${f}</span>`).join('')}
+          </div>
+          <span class="play-btn ${g.btnClass}">Play Now &rarr;</span>
+        </div>
+      </a>
+    `).join('');
+
+    const soonGrid = document.getElementById('soon-grid');
+    soonGrid.innerHTML = COMING_SOON.map((item) => `
+      <div class="soon-card">
+        <div class="soon-top">
+          <span class="soon-name">${item.name}</span>
+          <span class="soon-badge">Soon</span>
+        </div>
+        <p class="soon-desc">${item.desc}</p>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>
