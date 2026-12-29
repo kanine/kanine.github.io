@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Simon Memory — Tactile Games</title>
+  <style>
+    :root {
+      --pad-green: #1db954;
+      --pad-red: #d92b2b;
+      --pad-yellow: #e5a817;
+      --pad-blue: #1e78e8;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.84);
+      --glass-border: rgba(255, 255, 255, 0.7);
+      --glass-shadow: 0 12px 32px rgba(18, 12, 8, 0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #231912;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Stack */
+    .hud-top-stack {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      pointer-events: none;
+    }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 14px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: conic-gradient(var(--pad-red) 0 90deg, var(--pad-blue) 90deg 180deg, var(--pad-yellow) 180deg 270deg, var(--pad-green) 270deg 360deg);
+      border: 2px solid #222;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 48px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 16px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: #167a3c;
+    }
+
+    /* Status & Milestone Reward Banner */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(20, 16, 13, 0.76);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+      pointer-events: none;
+      transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .status-pill.reward {
+      background: linear-gradient(90deg, rgba(196, 138, 22, 0.94), rgba(224, 168, 36, 0.94));
+      color: #1d1508;
+      border-color: rgba(255, 245, 200, 0.85);
+      transform: scale(1.06);
+      box-shadow: 0 8px 24px rgba(229, 168, 23, 0.45);
+    }
+
+    .status-pill.error {
+      background: rgba(176, 36, 36, 0.9);
+      border-color: rgba(255, 190, 190, 0.45);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #52ff8f;
+      box-shadow: 0 0 8px #52ff8f;
+    }
+
+    .status-pill.reward .status-dot {
+      background: #fff;
+      box-shadow: 0 0 8px #fff;
+    }
+
+    .status-pill.error .status-dot {
+      background: #ffaaaa;
+      box-shadow: none;
+    }
+
+    /* Milestone Progress Strip */
+    .milestone-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(18, 14, 11, 0.56);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .ms-pip {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      color: rgba(244, 238, 225, 0.48);
+      background: rgba(255, 255, 255, 0.06);
+      transition: all 0.25s ease;
+    }
+
+    .ms-pip.reached {
+      color: #1e1507;
+      background: linear-gradient(180deg, #ffe27a 0%, #e5a817 100%);
+      box-shadow: 0 0 10px rgba(229, 168, 23, 0.5);
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 20px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: #1f2228;
+      color: var(--cream);
+      border-color: #111317;
+      box-shadow: 0 3px 10px rgba(17, 19, 23, 0.34);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #2f343d;
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(31, 34, 40, 0.15);
+      border-color: rgba(31, 34, 40, 0.42);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    @media (max-width: 640px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 7px 11px;
+        gap: 9px;
+      }
+      .status-pill {
+        font-size: 11.5px;
+        padding: 5px 12px;
+      }
+      .hud-bottom {
+        bottom: 10px;
+        padding: 7px 9px;
+        gap: 6px;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD + Milestone Strip + Live Banner -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Simon Memory Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge"></div>
+        <span class="brand-title">Simon Memory</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Stage</span>
+          <span class="stat-value accent" id="stage-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best-display">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Next Goal</span>
+          <span class="stat-value" id="goal-display">3</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="milestone-strip" id="milestone-strip" aria-label="Stage Milestones">
+      <span class="ms-pip" data-ms="3">3</span>
+      <span class="ms-pip" data-ms="5">5</span>
+      <span class="ms-pip" data-ms="10">10</span>
+      <span class="ms-pip" data-ms="15">15</span>
+      <span class="ms-pip" data-ms="20">20</span>
+      <span class="ms-pip" data-ms="25">25</span>
+    </div>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Press Start to begin</span>
+    </div>
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Simon Memory Controls">
+    <button type="button" class="btn btn-primary" id="btn-start">Start</button>
+    <div class="segmented" role="group" aria-label="Difficulty Mode">
+      <button type="button" id="mode-classic" class="active" title="Replays sequence on a mistake">Classic</button>
+      <button type="button" id="mode-strict" title="One mistake ends the run">Strict</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128274;</span>
+      <span id="cam-lock-label">Locked</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+      <span id="sound-label">Sound</span>
+    </button>
+  </nav>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. Authentic Analog Simon Tones & Stage Milestone Fanfare Web Audio
+    // =========================================================================
+    const PAD_DEFS = [
+      { id: 0, name: 'Green',  key: 'q', baseHex: 0x169643, litHex: 0x52ff8f, freq: 329.63, startAng: Math.PI * 0.54, endAng: Math.PI * 0.96 }, // Top-Left (E4)
+      { id: 1, name: 'Red',    key: 'w', baseHex: 0xb82222, litHex: 0xff6b6b, freq: 277.18, startAng: Math.PI * 0.04, endAng: Math.PI * 0.46 }, // Top-Right (C#4)
+      { id: 2, name: 'Yellow', key: 'a', baseHex: 0xc99212, litHex: 0xffe65c, freq: 440.00, startAng: Math.PI * 1.04, endAng: Math.PI * 1.46 }, // Bottom-Left (A4)
+      { id: 3, name: 'Blue',   key: 's', baseHex: 0x1861bd, litHex: 0x6eb4ff, freq: 164.81, startAng: Math.PI * 1.54, endAng: Math.PI * 1.96 }, // Bottom-Right (E3)
+    ];
+
+    const MILESTONES = [3, 5, 10, 15, 20, 25, 30, 35, 40, 50];
+    const MILESTONE_LABELS = {
+      3: 'Warm-Up Clear! 3 in a row!',
+      5: 'Sharp Memory! Stage 5 Reward!',
+      10: 'Double Digits! Stage 10 Mastery!',
+      15: 'Memory Master! Stage 15!',
+      20: 'Simon Legend! Stage 20!',
+      25: 'Unstoppable! Stage 25!',
+    };
+
+    class SimonAudio {
+      constructor() {
+        this.ctx = null;
+      }
+
+      ensure() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playPadTone(padId, duration = 0.34) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const freq = PAD_DEFS[padId].freq;
+        const now = ctx.currentTime;
+
+        // Warm 1978 analog-style dual oscillator (triangle body + soft sine overtone)
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc2.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(1400, now);
+
+        const g1 = ctx.createGain();
+        const g2 = ctx.createGain();
+        g1.gain.setValueAtTime(0.001, now);
+        g1.gain.linearRampToValueAtTime(0.24, now + 0.015);
+        g1.gain.setValueAtTime(0.22, now + Math.max(0.05, duration - 0.06));
+        g1.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        g2.gain.setValueAtTime(0.001, now);
+        g2.gain.linearRampToValueAtTime(0.06, now + 0.015);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.85);
+
+        osc1.connect(g1);
+        osc2.connect(g2);
+        g1.connect(lp);
+        g2.connect(lp);
+        lp.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + duration + 0.02);
+        osc2.stop(now + duration + 0.02);
+      }
+
+      playErrorBuzz() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.linearRampToValueAtTime(92, now + 0.42);
+
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(420, now);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.18, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+
+        osc.connect(lp);
+        lp.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.48);
+      }
+
+      playMilestoneFanfare(stage) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Richer celebratory synth arpeggio for higher milestones
+        const notes = stage >= 15
+          ? [329.63, 440.0, 554.37, 659.25, 880.0, 1108.73]
+          : stage >= 10
+            ? [329.63, 440.0, 554.37, 659.25, 880.0]
+            : [329.63, 440.0, 554.37, 659.25];
+
+        notes.forEach((f, i) => {
+          const t = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, t);
+          g.gain.linearRampToValueAtTime(0.16, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+        });
+      }
+    }
+
+    const audio = new SimonAudio();
+
+    // =========================================================================
+    // 2. Game State & LocalStorage Best Score
+    // =========================================================================
+    const BEST_KEY = 'tactile_simon_best';
+
+    function loadBest() {
+      try {
+        const n = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function saveBest(v) {
+      try {
+        localStorage.setItem(BEST_KEY, String(v));
+      } catch {}
+    }
+
+    const state = {
+      phase: 'idle',     // 'idle' | 'showing' | 'input' | 'celebrating' | 'error' | 'gameover'
+      mode: 'classic',   // 'classic' | 'strict'
+      sequence: [],
+      inputIdx: 0,
+      completedStages: 0,
+      best: loadBest(),
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+      hoveredPad: -1,
+      padLit: [0, 0, 0, 0],     // 0..1 brightness per pad
+      padPress: [0, 0, 0, 0],   // 0..1 physical depression per pad
+      timers: [],
+    };
+
+    function clearTimers() {
+      while (state.timers.length > 0) {
+        clearTimeout(state.timers.pop());
+      }
+    }
+
+    function later(fn, ms) {
+      const id = setTimeout(fn, ms);
+      state.timers.push(id);
+      return id;
+    }
+
+    function getNextMilestone(score) {
+      for (const m of MILESTONES) {
+        if (score < m) return m;
+      }
+      return Math.ceil((score + 1) / 5) * 5;
+    }
+
+    function isMilestone(score) {
+      return score === 3 || (score >= 5 && score % 5 === 0);
+    }
+
+    // =========================================================================
+    // 3. Procedural Oak Desk & Center LED Counter CanvasTexture
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+        for (let i = 0; i < 64; i++) {
+          const baseY = yStart + (i / 64) * plankH;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(42, 24, 12, 0.09)' : 'rgba(176, 132, 88, 0.07)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const y = baseY + Math.sin(x * 0.008 + i * 0.3 + p) * 3;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4.5, 4.5);
+      return tex;
+    }
+
+    // Center Medallion + Live Vintage LED Counter Texture
+    const hubCanvas = document.createElement('canvas');
+    hubCanvas.width = 512;
+    hubCanvas.height = 512;
+    const hubCtx = hubCanvas.getContext('2d');
+    const hubTexture = new THREE.CanvasTexture(hubCanvas);
+    hubTexture.colorSpace = THREE.SRGBColorSpace;
+
+    function renderHubDial(displayText = '--', accentColor = '#ff4b4b') {
+      const ctx = hubCtx;
+      const cx = 256;
+      const cy = 256;
+      ctx.clearRect(0, 0, 512, 512);
+
+      // Brushed dark metallic center disc
+      const grad = ctx.createRadialGradient(cx - 40, cy - 40, 20, cx, cy, 248);
+      grad.addColorStop(0, '#363a42');
+      grad.addColorStop(0.68, '#1e2126');
+      grad.addColorStop(1, '#121418');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 248, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Brushed chrome ring
+      ctx.strokeStyle = '#c9ced6';
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 232, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Classic "SIMON" retro wordmark on upper arc
+      ctx.fillStyle = '#e8ecf2';
+      ctx.font = '900 54px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SIMON', cx, 156);
+
+      // Recessed vintage 7-segment LED display window
+      ctx.fillStyle = '#0c0909';
+      ctx.strokeStyle = '#5a5f69';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(cx - 88, cy - 18, 176, 92, 16);
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing LED digits
+      ctx.save();
+      ctx.font = '900 66px "Courier New", Courier, monospace';
+      ctx.fillStyle = accentColor;
+      ctx.shadowColor = accentColor;
+      ctx.shadowBlur = 16;
+      ctx.fillText(displayText, cx, cy + 31);
+      ctx.restore();
+
+      // Subtle lower label
+      ctx.fillStyle = 'rgba(232, 236, 242, 0.56)';
+      ctx.font = '800 20px system-ui, sans-serif';
+      ctx.fillText('STAGE', cx, 386);
+
+      hubTexture.needsUpdate = true;
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & 3D Circular Simon Console
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x231912, 42, 95);
+    scene.background = new THREE.Color(0x231912);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(36, window.innerWidth / window.innerHeight, 0.1, 120);
+    const defaultTarget = new THREE.Vector3(0, 0.25, 0.1);
+    const defaultViewDir = new THREE.Vector3(0, 12.8, 7.6).normalize();
+
+    const orthoCamera = new THREE.OrthographicCamera(-6, 6, 6, -6, 0.1, 60);
+    orthoCamera.position.set(0, 16, 0);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0);
+
+    let activeCamera = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    hubTexture.anisotropy = maxAnisotropy;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.2;
+    controls.minPolarAngle = 0.1;
+    controls.target.copy(defaultTarget);
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const span = 8.4;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      const padW = aspect < 0.85 ? 1.16 : 1.35;
+      const padH = aspect < 0.85 ? 1.65 : 1.5;
+      const distW = ((span * padW) / 2) / halfTanH;
+      const distH = ((span * padH) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 15.0);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.5);
+      controls.maxDistance = Math.max(26, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const desired = 11.4;
+      let halfW;
+      let halfH;
+      if (aspect >= 1) {
+        halfH = desired / 2;
+        halfW = halfH * aspect;
+      } else {
+        halfW = desired / 2;
+        halfH = Math.max(desired / 2, halfW / aspect);
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    // Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e4, 0.54));
+    const hemi = new THREE.HemisphereLight(0xfff8ee, 0x5c3e28, 0.54);
+    hemi.position.set(0, 14, 0);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.8);
+    keyLight.position.set(6, 13, 6);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const sb = 6.5;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xd6e6ff, 0.42);
+    rimLight.position.set(-6, 7, -5);
+    scene.add(rimLight);
+
+    // Dynamic glow light above the console that tints with whichever pad is lit!
+    const padGlowLight = new THREE.PointLight(0xffffff, 0, 8.5);
+    padGlowLight.position.set(0, 2.2, 0);
+    scene.add(padGlowLight);
+
+    // Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ map: oakTex, roughness: 0.74, metalness: 0.02 })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Build 3D 1978 Circular Simon Saucer Console
+    const consoleGroup = new THREE.Group();
+    scene.add(consoleGroup);
+
+    const bodyPts = [
+      new THREE.Vector2(0.0, 0.01),
+      new THREE.Vector2(3.85, 0.01),
+      new THREE.Vector2(4.05, 0.14),
+      new THREE.Vector2(4.08, 0.56),
+      new THREE.Vector2(3.92, 0.72),
+      new THREE.Vector2(3.62, 0.74),
+      new THREE.Vector2(3.48, 0.58),
+      new THREE.Vector2(1.56, 0.58),
+      new THREE.Vector2(1.48, 0.78),
+      new THREE.Vector2(0.0, 0.78),
+    ];
+    const saucerGeo = new THREE.LatheGeometry(bodyPts, 72);
+    const saucerMat = new THREE.MeshStandardMaterial({
+      color: 0x1b1d22,
+      roughness: 0.36,
+      metalness: 0.12,
+    });
+    const saucerMesh = new THREE.Mesh(saucerGeo, saucerMat);
+    saucerMesh.castShadow = true;
+    saucerMesh.receiveShadow = true;
+    consoleGroup.add(saucerMesh);
+
+    // Molded cross divider ribs separating the 4 quadrant pads
+    const ribMat = new THREE.MeshStandardMaterial({ color: 0x16181c, roughness: 0.4, metalness: 0.1 });
+    const ribA = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.24, 0.28), ribMat);
+    ribA.position.set(0, 0.66, 0);
+    consoleGroup.add(ribA);
+    const ribB = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 7.2), ribMat);
+    ribB.position.set(0, 0.66, 0);
+    consoleGroup.add(ribB);
+
+    // Center Hub Medallion with Live LED Counter
+    const hubDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.46, 1.5, 0.14, 48),
+      new THREE.MeshStandardMaterial({
+        map: hubTexture,
+        emissiveMap: hubTexture,
+        emissive: 0xffffff,
+        emissiveIntensity: 0.28,
+        roughness: 0.34,
+        metalness: 0.25,
+      })
+    );
+    hubDisc.position.set(0, 0.78, 0);
+    hubDisc.rotation.y = Math.PI / 2;
+    consoleGroup.add(hubDisc);
+
+    // 4 Sculpted Translucent Acrylic Quadrant Pads
+    function createArcPadGeometry(startAng, endAng, innerR = 1.66, outerR = 3.44, height = 0.26) {
+      const shape = new THREE.Shape();
+      shape.absarc(0, 0, outerR, startAng, endAng, false);
+      shape.absarc(0, 0, innerR, endAng, startAng, true);
+      shape.closePath();
+
+      const geo = new THREE.ExtrudeGeometry(shape, {
+        depth: height,
+        bevelEnabled: true,
+        bevelThickness: 0.055,
+        bevelSize: 0.045,
+        bevelSegments: 4,
+        curveSegments: 32,
+      });
+      // Rotate so extrusion points upward along +Y; shape +Y maps to -Z (top of screen!)
+      geo.rotateX(-Math.PI / 2);
+      return geo;
+    }
+
+    const padMeshes = [];
+    const padMaterials = [];
+    const PAD_REST_Y = 0.56;
+
+    for (const def of PAD_DEFS) {
+      const geo = createArcPadGeometry(def.startAng, def.endAng);
+      const mat = new THREE.MeshStandardMaterial({
+        color: def.baseHex,
+        emissive: def.litHex,
+        emissiveIntensity: 0.08,
+        roughness: 0.2,
+        metalness: 0.06,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(0, PAD_REST_Y, 0);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.padId = def.id;
+      consoleGroup.add(mesh);
+      padMeshes.push(mesh);
+      padMaterials.push(mat);
+    }
+
+    // =========================================================================
+    // 5. Simon Sequence Playback, Input Verification & Milestone Rewards
+    // =========================================================================
+    const stageDisplayEl = document.getElementById('stage-display');
+    const bestDisplayEl = document.getElementById('best-display');
+    const goalDisplayEl = document.getElementById('goal-display');
+    const statusPillEl = document.getElementById('status-pill');
+    const statusTextEl = document.getElementById('status-text');
+    const startBtn = document.getElementById('btn-start');
+    const modeClassicBtn = document.getElementById('mode-classic');
+    const modeStrictBtn = document.getElementById('mode-strict');
+    const msPips = Array.from(document.querySelectorAll('.ms-pip'));
+
+    function setBanner(text, tone = '') {
+      statusTextEl.textContent = text;
+      statusPillEl.classList.remove('reward', 'error');
+      if (tone) statusPillEl.classList.add(tone);
+    }
+
+    function syncHUD() {
+      stageDisplayEl.textContent = String(state.completedStages);
+      bestDisplayEl.textContent = String(state.best);
+      goalDisplayEl.textContent = String(getNextMilestone(state.completedStages));
+
+      modeClassicBtn.classList.toggle('active', state.mode === 'classic');
+      modeStrictBtn.classList.toggle('active', state.mode === 'strict');
+      startBtn.textContent = state.phase === 'idle' || state.phase === 'gameover' ? 'Start' : 'Restart';
+
+      for (const pip of msPips) {
+        const target = parseInt(pip.dataset.ms, 10);
+        pip.classList.toggle('reached', state.completedStages >= target);
+      }
+
+      const dialText = state.phase === 'idle'
+        ? '--'
+        : String(state.completedStages).padStart(2, '0');
+      const dialColor = state.phase === 'celebrating'
+        ? '#ffe066'
+        : state.phase === 'error' || state.phase === 'gameover'
+          ? '#ff4d4d'
+          : '#52ff8f';
+      renderHubDial(dialText, dialColor);
+    }
+
+    function flashPad(padId, durationMs = 360) {
+      state.padLit[padId] = 1;
+      state.padPress[padId] = 0.7;
+      audio.playPadTone(padId, durationMs / 1000);
+      later(() => {
+        state.padLit[padId] = 0;
+        state.padPress[padId] = 0;
+      }, durationMs);
+    }
+
+    function startNewGame() {
+      clearTimers();
+      audio.ensure();
+      state.sequence = [Math.floor(Math.random() * 4)];
+      state.inputIdx = 0;
+      state.completedStages = 0;
+      state.padLit.fill(0);
+      state.padPress.fill(0);
+      playSequence();
+    }
+
+    function playSequence() {
+      clearTimers();
+      state.phase = 'showing';
+      state.inputIdx = 0;
+      syncHUD();
+      setBanner(`Watch & listen — Round ${state.sequence.length}`);
+
+      // Authentic accelerating Simon tempo as sequence grows
+      const len = state.sequence.length;
+      const toneMs = len >= 14 ? 220 : len >= 9 ? 280 : len >= 5 ? 340 : 410;
+      const gapMs = len >= 14 ? 110 : len >= 9 ? 140 : len >= 5 ? 170 : 210;
+
+      state.sequence.forEach((padId, i) => {
+        later(() => {
+          flashPad(padId, toneMs);
+        }, 420 + i * (toneMs + gapMs));
+      });
+
+      const totalMs = 420 + state.sequence.length * (toneMs + gapMs) + 120;
+      later(() => {
+        state.phase = 'input';
+        syncHUD();
+        setBanner(`Your turn! (${state.sequence.length} ${state.sequence.length === 1 ? 'step' : 'steps'})`);
+      }, totalMs);
+    }
+
+    function playMilestoneReward(stage) {
+      state.phase = 'celebrating';
+      syncHUD();
+      const msg = MILESTONE_LABELS[stage] || `Stage ${stage} Milestone Reached!`;
+      setBanner(`★ ${msg}`, 'reward');
+      audio.playMilestoneFanfare(stage);
+
+      // Celebratory 4-pad clockwise ring light chase + all-lit double flash!
+      const chaseOrder = [0, 1, 3, 2, 0, 1, 3, 2];
+      chaseOrder.forEach((pid, idx) => {
+        later(() => {
+          state.padLit.fill(0);
+          state.padLit[pid] = 1;
+        }, idx * 85);
+      });
+      later(() => {
+        state.padLit.fill(1);
+      }, 720);
+      later(() => {
+        state.padLit.fill(0);
+      }, 1020);
+      later(() => {
+        state.padLit.fill(1);
+      }, 1140);
+      later(() => {
+        state.padLit.fill(0);
+      }, 1420);
+
+      later(() => {
+        state.sequence.push(Math.floor(Math.random() * 4));
+        playSequence();
+      }, 1680);
+    }
+
+    function handlePadPress(padId) {
+      audio.ensure();
+      if (state.phase === 'idle' || state.phase === 'gameover') {
+        startNewGame();
+        return;
+      }
+      if (state.phase !== 'input') return;
+
+      const expected = state.sequence[state.inputIdx];
+      if (padId === expected) {
+        flashPad(padId, 260);
+        state.inputIdx++;
+
+        if (state.inputIdx >= state.sequence.length) {
+          state.completedStages = state.sequence.length;
+          if (state.completedStages > state.best) {
+            state.best = state.completedStages;
+            saveBest(state.best);
+          }
+
+          if (isMilestone(state.completedStages)) {
+            later(() => playMilestoneReward(state.completedStages), 320);
+          } else {
+            state.phase = 'showing';
+            syncHUD();
+            setBanner(`Stage ${state.completedStages} clear!`);
+            later(() => {
+              state.sequence.push(Math.floor(Math.random() * 4));
+              playSequence();
+            }, 640);
+          }
+        } else {
+          setBanner(`Nice! ${state.inputIdx} / ${state.sequence.length}`);
+        }
+      } else {
+        // Wrong pad!
+        clearTimers();
+        state.phase = 'error';
+        state.padLit[padId] = 1;
+        state.padPress[padId] = 1;
+        audio.playErrorBuzz();
+        syncHUD();
+
+        later(() => {
+          state.padLit[padId] = 0;
+          state.padPress[padId] = 0;
+        }, 420);
+
+        if (state.mode === 'strict') {
+          setBanner(`Missed! Final Stage: ${state.completedStages} — Tap to retry`, 'error');
+          later(() => {
+            state.phase = 'gameover';
+            syncHUD();
+          }, 520);
+        } else {
+          setBanner('Oops! Replaying sequence...', 'error');
+          later(() => {
+            playSequence();
+          }, 920);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. Pointer, Keyboard & HUD Wiring
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = null;
+
+    function getHitPad(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+      const hits = raycaster.intersectObjects(padMeshes, false);
+      return hits.length > 0 ? hits[0].object.userData.padId : -1;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      audio.ensure();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') {
+        const hit = getHitPad(e.clientX, e.clientY);
+        state.hoveredPad = hit;
+        container.classList.toggle('pointer', hit !== -1 && (state.phase === 'input' || state.phase === 'idle' || state.phase === 'gameover'));
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      container.classList.remove('grabbing');
+      if (!pointerDownPos) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      pointerDownPos = null;
+      const tapThreshold = state.viewMode === '2d' || state.cameraLocked ? 18 : 8;
+      if (dist <= tapThreshold) {
+        const hit = getHitPad(e.clientX, e.clientY);
+        if (hit !== -1) handlePadPress(hit);
+      }
+    });
+
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'q' || k === '1') handlePadPress(0);
+      else if (k === 'w' || k === '2') handlePadPress(1);
+      else if (k === 'a' || k === '3') handlePadPress(2);
+      else if (k === 's' || k === '4') handlePadPress(3);
+      else if (k === ' ' && (state.phase === 'idle' || state.phase === 'gameover')) {
+        e.preventDefault();
+        startNewGame();
+      }
+    });
+
+    startBtn.addEventListener('click', () => startNewGame());
+
+    modeClassicBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.mode = 'classic';
+      syncHUD();
+    });
+
+    modeStrictBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.mode = 'strict';
+      syncHUD();
+    });
+
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '3d';
+      syncCameraState();
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.viewMode = '2d';
+      syncCameraState();
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      audio.ensure();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) audio.playPadTone(0, 0.14);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (state.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 7. Animation Loop
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const curLit = [0, 0, 0, 0];
+    const curPress = [0, 0, 0, 0];
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      const smooth = 1 - Math.exp(-22 * dt);
+      let maxLit = 0;
+      let litColor = 0xffffff;
+
+      for (let i = 0; i < 4; i++) {
+        const hoverBoost = state.hoveredPad === i && state.phase === 'input' ? 0.18 : 0;
+        const targetLit = Math.max(state.padLit[i], hoverBoost);
+        curLit[i] += (targetLit - curLit[i]) * smooth;
+        curPress[i] += (state.padPress[i] - curPress[i]) * smooth;
+
+        padMaterials[i].emissiveIntensity = 0.08 + curLit[i] * 1.35;
+        padMeshes[i].position.y = PAD_REST_Y - curPress[i] * 0.11;
+
+        if (curLit[i] > maxLit) {
+          maxLit = curLit[i];
+          litColor = PAD_DEFS[i].litHex;
+        }
+      }
+
+      padGlowLight.color.setHex(litColor);
+      padGlowLight.intensity = maxLit * 1.45;
+
+      renderer.render(scene, activeCamera);
+    }
+
+    // =========================================================================
+    // 8. Bootstrap
+    // =========================================================================
+    fitPerspectiveCamera();
+    updateOrthoFrustum();
+    syncCameraState();
+    syncHUD();
+    animate();
+  </script>
+</body>
+</html>
