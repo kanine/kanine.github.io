@@ -15,6 +15,8 @@
       --red-dark: #871c1c;
       --teal: #1e6b63;
       --teal-dark: #144a44;
+      --felt: #1f5e3b;
+      --felt-dark: #144027;
       --mustard: #d4962a;
       --ink: #241b15;
       --ink-soft: rgba(36, 27, 21, 0.68);
@@ -221,6 +223,12 @@
         linear-gradient(135deg, #5e4430 0%, #39261a 100%);
     }
 
+    .card-stage.theme-felt {
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255, 234, 198, 0.22), transparent 55%),
+        linear-gradient(135deg, #5b3c25 0%, #362214 100%);
+    }
+
     .catalog-no {
       position: absolute;
       top: 12px;
@@ -334,6 +342,15 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.28);
     }
 
+    .play-btn.felt {
+      background: linear-gradient(180deg, #277348 0%, var(--felt) 100%);
+      border-color: var(--felt-dark);
+      box-shadow:
+        0 4px 0 var(--felt-dark),
+        0 8px 16px rgba(20, 64, 39, 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+    }
+
     .game-card:active .play-btn {
       transform: translateY(3px);
       box-shadow:
@@ -345,6 +362,12 @@
       box-shadow:
         0 1px 0 var(--teal-dark),
         0 3px 8px rgba(20, 74, 68, 0.25);
+    }
+
+    .game-card:active .play-btn.felt {
+      box-shadow:
+        0 1px 0 var(--felt-dark),
+        0 3px 8px rgba(20, 64, 39, 0.26);
     }
 
     /* Coming Soon Workbench Shelf */
@@ -519,6 +542,50 @@
           </svg>
         `,
       },
+      {
+        id: 'shut-the-box',
+        catalogNo: 'NO. 03',
+        era: 'Pub Classic',
+        title: 'Shut the Box',
+        href: 'shut-the-box.html',
+        theme: 'felt',
+        btnClass: 'felt',
+        description:
+          'Felt-lined walnut pub box with hinged maple flip tiles, brass rod, physics-tumbled ivory dice, and authentic 1-die endgame play.',
+        features: ['1–9 & 1–12', 'Physics Dice', '3D / 2D View', 'Camera Lock'],
+        svg: `
+          <svg class="card-art" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="8" y="24" width="144" height="112" rx="14" fill="#4C2D19" stroke="#2D190C" stroke-width="4"/>
+            <rect x="18" y="34" width="124" height="92" rx="7" fill="#1F5E3B"/>
+            <rect x="18" y="69" width="124" height="5" fill="#3E2312"/>
+            <line x1="18" y1="68" x2="142" y2="68" stroke="#D4A442" stroke-width="1.5"/>
+            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n, i) => {
+              const x = 22 + i * 13;
+              const isShut = n === 3 || n === 6;
+              return isShut
+                ? `<rect x="${x}" y="44" width="11" height="22" rx="2" fill="#6F4B2E" stroke="#4D311C" stroke-width="1"/>`
+                : `
+                  <rect x="${x}" y="38" width="11" height="28" rx="2" fill="#EFE0C0" stroke="#BFA57A" stroke-width="1"/>
+                  <text x="${x + 5.5}" y="56" text-anchor="middle" fill="#241811" font-size="9" font-weight="800" font-family="Georgia, serif">${n}</text>
+                `;
+            }).join('')}
+            <g transform="translate(54 88) rotate(-10)">
+              <rect x="0" y="0" width="24" height="24" rx="5" fill="#F7F1E3" stroke="#D4C7AD" stroke-width="1.5"/>
+              <circle cx="7" cy="7" r="2.2" fill="#1E1916"/>
+              <circle cx="17" cy="7" r="2.2" fill="#1E1916"/>
+              <circle cx="12" cy="12" r="2.2" fill="#1E1916"/>
+              <circle cx="7" cy="17" r="2.2" fill="#1E1916"/>
+              <circle cx="17" cy="17" r="2.2" fill="#1E1916"/>
+            </g>
+            <g transform="translate(88 86) rotate(12)">
+              <rect x="0" y="0" width="24" height="24" rx="5" fill="#F7F1E3" stroke="#D4C7AD" stroke-width="1.5"/>
+              <circle cx="7" cy="7" r="2.2" fill="#1E1916"/>
+              <circle cx="17" cy="17" r="2.2" fill="#1E1916"/>
+              <circle cx="12" cy="12" r="2.2" fill="#1E1916"/>
+            </g>
+          </svg>
+        `,
+      },
     ];
 
     const COMING_SOON = [
@@ -529,10 +596,6 @@
       {
         name: 'Lights Out',
         desc: '5×5 backlit silicone-button grid where every press toggles orthogonal neighbors.',
-      },
-      {
-        name: 'Shut the Box',
-        desc: 'Felt-lined wooden box with numbered flip tiles and physics-tumbled dice.',
       },
       {
         name: 'Tower of Hanoi',

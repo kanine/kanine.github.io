@@ -1,0 +1,2597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>3D Shut the Box — Tactile Games</title>
+  <style>
+    :root {
+      --felt: #1f5e3b;
+      --felt-dark: #144027;
+      --walnut: #4c2d19;
+      --brass: #c8922a;
+      --brass-dark: #946818;
+      --red: #b82a2a;
+      --cream: #f4eee1;
+      --ink: #241d19;
+      --glass-bg: rgba(248, 244, 236, 0.82);
+      --glass-border: rgba(255, 255, 255, 0.68);
+      --glass-shadow: 0 12px 32px rgba(26, 17, 11, 0.26);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #271d15;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+    }
+
+    #canvas-container.grabbing {
+      cursor: grabbing;
+    }
+
+    #canvas-container.locked {
+      cursor: default;
+    }
+
+    #canvas-container.pointer {
+      cursor: pointer;
+    }
+
+    /* Top HUD Stack (Telemetry + Live Status Pill) */
+    .hud-top-stack {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      pointer-events: none;
+    }
+
+    /* Top HUD Bar */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 16px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      pointer-events: auto;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 12px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--felt);
+      color: var(--cream);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 2px 6px rgba(20, 64, 39, 0.35);
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .stats {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 48px;
+    }
+
+    .stat-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.56);
+    }
+
+    .stat-value {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .stat-value.accent {
+      color: var(--felt);
+    }
+
+    /* Live Turn Banner */
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--cream);
+      background: rgba(24, 18, 12, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      white-space: nowrap;
+      max-width: calc(100vw - 28px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .status-pill.match {
+      background: rgba(31, 94, 59, 0.88);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .status-pill.warn {
+      background: rgba(168, 42, 42, 0.88);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--brass);
+      flex-shrink: 0;
+    }
+
+    .status-pill.match .status-dot {
+      background: #7cf2a6;
+    }
+
+    .status-pill.warn .status-dot {
+      background: #ff9c9c;
+    }
+
+    /* Bottom Controls Bar */
+    .hud-bottom {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      z-index: 10;
+      max-width: calc(100vw - 24px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: rgba(36, 29, 25, 0.08);
+      padding: 3px;
+      border-radius: 11px;
+      gap: 2px;
+    }
+
+    .segmented button {
+      border: none;
+      background: transparent;
+      color: rgba(36, 29, 25, 0.72);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .segmented button.active {
+      background: #fff;
+      color: var(--felt);
+      box-shadow: 0 2px 6px rgba(36, 29, 25, 0.12);
+    }
+
+    .segmented button:disabled {
+      opacity: 0.38;
+      cursor: not-allowed;
+    }
+
+    .btn {
+      border: 1px solid rgba(36, 29, 25, 0.12);
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.16s ease, box-shadow 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #fff;
+      box-shadow: 0 3px 10px rgba(36, 29, 25, 0.12);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--felt);
+      color: var(--cream);
+      border-color: var(--felt-dark);
+      box-shadow: 0 3px 10px rgba(31, 94, 59, 0.32);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #257046;
+      box-shadow: 0 5px 14px rgba(31, 94, 59, 0.42);
+    }
+
+    .btn-icon {
+      padding: 8px 10px;
+    }
+
+    .btn.muted {
+      opacity: 0.6;
+    }
+
+    .btn.active-toggle {
+      background: rgba(31, 94, 59, 0.15);
+      border-color: rgba(31, 94, 59, 0.45);
+      color: var(--felt-dark);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .hint-pill {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(248, 244, 236, 0.8);
+      background: rgba(26, 17, 11, 0.48);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 5px 12px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 5;
+      white-space: nowrap;
+      transition: opacity 0.35s ease;
+    }
+
+    /* End-of-Round / Shut the Box Overlay */
+    .result-overlay {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(20, 14, 9, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 20;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+
+    .result-overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .result-card {
+      background: rgba(248, 244, 236, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.86);
+      border-radius: 22px;
+      padding: 28px 32px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(18, 11, 6, 0.44);
+      transform: translateY(14px) scale(0.96);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 370px;
+      width: calc(100vw - 40px);
+    }
+
+    .result-overlay.visible .result-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .result-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--felt);
+      background: rgba(31, 94, 59, 0.12);
+      padding: 4px 11px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .result-tag.gold {
+      color: var(--brass-dark);
+      background: rgba(200, 146, 42, 0.18);
+    }
+
+    .result-title {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+      letter-spacing: -0.02em;
+    }
+
+    .result-subtitle {
+      font-size: 14px;
+      color: rgba(36, 29, 25, 0.68);
+      margin-bottom: 20px;
+      line-height: 1.45;
+    }
+
+    .result-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+    }
+
+    .result-metric {
+      background: rgba(36, 29, 25, 0.06);
+      border-radius: 12px;
+      padding: 10px 8px;
+    }
+
+    .result-metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(36, 29, 25, 0.55);
+      margin-bottom: 4px;
+    }
+
+    .result-metric-value {
+      font-size: 19px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .result-actions .btn {
+      flex: 1;
+      justify-content: center;
+      padding: 10px 14px;
+      font-size: 13.5px;
+    }
+
+    @media (max-width: 680px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 0;
+        border-right: none;
+      }
+      .hud-top-stack {
+        top: 10px;
+        gap: 6px;
+      }
+      .hud-top {
+        padding: 8px 12px;
+        gap: 10px;
+      }
+      .status-pill {
+        font-size: 11.5px;
+        padding: 5px 12px;
+      }
+      .hud-bottom {
+        bottom: 12px;
+        padding: 7px 10px;
+        gap: 6px;
+      }
+      .hint-pill {
+        display: none;
+      }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry HUD + Status Pill -->
+  <div class="hud-top-stack">
+    <header class="hud-top" aria-label="Shut the Box Telemetry">
+      <a class="back-link" href="index.html" title="Back to Tactile Games">&larr; Games</a>
+      <div class="brand">
+        <div class="brand-badge" id="brand-badge">9</div>
+        <span class="brand-title">Shut the Box</span>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-label">Score</span>
+          <span class="stat-value" id="score-display">45</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Roll</span>
+          <span class="stat-value accent" id="roll-display">&mdash;</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Rolls</span>
+          <span class="stat-value" id="rolls-count">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Best</span>
+          <span class="stat-value" id="best-display">&mdash;</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="status-pill" id="status-pill" aria-live="polite">
+      <span class="status-dot"></span>
+      <span id="status-text">Roll the dice to begin</span>
+    </div>
+  </div>
+
+  <div class="hint-pill" id="hint-pill">
+    Click felt or press Space to roll &bull; Click tiles (or keys 1&ndash;9) summing to your roll &bull; Drag to orbit
+  </div>
+
+  <!-- Bottom Action HUD -->
+  <nav class="hud-bottom" aria-label="Shut the Box Controls">
+    <div class="segmented" role="group" aria-label="Box Variant">
+      <button type="button" id="variant-9" class="active">1&ndash;9</button>
+      <button type="button" id="variant-12">1&ndash;12</button>
+    </div>
+    <div class="segmented" role="group" aria-label="Dice Count">
+      <button type="button" id="dice-2" class="active" title="Roll two dice">2 Dice</button>
+      <button type="button" id="dice-1" disabled title="Available once tiles 7+ are shut">1 Die</button>
+    </div>
+    <div class="segmented" role="group" aria-label="View Mode">
+      <button type="button" id="view-3d" class="active">3D</button>
+      <button type="button" id="view-2d">2D</button>
+    </div>
+    <button type="button" class="btn btn-primary" id="btn-roll">Roll Dice</button>
+    <button type="button" class="btn" id="btn-new">New Game</button>
+    <button type="button" class="btn btn-icon" id="btn-cam-lock" aria-label="Toggle Camera Lock" title="Lock/Unlock 3D Camera">
+      <span id="cam-lock-icon">&#128275;</span>
+      <span id="cam-lock-label">Lock</span>
+    </button>
+    <button type="button" class="btn btn-icon" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
+      <span id="sound-icon">&#128266;</span>
+      <span id="sound-label">Sound</span>
+    </button>
+  </nav>
+
+  <!-- End-of-Round / Victory Overlay -->
+  <div class="result-overlay" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="result-card">
+      <div class="result-tag" id="result-tag">Round Complete</div>
+      <h2 class="result-title" id="result-title">Box Closed</h2>
+      <p class="result-subtitle" id="result-subtitle">No remaining combination matches the roll.</p>
+      <div class="result-metrics">
+        <div class="result-metric">
+          <div class="result-metric-label">Score</div>
+          <div class="result-metric-value" id="res-score">0</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Shut</div>
+          <div class="result-metric-value" id="res-shut">9/9</div>
+        </div>
+        <div class="result-metric">
+          <div class="result-metric-label">Best</div>
+          <div class="result-metric-value" id="res-best">0</div>
+        </div>
+      </div>
+      <div class="result-actions">
+        <button type="button" class="btn" id="btn-res-close">Inspect Box</button>
+        <button type="button" class="btn btn-primary" id="btn-res-new">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+    // =========================================================================
+    // 1. Synthesized Tactile Web Audio (Wood, Felt, Ivory Dice, Win Chord)
+    // =========================================================================
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.shortNoise = null;
+        this.lastBounceSound = 0;
+      }
+
+      ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          this.ctx = new AudioCtx();
+          const len = Math.floor(this.ctx.sampleRate * 0.08);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.014));
+          }
+          this.shortNoise = buf;
+        }
+        if (this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+        return this.ctx;
+      }
+
+      playDiceShake() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        // Quick wooden cup rattle (3 tiny ivory clicks)
+        [0, 0.045, 0.095].forEach((offset, i) => {
+          const t = now + offset;
+          const noise = ctx.createBufferSource();
+          noise.buffer = this.shortNoise;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(1600 + i * 320 + Math.random() * 240, t);
+          bp.Q.setValueAtTime(3.2, t);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.16, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.032);
+          noise.connect(bp);
+          bp.connect(g);
+          g.connect(ctx.destination);
+          noise.start(t);
+        });
+      }
+
+      playDieBounce(intensity = 0.6, surface = 'felt') {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        if (now - this.lastBounceSound < 0.022) return;
+        this.lastBounceSound = now;
+
+        const vol = Math.min(1, Math.max(0.08, intensity));
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.shortNoise;
+
+        const filter = ctx.createBiquadFilter();
+        const ng = ctx.createGain();
+
+        if (surface === 'felt') {
+          // Soft muffled thud on baize felt
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(620 + vol * 420, now);
+          ng.gain.setValueAtTime(0.16 * vol, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.042);
+        } else if (surface === 'wall') {
+          // Hollow walnut wall knock
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1150 + Math.random() * 220, now);
+          filter.Q.setValueAtTime(2.8, now);
+          ng.gain.setValueAtTime(0.22 * vol, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280 + Math.random() * 40, now);
+          osc.frequency.exponentialRampToValueAtTime(125, now + 0.048);
+          const og = ctx.createGain();
+          og.gain.setValueAtTime(0.14 * vol, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+          osc.connect(og);
+          og.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.055);
+        } else {
+          // Crisp ivory die-to-die clack
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2550 + Math.random() * 400, now);
+          filter.Q.setValueAtTime(4.2, now);
+          ng.gain.setValueAtTime(0.24 * vol, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+        }
+
+        noise.connect(filter);
+        filter.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(now);
+      }
+
+      playTileSelect(selected = true) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(selected ? 440 : 340, now);
+        osc.frequency.exponentialRampToValueAtTime(selected ? 610 : 240, now + 0.042);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.1, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.048);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      playTileClack(delay = 0, pitchShift = 0) {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const t = ctx.currentTime + delay;
+
+        // Crisp wooden tile flipping onto wooden divider bar
+        const noise = ctx.createBufferSource();
+        noise.buffer = this.shortNoise;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(1380 + pitchShift * 110, t);
+        bp.Q.setValueAtTime(2.6, t);
+        const ng = ctx.createGain();
+        ng.gain.setValueAtTime(0.28, t);
+        ng.gain.exponentialRampToValueAtTime(0.001, t + 0.04);
+        noise.connect(bp);
+        bp.connect(ng);
+        ng.connect(ctx.destination);
+        noise.start(t);
+
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(340 + pitchShift * 26, t);
+        osc.frequency.exponentialRampToValueAtTime(145, t + 0.055);
+        const og = ctx.createGain();
+        og.gain.setValueAtTime(0.2, t);
+        og.gain.exponentialRampToValueAtTime(0.001, t + 0.06);
+        osc.connect(og);
+        og.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + 0.065);
+      }
+
+      playInvalid() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(185, now);
+        osc.frequency.exponentialRampToValueAtTime(125, now + 0.09);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.14, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.1);
+      }
+
+      playBust() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [240, 185].forEach((freq, i) => {
+          const t = now + i * 0.12;
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.85, t + 0.18);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.12, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.2);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.22);
+        });
+      }
+
+      playWinChord() {
+        if (!state.soundEnabled) return;
+        const ctx = this.ensureContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) => {
+          const start = now + i * 0.075;
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, start);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, start);
+          g.gain.linearRampToValueAtTime(0.11, start + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0008, start + 0.78);
+          osc.connect(g);
+          g.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + 0.8);
+        });
+      }
+    }
+
+    const soundFX = new SoundFX();
+
+    // =========================================================================
+    // 2. Procedural Canvas Textures (Oak Desk, Walnut Box, Baize Felt, Tiles, Dice)
+    // =========================================================================
+    function createOakDeskTexture() {
+      const size = 1024;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const bg = ctx.createLinearGradient(0, 0, 0, size);
+      bg.addColorStop(0, '#7c583c');
+      bg.addColorStop(0.5, '#6d4b31');
+      bg.addColorStop(1, '#7c583c');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, size, size);
+
+      const plankCount = 4;
+      const plankH = size / plankCount;
+      for (let p = 0; p < plankCount; p++) {
+        const yStart = p * plankH;
+        ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 224, 185, 0.045)' : 'rgba(28, 16, 8, 0.05)';
+        ctx.fillRect(0, yStart, size, plankH);
+
+        const phase = p * 1.9 + 0.4;
+        for (let i = 0; i < 68; i++) {
+          const baseY = yStart + (i / 68) * plankH;
+          const amp = 2.5 + Math.sin(i * 0.35 + phase) * 3.5;
+          const freq = 0.006 + (i % 7) * 0.0011;
+          const alpha = 0.04 + (i % 5) * 0.015;
+          ctx.strokeStyle = i % 3 === 0
+            ? `rgba(42, 24, 12, ${alpha + 0.03})`
+            : `rgba(176, 132, 88, ${alpha})`;
+          ctx.lineWidth = 1 + (i % 3) * 0.7;
+          ctx.beginPath();
+          for (let x = 0; x <= size; x += 16) {
+            const wave =
+              Math.sin(x * freq + phase + i * 0.22) * amp +
+              Math.sin(x * freq * 2.3 + i) * (amp * 0.35);
+            const y = Math.min(yStart + plankH - 1, Math.max(yStart + 1, baseY + wave));
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(24, 14, 7, 0.28)';
+        ctx.fillRect(0, yStart, size, 2);
+      }
+
+      ctx.fillStyle = 'rgba(34, 19, 9, 0.08)';
+      for (let i = 0; i < 1500; i++) {
+        ctx.fillRect(Math.random() * size, Math.random() * size, 14 + Math.random() * 54, 1);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3.2, 3.2);
+      return tex;
+    }
+
+    function createWalnutTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, size, size);
+      grad.addColorStop(0, '#52311b');
+      grad.addColorStop(0.5, '#3f2413');
+      grad.addColorStop(1, '#4d2d18');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      for (let i = 0; i < 95; i++) {
+        const baseY = (i / 95) * size;
+        const amp = 2 + Math.sin(i * 0.45) * 3;
+        const freq = 0.01 + (i % 5) * 0.002;
+        ctx.strokeStyle = i % 3 === 0
+          ? 'rgba(22, 10, 4, 0.24)'
+          : 'rgba(132, 86, 52, 0.14)';
+        ctx.lineWidth = 1 + (i % 3) * 0.8;
+        ctx.beginPath();
+        for (let x = 0; x <= size; x += 12) {
+          const y = baseY + Math.sin(x * freq + i * 0.3) * amp;
+          if (x === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function createFeltTexture() {
+      const size = 512;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Rich pub baize green base
+      ctx.fillStyle = '#1d5c3a';
+      ctx.fillRect(0, 0, size, size);
+
+      // Subtle wool fiber noise
+      const img = ctx.getImageData(0, 0, size, size);
+      const d = img.data;
+      for (let i = 0; i < d.length; i += 4) {
+        const n = (Math.random() - 0.5) * 18;
+        d[i] = Math.min(255, Math.max(0, d[i] + n * 0.7));
+        d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+        d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n * 0.8));
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Tiny cross-fiber flecks
+      for (let i = 0; i < 1600; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255, 255, 240, 0.035)' : 'rgba(6, 28, 16, 0.07)';
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        ctx.fillRect(x, y, 2 + Math.random() * 4, 1);
+      }
+
+      // Soft inner shadow vignette for realistic recessed tray look
+      const vig = ctx.createRadialGradient(size / 2, size / 2, size * 0.28, size / 2, size / 2, size * 0.7);
+      vig.addColorStop(0, 'rgba(255, 255, 255, 0.04)');
+      vig.addColorStop(1, 'rgba(6, 22, 13, 0.32)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, size, size);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTileFaceTexture(num, mode = 'front') {
+      const w = 256;
+      const h = 384;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      if (mode === 'front') {
+        // Warm sanded birch/maple wood face
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#f3e5c8');
+        bg.addColorStop(0.5, '#ead8b4');
+        bg.addColorStop(1, '#e1cba1');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Fine vertical wood grain
+        for (let i = 0; i < 48; i++) {
+          const x = (i / 48) * w;
+          ctx.strokeStyle = i % 3 === 0 ? 'rgba(130, 88, 44, 0.09)' : 'rgba(255, 248, 232, 0.14)';
+          ctx.lineWidth = 1 + (i % 3) * 0.6;
+          ctx.beginPath();
+          for (let y = 0; y <= h; y += 16) {
+            const dx = Math.sin(y * 0.02 + i * 0.5) * 2.2;
+            if (y === 0) ctx.moveTo(x + dx, y);
+            else ctx.lineTo(x + dx, y);
+          }
+          ctx.stroke();
+        }
+
+        // Subtle inset brass-tinted border
+        ctx.strokeStyle = 'rgba(128, 86, 36, 0.28)';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(18, 18, w - 36, h - 36);
+
+        // Bold classic serif/slab pub numeral
+        const fontSize = num >= 10 ? 132 : 162;
+        ctx.font = `900 ${fontSize}px Georgia, "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Crisp subtle bevel shadow
+        ctx.fillStyle = 'rgba(255, 250, 238, 0.7)';
+        ctx.fillText(String(num), w / 2 + 2, h / 2 + 4);
+        ctx.fillStyle = '#241811';
+        ctx.fillText(String(num), w / 2, h / 2 + 1);
+      } else {
+        // Back face (visible when tile is flipped SHUT!) — darker oiled walnut/oak
+        const bg = ctx.createLinearGradient(0, 0, w, h);
+        bg.addColorStop(0, '#785233');
+        bg.addColorStop(0.5, '#684429');
+        bg.addColorStop(1, '#5b3a22');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+
+        for (let i = 0; i < 44; i++) {
+          const x = (i / 44) * w;
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(30, 16, 8, 0.16)' : 'rgba(180, 132, 84, 0.09)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          for (let y = 0; y <= h; y += 16) {
+            const dx = Math.sin(y * 0.02 + i * 0.4) * 2;
+            if (y === 0) ctx.moveTo(x + dx, y);
+            else ctx.lineTo(x + dx, y);
+          }
+          ctx.stroke();
+        }
+
+        // Recessed brass-gold border & subtle muted numeral so you still know which slot is shut
+        ctx.strokeStyle = 'rgba(218, 174, 88, 0.25)';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(20, 20, w - 40, h - 40);
+
+        const fontSize = num >= 10 ? 96 : 112;
+        ctx.font = `800 ${fontSize}px Georgia, "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = 'rgba(235, 204, 148, 0.34)';
+        ctx.fillText(String(num), w / 2, h / 2);
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createTileTopEdgeTexture(num) {
+      // Crisp numeral on the top edge of standing tiles so top-down 2D view is crystal clear!
+      const w = 256;
+      const h = 128;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#efe0c0';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(128, 86, 36, 0.32)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, w - 16, h - 16);
+
+      ctx.font = `900 ${num >= 10 ? 78 : 88}px Georgia, "Times New Roman", serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#241811';
+      ctx.fillText(String(num), w / 2, h / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createDieFaceTexture(value) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, size, size);
+
+      const pipCoords = {
+        1: [[0.5, 0.5]],
+        2: [[0.27, 0.27], [0.73, 0.73]],
+        3: [[0.26, 0.26], [0.5, 0.5], [0.74, 0.74]],
+        4: [[0.27, 0.27], [0.73, 0.27], [0.27, 0.73], [0.73, 0.73]],
+        5: [[0.26, 0.26], [0.74, 0.26], [0.5, 0.5], [0.26, 0.74], [0.74, 0.74]],
+        6: [[0.27, 0.24], [0.73, 0.24], [0.27, 0.5], [0.73, 0.5], [0.27, 0.76], [0.73, 0.76]],
+      };
+
+      const isAce = value === 1;
+      const radius = isAce ? size * 0.135 : size * 0.092;
+      const mainColor = isAce ? '#b42323' : '#1e1916';
+      const innerColor = isAce ? '#d13636' : '#322b26';
+
+      for (const [nx, ny] of pipCoords[value]) {
+        const cx = nx * size;
+        const cy = ny * size;
+
+        // Subtle carved recess rim highlight
+        ctx.beginPath();
+        ctx.arc(cx + 1.5, cy + 2, radius + 2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.fill();
+
+        // Main pip body
+        const grad = ctx.createRadialGradient(cx - radius * 0.22, cy - radius * 0.22, radius * 0.1, cx, cy, radius);
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(1, mainColor);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. Game State & Configuration
+    // =========================================================================
+    const LAYOUT = {
+      feltY: 0.22,
+      wallT: 0.44,
+      wallH: 1.06,
+      backInnerZ: -2.62,
+      rodZ: -2.18,
+      rodY: 0.52,
+      dividerZ: -1.04,
+      dividerThick: 0.22,
+      dividerH: 0.40,
+      frontInnerZ: 2.86,
+      tileH: 1.22,
+      tileD: 0.16,
+      dieSize: 0.62,
+      angleUp: -0.18,
+      angleSelected: 0.34,
+      angleShut: 1.44,
+    };
+
+    const DIE_FACES = [
+      { normal: new THREE.Vector3(0, 1, 0), value: 1 },
+      { normal: new THREE.Vector3(0, -1, 0), value: 6 },
+      { normal: new THREE.Vector3(1, 0, 0), value: 3 },
+      { normal: new THREE.Vector3(-1, 0, 0), value: 4 },
+      { normal: new THREE.Vector3(0, 0, 1), value: 2 },
+      { normal: new THREE.Vector3(0, 0, -1), value: 5 },
+    ];
+
+    const state = {
+      tileCount: 9,             // 9 or 12
+      innerW: 8.2,
+      tiles: [],                // [{ num, shut, selected, pivot, mesh, materials, angle, shakeTime }]
+      dice: [],                 // [{ mesh, active, pos, vel, quat, angVel, settled, settleTimer, value }]
+      diceCount: 2,             // 1 or 2
+      phase: 'ready',           // 'ready' | 'rolling' | 'selecting' | 'over'
+      rollTotal: null,
+      rollValues: [],
+      rollsCount: 0,
+      hoveredTile: null,
+      hoveredTray: false,
+      soundEnabled: true,
+      viewMode: '3d',
+      cameraLocked: true,
+      celebrating: false,
+      celebrateTime: 0,
+    };
+
+    function getBestKey(count = state.tileCount) {
+      return `tactile_shut_the_box_best_${count}`;
+    }
+
+    function loadBestScore(count = state.tileCount) {
+      try {
+        const raw = localStorage.getItem(getBestKey(count));
+        if (raw === null) return null;
+        const n = parseInt(raw, 10);
+        return Number.isFinite(n) ? n : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function saveBestScore(score, count = state.tileCount) {
+      const prev = loadBestScore(count);
+      if (prev === null || score < prev) {
+        try {
+          localStorage.setItem(getBestKey(count), String(score));
+        } catch {
+          // ignore storage errors
+        }
+        return score;
+      }
+      return prev;
+    }
+
+    // =========================================================================
+    // 4. Three.js Scene, Cameras, Lighting & Controls
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+
+    const scene = new THREE.Scene();
+    const sceneFog = new THREE.Fog(0x271d15, 44, 98);
+    scene.background = new THREE.Color(0x271d15);
+    scene.fog = sceneFog;
+
+    const camera = new THREE.PerspectiveCamera(
+      38,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      120
+    );
+    const defaultViewDir = new THREE.Vector3(0, 14.2, 11.4).normalize();
+    const defaultTarget = new THREE.Vector3(0, 0.2, 0.05);
+    camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, 18.2);
+    camera.lookAt(defaultTarget);
+
+    const orthoCamera = new THREE.OrthographicCamera(-6, 6, 4, -4, 0.1, 60);
+    orthoCamera.position.set(0, 16, 0.1);
+    orthoCamera.up.set(0, 0, -1);
+    orthoCamera.lookAt(0, 0, 0.1);
+
+    let activeCamera = camera;
+
+    function fitPerspectiveCamera() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const boxOuterW = state.innerW + LAYOUT.wallT * 2;
+      const boxOuterD = (LAYOUT.frontInnerZ - LAYOUT.backInnerZ) + LAYOUT.wallT * 2;
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const halfTanV = Math.tan(vFov / 2);
+      const halfTanH = halfTanV * aspect;
+
+      // Ensure full wooden box width & depth fit comfortably on both portrait mobile and wide desktop
+      const padW = aspect < 0.85 ? 1.14 : 1.24;
+      const padD = aspect < 0.85 ? 1.55 : 1.48;
+      const distW = ((boxOuterW * padW) / 2) / halfTanH;
+      const distH = ((boxOuterD * padD) / 2) / halfTanV;
+      const dist = Math.max(distW, distH, 16.5);
+
+      camera.position.copy(defaultTarget).addScaledVector(defaultViewDir, dist);
+      controls.target.copy(defaultTarget);
+      controls.minDistance = Math.max(8.5, dist * 0.48);
+      controls.maxDistance = Math.max(28.0, dist * 1.65);
+      controls.update();
+    }
+
+    function updateOrthoFrustum() {
+      const aspect = window.innerWidth / window.innerHeight;
+      const boxOuterW = state.innerW + LAYOUT.wallT * 2;
+      const boxOuterD = (LAYOUT.frontInnerZ - LAYOUT.backInnerZ) + LAYOUT.wallT * 2;
+      const desiredW = boxOuterW * 1.34;
+      const desiredH = boxOuterD * 1.65;
+      let halfW;
+      let halfH;
+      if (desiredW / desiredH > aspect) {
+        halfW = desiredW / 2;
+        halfH = halfW / aspect;
+      } else {
+        halfH = desiredH / 2;
+        halfW = halfH * aspect;
+      }
+      orthoCamera.left = -halfW;
+      orthoCamera.right = halfW;
+      orthoCamera.top = halfH;
+      orthoCamera.bottom = -halfH;
+      orthoCamera.updateProjectionMatrix();
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enablePan = false;
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.maxPolarAngle = Math.PI / 2.25;
+    controls.minPolarAngle = 0.12;
+    controls.minDistance = 8.5;
+    controls.maxDistance = 26.0;
+    controls.target.set(0, 0.2, 0.05);
+    controls.update();
+
+    // Warm Pub Tabletop Lighting Rig
+    scene.add(new THREE.AmbientLight(0xfff4e2, 0.56));
+
+    const hemiLight = new THREE.HemisphereLight(0xfff8ec, 0x5c3e28, 0.55);
+    hemiLight.position.set(0, 14, 0);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight(0xfff9ee, 1.85);
+    keyLight.position.set(5.5, 13.5, 6.2);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.camera.near = 2;
+    keyLight.shadow.camera.far = 30;
+    const sb = 7.4;
+    keyLight.shadow.camera.left = -sb;
+    keyLight.shadow.camera.right = sb;
+    keyLight.shadow.camera.top = sb;
+    keyLight.shadow.camera.bottom = -sb;
+    keyLight.shadow.bias = -0.00045;
+    keyLight.shadow.normalBias = 0.02;
+    scene.add(keyLight);
+
+    const rimLight = new THREE.DirectionalLight(0xdbe8ff, 0.42);
+    rimLight.position.set(-6.5, 7.5, -5.5);
+    scene.add(rimLight);
+
+    // Shared Oak Tabletop
+    const oakTex = createOakDeskTexture();
+    oakTex.anisotropy = maxAnisotropy;
+    oakTex.repeat.set(5.2, 5.2);
+    const tableMesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({
+        map: oakTex,
+        roughness: 0.74,
+        metalness: 0.02,
+      })
+    );
+    tableMesh.rotation.x = -Math.PI / 2;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Shared Materials & Textures for the Box and Dice
+    const walnutTex = createWalnutTexture();
+    walnutTex.anisotropy = maxAnisotropy;
+    const feltTex = createFeltTexture();
+    feltTex.anisotropy = maxAnisotropy;
+
+    const walnutMat = new THREE.MeshStandardMaterial({
+      map: walnutTex,
+      roughness: 0.44,
+      metalness: 0.04,
+    });
+
+    const feltMat = new THREE.MeshStandardMaterial({
+      map: feltTex,
+      roughness: 0.94,
+      metalness: 0.0,
+    });
+
+    const brassMat = new THREE.MeshStandardMaterial({
+      color: 0xd4a442,
+      roughness: 0.28,
+      metalness: 0.82,
+    });
+
+    const dieBodyMat = new THREE.MeshStandardMaterial({
+      color: 0xf7f1e3,
+      roughness: 0.24,
+      metalness: 0.04,
+    });
+
+    const diePipTextures = {};
+    for (let v = 1; v <= 6; v++) {
+      const t = createDieFaceTexture(v);
+      t.anisotropy = maxAnisotropy;
+      diePipTextures[v] = t;
+    }
+
+    // =========================================================================
+    // 5. Box, Tiles & Dice Builder
+    // =========================================================================
+    let boxGroup = null;
+    let pickableTiles = [];
+    let trayPickMeshes = [];
+
+    function disposeBox() {
+      if (!boxGroup) return;
+      boxGroup.traverse((obj) => {
+        if (obj.isMesh) {
+          if (obj.geometry) obj.geometry.dispose();
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((m) => {
+            if (!m || m === walnutMat || m === feltMat || m === brassMat || m === dieBodyMat) return;
+            if (m.map && !Object.values(diePipTextures).includes(m.map)) {
+              m.map.dispose();
+            }
+            m.dispose();
+          });
+        }
+      });
+      scene.remove(boxGroup);
+      boxGroup = null;
+      pickableTiles = [];
+      trayPickMeshes = [];
+      state.tiles = [];
+      state.dice = [];
+    }
+
+    function createDieMesh() {
+      const s = LAYOUT.dieSize;
+      const half = s / 2;
+      const dieGroup = new THREE.Group();
+
+      const bodyGeo = new RoundedBoxGeometry(s, s, s, 4, 0.085);
+      const bodyMesh = new THREE.Mesh(bodyGeo, dieBodyMat);
+      bodyMesh.castShadow = true;
+      bodyMesh.receiveShadow = true;
+      bodyMesh.userData.isDiceTray = true;
+      dieGroup.add(bodyMesh);
+      trayPickMeshes.push(bodyMesh);
+
+      const faceSize = s * 0.84;
+      const faceGeo = new THREE.PlaneGeometry(faceSize, faceSize);
+      const offset = half + 0.0025;
+
+      const faceConfigs = [
+        { v: 1, pos: [0, offset, 0], rot: [-Math.PI / 2, 0, 0] },
+        { v: 6, pos: [0, -offset, 0], rot: [Math.PI / 2, 0, 0] },
+        { v: 3, pos: [offset, 0, 0], rot: [0, Math.PI / 2, 0] },
+        { v: 4, pos: [-offset, 0, 0], rot: [0, -Math.PI / 2, 0] },
+        { v: 2, pos: [0, 0, offset], rot: [0, 0, 0] },
+        { v: 5, pos: [0, 0, -offset], rot: [0, Math.PI, 0] },
+      ];
+
+      for (const fc of faceConfigs) {
+        const fMat = new THREE.MeshStandardMaterial({
+          map: diePipTextures[fc.v],
+          transparent: true,
+          roughness: 0.32,
+          metalness: 0.02,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+        });
+        const fMesh = new THREE.Mesh(faceGeo.clone(), fMat);
+        fMesh.position.set(...fc.pos);
+        fMesh.rotation.set(...fc.rot);
+        fMesh.userData.isDiceTray = true;
+        dieGroup.add(fMesh);
+      }
+      faceGeo.dispose();
+
+      return dieGroup;
+    }
+
+    function buildBox(tileCount) {
+      disposeBox();
+
+      state.tileCount = tileCount;
+      state.innerW = tileCount === 9 ? 8.2 : 9.1;
+      state.diceCount = 2;
+      state.phase = 'ready';
+      state.rollTotal = null;
+      state.rollValues = [];
+      state.rollsCount = 0;
+      state.hoveredTile = null;
+      state.hoveredTray = false;
+      state.celebrating = false;
+      state.celebrateTime = 0;
+
+      boxGroup = new THREE.Group();
+      scene.add(boxGroup);
+
+      const innerW = state.innerW;
+      const innerD = LAYOUT.frontInnerZ - LAYOUT.backInnerZ;
+      const centerZ = (LAYOUT.frontInnerZ + LAYOUT.backInnerZ) / 2;
+      const outerW = innerW + LAYOUT.wallT * 2;
+      const outerD = innerD + LAYOUT.wallT * 2;
+
+      // Solid wooden box floor base
+      const baseMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(outerW, LAYOUT.feltY, outerD, 2, 0.04),
+        walnutMat
+      );
+      baseMesh.position.set(0, LAYOUT.feltY / 2 + 0.005, centerZ);
+      baseMesh.castShadow = true;
+      baseMesh.receiveShadow = true;
+      boxGroup.add(baseMesh);
+
+      // Baize green felt floor lining
+      const feltMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(innerW + 0.02, 0.02, innerD + 0.02),
+        feltMat
+      );
+      feltMesh.position.set(0, LAYOUT.feltY + 0.005, centerZ);
+      feltMesh.receiveShadow = true;
+      feltMesh.userData.isDiceTray = true;
+      boxGroup.add(feltMesh);
+      trayPickMeshes.push(feltMesh);
+
+      // Four outer walnut walls (slightly rounded top edges)
+      const wallY = LAYOUT.wallH / 2 + 0.005;
+      const backWall = new THREE.Mesh(
+        new RoundedBoxGeometry(outerW, LAYOUT.wallH, LAYOUT.wallT, 2, 0.045),
+        walnutMat
+      );
+      backWall.position.set(0, wallY, LAYOUT.backInnerZ - LAYOUT.wallT / 2);
+      backWall.castShadow = true;
+      backWall.receiveShadow = true;
+      boxGroup.add(backWall);
+
+      const frontWall = new THREE.Mesh(
+        new RoundedBoxGeometry(outerW, LAYOUT.wallH, LAYOUT.wallT, 2, 0.045),
+        walnutMat
+      );
+      frontWall.position.set(0, wallY, LAYOUT.frontInnerZ + LAYOUT.wallT / 2);
+      frontWall.castShadow = true;
+      frontWall.receiveShadow = true;
+      boxGroup.add(frontWall);
+
+      const leftWall = new THREE.Mesh(
+        new RoundedBoxGeometry(LAYOUT.wallT, LAYOUT.wallH, innerD + 0.06, 2, 0.045),
+        walnutMat
+      );
+      leftWall.position.set(-innerW / 2 - LAYOUT.wallT / 2, wallY, centerZ);
+      leftWall.castShadow = true;
+      leftWall.receiveShadow = true;
+      boxGroup.add(leftWall);
+
+      const rightWall = new THREE.Mesh(
+        new RoundedBoxGeometry(LAYOUT.wallT, LAYOUT.wallH, innerD + 0.06, 2, 0.045),
+        walnutMat
+      );
+      rightWall.position.set(innerW / 2 + LAYOUT.wallT / 2, wallY, centerZ);
+      rightWall.castShadow = true;
+      rightWall.receiveShadow = true;
+      boxGroup.add(rightWall);
+
+      // Brass corner inlay plates on top of the 4 box corners
+      const cornerGeo = new THREE.BoxGeometry(LAYOUT.wallT * 0.62, 0.014, LAYOUT.wallT * 0.62);
+      const corners = [
+        [-innerW / 2 - LAYOUT.wallT / 2, LAYOUT.backInnerZ - LAYOUT.wallT / 2],
+        [innerW / 2 + LAYOUT.wallT / 2, LAYOUT.backInnerZ - LAYOUT.wallT / 2],
+        [-innerW / 2 - LAYOUT.wallT / 2, LAYOUT.frontInnerZ + LAYOUT.wallT / 2],
+        [innerW / 2 + LAYOUT.wallT / 2, LAYOUT.frontInnerZ + LAYOUT.wallT / 2],
+      ];
+      for (const [cx, cz] of corners) {
+        const plate = new THREE.Mesh(cornerGeo.clone(), brassMat);
+        plate.position.set(cx, LAYOUT.wallH + 0.008, cz);
+        boxGroup.add(plate);
+      }
+      cornerGeo.dispose();
+
+      // Internal wooden divider bar separating tile rack from dice rolling tray
+      const dividerMesh = new THREE.Mesh(
+        new RoundedBoxGeometry(innerW + 0.04, LAYOUT.dividerH, LAYOUT.dividerThick, 2, 0.03),
+        walnutMat
+      );
+      dividerMesh.position.set(0, LAYOUT.feltY + LAYOUT.dividerH / 2, LAYOUT.dividerZ);
+      dividerMesh.castShadow = true;
+      dividerMesh.receiveShadow = true;
+      boxGroup.add(dividerMesh);
+
+      // Subtle brass trim strip along the top of the divider bar
+      const trimMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(innerW - 0.1, 0.016, 0.045),
+        brassMat
+      );
+      trimMesh.position.set(0, LAYOUT.feltY + LAYOUT.dividerH + 0.002, LAYOUT.dividerZ);
+      boxGroup.add(trimMesh);
+
+      // Solid brass hinge rod running through all flip tiles
+      const rodMesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.048, 0.048, innerW + 0.14, 20),
+        brassMat
+      );
+      rodMesh.rotation.z = Math.PI / 2;
+      rodMesh.position.set(0, LAYOUT.rodY, LAYOUT.rodZ);
+      rodMesh.castShadow = true;
+      boxGroup.add(rodMesh);
+
+      // Brass end bushings where the rod seats into the left/right inner walls
+      const bushingGeo = new THREE.CylinderGeometry(0.09, 0.09, 0.06, 20);
+      [-1, 1].forEach((side) => {
+        const bush = new THREE.Mesh(bushingGeo.clone(), brassMat);
+        bush.rotation.z = Math.PI / 2;
+        bush.position.set(side * (innerW / 2 - 0.02), LAYOUT.rodY, LAYOUT.rodZ);
+        boxGroup.add(bush);
+      });
+      bushingGeo.dispose();
+
+      // Numbered Wooden Flip Tiles
+      const tileW = tileCount === 9 ? 0.78 : 0.65;
+      const tileGap = tileCount === 9 ? 0.08 : 0.07;
+      const step = tileW + tileGap;
+      const startX = -((tileCount - 1) * step) / 2;
+
+      for (let i = 1; i <= tileCount; i++) {
+        const pivot = new THREE.Group();
+        pivot.position.set(startX + (i - 1) * step, LAYOUT.rodY, LAYOUT.rodZ);
+        pivot.rotation.x = LAYOUT.angleUp;
+        boxGroup.add(pivot);
+
+        const frontTex = createTileFaceTexture(i, 'front');
+        const backTex = createTileFaceTexture(i, 'back');
+        const topTex = createTileTopEdgeTexture(i);
+        frontTex.anisotropy = maxAnisotropy;
+        backTex.anisotropy = maxAnisotropy;
+        topTex.anisotropy = maxAnisotropy;
+
+        const sideMat = new THREE.MeshStandardMaterial({
+          color: 0xdcc59a,
+          roughness: 0.52,
+          metalness: 0.02,
+        });
+        const topMat = new THREE.MeshStandardMaterial({
+          map: topTex,
+          roughness: 0.44,
+          metalness: 0.02,
+        });
+        const frontMat = new THREE.MeshStandardMaterial({
+          map: frontTex,
+          roughness: 0.42,
+          metalness: 0.02,
+        });
+        const backMat = new THREE.MeshStandardMaterial({
+          map: backTex,
+          roughness: 0.56,
+          metalness: 0.04,
+        });
+
+        // BoxGeometry material order: [+X, -X, +Y (top), -Y (bottom), +Z (front), -Z (back)]
+        const materials = [sideMat, sideMat, topMat, sideMat, frontMat, backMat];
+        const tileGeo = new THREE.BoxGeometry(tileW, LAYOUT.tileH, LAYOUT.tileD);
+        const tileMesh = new THREE.Mesh(tileGeo, materials);
+        // Hinge passes near bottom of tile so it flips cleanly over the divider bar
+        tileMesh.position.set(0, LAYOUT.tileH / 2 - 0.14, 0);
+        tileMesh.castShadow = true;
+        tileMesh.receiveShadow = true;
+        tileMesh.userData.tileNum = i;
+        pivot.add(tileMesh);
+        pickableTiles.push(tileMesh);
+
+        // Small brass hinge collar at bottom of tile
+        const collar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.068, 0.068, tileW * 0.42, 16),
+          brassMat
+        );
+        collar.rotation.z = Math.PI / 2;
+        collar.position.set(0, 0, 0);
+        pivot.add(collar);
+
+        state.tiles.push({
+          num: i,
+          shut: false,
+          selected: false,
+          pivot,
+          mesh: tileMesh,
+          materials: [frontMat, topMat, sideMat],
+          angle: LAYOUT.angleUp,
+          angVel: 0,
+          shakeTime: 0,
+          clackPlayed: false,
+        });
+      }
+
+      // Two Physics-Tumbled Dice resting in the baize tray
+      const restY = LAYOUT.feltY + 0.015 + LAYOUT.dieSize / 2;
+      const startPositions = [
+        new THREE.Vector3(-0.75, restY, 0.95),
+        new THREE.Vector3(0.75, restY, 0.95),
+      ];
+      for (let d = 0; d < 2; d++) {
+        const mesh = createDieMesh();
+        mesh.position.copy(startPositions[d]);
+        const initQuat = new THREE.Quaternion().setFromEuler(
+          new THREE.Euler(0, d === 0 ? 0.25 : -0.32, 0)
+        );
+        mesh.quaternion.copy(initQuat);
+        boxGroup.add(mesh);
+
+        state.dice.push({
+          mesh,
+          active: true,
+          pos: startPositions[d].clone(),
+          vel: new THREE.Vector3(),
+          quat: initQuat.clone(),
+          angVel: new THREE.Vector3(),
+          settled: true,
+          settleTimer: 0,
+          value: 1,
+        });
+      }
+
+      fitPerspectiveCamera();
+      updateOrthoFrustum();
+      syncHUD();
+      hideResultOverlay();
+    }
+
+    // =========================================================================
+    // 6. Rigid-Body 3D Dice Physics (Corner Bounce + Wall + Die-to-Die)
+    // =========================================================================
+    const GRAVITY = -26.0;
+    const HALF_DIE = LAYOUT.dieSize / 2;
+    const DIE_CORNERS = [];
+    for (const sx of [-1, 1]) {
+      for (const sy of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          DIE_CORNERS.push(new THREE.Vector3(sx * HALF_DIE, sy * HALF_DIE, sz * HALF_DIE));
+        }
+      }
+    }
+
+    const _worldCorner = new THREE.Vector3();
+    const _rel = new THREE.Vector3();
+    const _vPoint = new THREE.Vector3();
+    const _tmpCross = new THREE.Vector3();
+    const _tmpNormal = new THREE.Vector3();
+    const _deltaQ = new THREE.Quaternion();
+    const _targetQ = new THREE.Quaternion();
+    const _upVec = new THREE.Vector3(0, 1, 0);
+
+    function getTopFaceInfo(quat) {
+      let bestDot = -Infinity;
+      let bestFace = DIE_FACES[0];
+      let bestWorldNormal = new THREE.Vector3(0, 1, 0);
+      for (const f of DIE_FACES) {
+        _tmpNormal.copy(f.normal).applyQuaternion(quat);
+        if (_tmpNormal.y > bestDot) {
+          bestDot = _tmpNormal.y;
+          bestFace = f;
+          bestWorldNormal.copy(_tmpNormal);
+        }
+      }
+      return { value: bestFace.value, worldNormal: bestWorldNormal, alignment: bestDot };
+    }
+
+    function launchDice() {
+      const count = state.diceCount;
+      const minX = -state.innerW / 2 + HALF_DIE + 0.35;
+      const maxX = state.innerW / 2 - HALF_DIE - 0.35;
+
+      for (let i = 0; i < 2; i++) {
+        const die = state.dice[i];
+        die.active = i < count;
+        die.mesh.visible = die.active;
+        if (!die.active) {
+          die.settled = true;
+          continue;
+        }
+
+        // Launch from left or right edge of the tray with lively tumble & spin
+        const fromLeft = i === 0 ? Math.random() < 0.5 : state.dice[0].vel.x < 0;
+        const startX = count === 1
+          ? (Math.random() - 0.5) * 2.2
+          : (i === 0 ? -2.2 - Math.random() * 0.9 : 2.2 + Math.random() * 0.9);
+        const clampedX = Math.max(minX, Math.min(maxX, startX));
+
+        die.pos.set(
+          clampedX,
+          LAYOUT.feltY + 2.1 + Math.random() * 0.65 + i * 0.25,
+          1.45 + (Math.random() - 0.5) * 0.85
+        );
+
+        const targetVx = count === 1
+          ? (Math.random() - 0.5) * 6.5
+          : (i === 0 ? 3.2 + Math.random() * 3.0 : -3.2 - Math.random() * 3.0);
+
+        die.vel.set(
+          targetVx + (fromLeft ? 0.6 : -0.6),
+          -1.0 - Math.random() * 1.4,
+          -2.4 - Math.random() * 3.2
+        );
+
+        die.quat.setFromEuler(
+          new THREE.Euler(
+            Math.random() * Math.PI * 2,
+            Math.random() * Math.PI * 2,
+            Math.random() * Math.PI * 2
+          )
+        );
+
+        die.angVel.set(
+          (Math.random() - 0.5) * 22,
+          (Math.random() - 0.5) * 18,
+          (Math.random() - 0.5) * 22
+        );
+        // Guarantee strong initial tumble
+        if (die.angVel.length() < 11) {
+          die.angVel.normalize().multiplyScalar(14);
+        }
+
+        die.settled = false;
+        die.settleTimer = 0;
+        die.mesh.position.copy(die.pos);
+        die.mesh.quaternion.copy(die.quat);
+      }
+    }
+
+    function stepDicePhysics(dt) {
+      if (state.phase !== 'rolling') return;
+
+      const subSteps = 4;
+      const h = dt / subSteps;
+      const floorY = LAYOUT.feltY + 0.015;
+      const minX = -state.innerW / 2 + 0.03;
+      const maxX = state.innerW / 2 - 0.03;
+      const minZ = LAYOUT.dividerZ + LAYOUT.dividerThick / 2 + 0.03;
+      const maxZ = LAYOUT.frontInnerZ - 0.03;
+      const invInertia = 1.0 / ((1 / 6) * LAYOUT.dieSize * LAYOUT.dieSize);
+
+      for (let s = 0; s < subSteps; s++) {
+        for (const die of state.dice) {
+          if (!die.active || die.settled) continue;
+
+          // Gravity + mild air damping
+          die.vel.y += GRAVITY * h;
+          die.vel.multiplyScalar(1 - 0.14 * h);
+          die.angVel.multiplyScalar(1 - 0.45 * h);
+
+          // Integrate linear & angular motion
+          die.pos.addScaledVector(die.vel, h);
+          const wLen = die.angVel.length();
+          if (wLen > 0.0001) {
+            _tmpNormal.copy(die.angVel).divideScalar(wLen);
+            _deltaQ.setFromAxisAngle(_tmpNormal, wLen * h);
+            die.quat.premultiply(_deltaQ).normalize();
+          }
+
+          // Floor corner contacts (baize felt — damped bounce, high friction)
+          let deepestPen = 0;
+          let hitFloor = false;
+          let maxFloorImpact = 0;
+
+          for (const c of DIE_CORNERS) {
+            _rel.copy(c).applyQuaternion(die.quat);
+            _worldCorner.copy(die.pos).add(_rel);
+            const pen = floorY - _worldCorner.y;
+            if (pen > 0) {
+              hitFloor = true;
+              if (pen > deepestPen) deepestPen = pen;
+
+              // Velocity at corner: v + w x r
+              _tmpCross.crossVectors(die.angVel, _rel);
+              _vPoint.copy(die.vel).add(_tmpCross);
+
+              if (_vPoint.y < 0) {
+                const impact = -_vPoint.y;
+                if (impact > maxFloorImpact) maxFloorImpact = impact;
+
+                const restitution = impact > 1.4 ? 0.36 : 0.06;
+                // Effective mass along Y at corner
+                _tmpCross.crossVectors(_rel, _upVec);
+                const kNorm = 1 + invInertia * _tmpCross.lengthSq();
+                const jn = (-(1 + restitution) * _vPoint.y) / kNorm;
+
+                die.vel.y += jn;
+                // Torque = r x (0, jn, 0)
+                die.angVel.x += (_rel.z * -jn) * invInertia * 0.45;
+                die.angVel.z += (_rel.x * jn) * invInertia * 0.45;
+
+                // Tangential felt friction
+                const friction = 0.42;
+                const jtX = -_vPoint.x * friction * 0.25;
+                const jtZ = -_vPoint.z * friction * 0.25;
+                die.vel.x += jtX;
+                die.vel.z += jtZ;
+                die.angVel.x += (_rel.y * -jtZ) * invInertia * 0.35;
+                die.angVel.z += (_rel.y * jtX) * invInertia * 0.35;
+              }
+            }
+          }
+
+          if (hitFloor) {
+            die.pos.y += deepestPen;
+            if (maxFloorImpact > 1.15) {
+              soundFX.playDieBounce(Math.min(1, maxFloorImpact / 8), 'felt');
+            }
+            // Extra rolling friction on felt
+            die.vel.x *= 1 - 3.4 * h;
+            die.vel.z *= 1 - 3.4 * h;
+            die.angVel.multiplyScalar(1 - 3.6 * h);
+          }
+
+          // Four wooden tray wall collisions
+          const walls = [
+            { axis: 'x', limit: minX, sign: 1 },
+            { axis: 'x', limit: maxX, sign: -1 },
+            { axis: 'z', limit: minZ, sign: 1 },
+            { axis: 'z', limit: maxZ, sign: -1 },
+          ];
+          for (const w of walls) {
+            let maxPen = 0;
+            for (const c of DIE_CORNERS) {
+              _rel.copy(c).applyQuaternion(die.quat);
+              const coord = die.pos[w.axis] + _rel[w.axis];
+              const pen = w.sign > 0 ? w.limit - coord : coord - w.limit;
+              if (pen > maxPen) maxPen = pen;
+            }
+            if (maxPen > 0) {
+              die.pos[w.axis] += w.sign * maxPen;
+              const vn = die.vel[w.axis] * w.sign;
+              if (vn < 0) {
+                const impact = -vn;
+                die.vel[w.axis] = -die.vel[w.axis] * 0.56;
+                // Add slight spin from wall grazing
+                die.angVel.y += (Math.random() - 0.5) * impact * 0.9;
+                if (impact > 0.9) {
+                  soundFX.playDieBounce(Math.min(1, impact / 7), 'wall');
+                }
+              }
+            }
+          }
+        }
+
+        // Die-to-die elastic collision
+        if (state.diceCount === 2) {
+          const d0 = state.dice[0];
+          const d1 = state.dice[1];
+          if (d0.active && d1.active) {
+            const diff = _rel.subVectors(d1.pos, d0.pos);
+            const dist = diff.length();
+            const minDist = LAYOUT.dieSize * 1.06;
+            if (dist > 0.0001 && dist < minDist) {
+              const n = diff.divideScalar(dist);
+              const overlap = minDist - dist;
+              d0.pos.addScaledVector(n, -overlap * 0.5);
+              d1.pos.addScaledVector(n, overlap * 0.5);
+
+              // Prevent one die from resting cocked on top of the other
+              if (Math.abs(n.y) > 0.65) {
+                const kickX = (Math.random() - 0.5) * 1.8;
+                const kickZ = (Math.random() - 0.5) * 1.8;
+                d0.vel.x -= kickX;
+                d1.vel.x += kickX;
+                d0.vel.z -= kickZ;
+                d1.vel.z += kickZ;
+              }
+
+              const relVel = _vPoint.subVectors(d1.vel, d0.vel);
+              const velAlong = relVel.dot(n);
+              if (velAlong < 0) {
+                const j = -(1 + 0.58) * velAlong * 0.5;
+                d0.vel.addScaledVector(n, -j);
+                d1.vel.addScaledVector(n, j);
+                d0.angVel.x += (Math.random() - 0.5) * Math.abs(velAlong) * 1.4;
+                d1.angVel.z += (Math.random() - 0.5) * Math.abs(velAlong) * 1.4;
+                if (Math.abs(velAlong) > 0.8) {
+                  soundFX.playDieBounce(Math.min(1, Math.abs(velAlong) / 7), 'die');
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // Check settling & gentle flat-face alignment
+      let allSettled = true;
+      for (const die of state.dice) {
+        if (!die.active) continue;
+
+        const speed = die.vel.length();
+        const spin = die.angVel.length();
+        const nearFloor = die.pos.y <= floorY + HALF_DIE + 0.14;
+
+        if (!die.settled) {
+          if (nearFloor && speed < 0.45 && spin < 2.2) {
+            // Gently torque toward nearest flat face
+            const faceInfo = getTopFaceInfo(die.quat);
+            if (faceInfo.alignment < 0.9999) {
+              _targetQ.setFromUnitVectors(faceInfo.worldNormal, _upVec);
+              _targetQ.multiply(die.quat);
+              die.quat.slerp(_targetQ, Math.min(1, dt * 14));
+            }
+            die.vel.multiplyScalar(Math.max(0, 1 - dt * 10));
+            die.angVel.multiplyScalar(Math.max(0, 1 - dt * 12));
+            die.settleTimer += dt;
+
+            if (die.settleTimer > 0.28 || (speed < 0.06 && spin < 0.25 && faceInfo.alignment > 0.996)) {
+              const finalFace = getTopFaceInfo(die.quat);
+              _targetQ.setFromUnitVectors(finalFace.worldNormal, _upVec);
+              die.quat.premultiply(_targetQ).normalize();
+              die.pos.y = floorY + HALF_DIE;
+              die.vel.set(0, 0, 0);
+              die.angVel.set(0, 0, 0);
+              die.settled = true;
+              die.value = finalFace.value;
+            }
+          } else {
+            die.settleTimer = 0;
+          }
+        }
+
+        die.mesh.position.copy(die.pos);
+        die.mesh.quaternion.copy(die.quat);
+
+        if (!die.settled) allSettled = false;
+      }
+
+      if (allSettled) {
+        onDiceSettled();
+      }
+    }
+
+    // =========================================================================
+    // 7. Game Rules, Subset-Sum Solver & Turn Flow
+    // =========================================================================
+    function getOpenTiles() {
+      return state.tiles.filter((t) => !t.shut);
+    }
+
+    function getRemainingScore() {
+      return getOpenTiles().reduce((acc, t) => acc + t.num, 0);
+    }
+
+    function getSelectedTiles() {
+      return state.tiles.filter((t) => !t.shut && t.selected);
+    }
+
+    function getSelectedSum() {
+      return getSelectedTiles().reduce((acc, t) => acc + t.num, 0);
+    }
+
+    function canUseOneDie() {
+      // Classic rule: once all tiles > 6 (7..9 or 7..12) are shut, player may roll 1 die
+      return state.tiles.every((t) => t.num <= 6 || t.shut);
+    }
+
+    function canMakeSum(nums, target) {
+      if (target === 0) return true;
+      if (target < 0) return false;
+      const dp = new Array(target + 1).fill(false);
+      dp[0] = true;
+      for (const n of nums) {
+        for (let s = target; s >= n; s--) {
+          if (dp[s - n]) dp[s] = true;
+        }
+      }
+      return dp[target];
+    }
+
+    function startRoll() {
+      if (state.phase !== 'ready') return;
+      soundFX.ensureContext();
+
+      // Auto-switch to 1 die if remaining sum <= 6 and player hasn't explicitly forced 2,
+      // or enforce 2 dice if tiles > 6 are still open
+      if (!canUseOneDie()) {
+        state.diceCount = 2;
+      }
+
+      state.phase = 'rolling';
+      state.rollTotal = null;
+      state.rollValues = [];
+      state.rollsCount++;
+      state.tiles.forEach((t) => {
+        t.selected = false;
+      });
+
+      soundFX.playDiceShake();
+      launchDice();
+      syncHUD();
+    }
+
+    function onDiceSettled() {
+      const activeDice = state.dice.filter((d) => d.active);
+      state.rollValues = activeDice.map((d) => d.value);
+      state.rollTotal = state.rollValues.reduce((a, b) => a + b, 0);
+
+      const openNums = getOpenTiles().map((t) => t.num);
+      const playable = canMakeSum(openNums, state.rollTotal);
+
+      if (!playable) {
+        state.phase = 'over';
+        const finalScore = getRemainingScore();
+        saveBestScore(finalScore);
+        soundFX.playBust();
+        syncHUD();
+        setTimeout(() => {
+          if (state.phase === 'over') showResultOverlay(false);
+        }, 620);
+        return;
+      }
+
+      state.phase = 'selecting';
+      syncHUD();
+    }
+
+    function handleTileClick(tileNum) {
+      if (state.phase !== 'selecting') {
+        if (state.phase === 'ready') {
+          startRoll();
+        }
+        return;
+      }
+
+      const tile = state.tiles[tileNum - 1];
+      if (!tile || tile.shut) return;
+
+      if (tile.selected) {
+        tile.selected = false;
+        soundFX.playTileSelect(false);
+        syncHUD();
+        return;
+      }
+
+      const currentSum = getSelectedSum();
+      const nextSum = currentSum + tile.num;
+
+      if (nextSum > state.rollTotal) {
+        tile.shakeTime = 0.28;
+        soundFX.playInvalid();
+        setStatus(`Too high! Need ${state.rollTotal - currentSum} more to match ${state.rollTotal}`, 'warn');
+        return;
+      }
+
+      tile.selected = true;
+      soundFX.playTileSelect(true);
+
+      if (nextSum === state.rollTotal) {
+        commitSelectedTiles();
+      } else {
+        syncHUD();
+      }
+    }
+
+    function commitSelectedTiles() {
+      const chosen = getSelectedTiles();
+      chosen.forEach((tile, idx) => {
+        tile.shut = true;
+        tile.selected = false;
+        tile.clackPlayed = false;
+        // Slight stagger velocity for satisfying wooden cascade
+        tile.angVel = 5.5 + idx * 0.4;
+        soundFX.playTileClack(0.06 + idx * 0.055, idx);
+      });
+
+      const remaining = getRemainingScore();
+      if (remaining === 0) {
+        // SHUT THE BOX!
+        state.phase = 'over';
+        state.celebrating = true;
+        state.celebrateTime = 0;
+        saveBestScore(0);
+        soundFX.playWinChord();
+        syncHUD();
+        setTimeout(() => {
+          if (state.phase === 'over') showResultOverlay(true);
+        }, 720);
+        return;
+      }
+
+      // If all tiles > 6 are now shut and remaining <= 6, default to 1 die for convenience
+      if (canUseOneDie() && remaining <= 6) {
+        state.diceCount = 1;
+      }
+
+      state.phase = 'ready';
+      syncHUD();
+    }
+
+    // =========================================================================
+    // 8. HUD & Overlay Sync
+    // =========================================================================
+    const brandBadgeEl = document.getElementById('brand-badge');
+    const scoreDisplayEl = document.getElementById('score-display');
+    const rollDisplayEl = document.getElementById('roll-display');
+    const rollsCountEl = document.getElementById('rolls-count');
+    const bestDisplayEl = document.getElementById('best-display');
+    const statusPillEl = document.getElementById('status-pill');
+    const statusTextEl = document.getElementById('status-text');
+    const hintPill = document.getElementById('hint-pill');
+
+    const variant9Btn = document.getElementById('variant-9');
+    const variant12Btn = document.getElementById('variant-12');
+    const dice2Btn = document.getElementById('dice-2');
+    const dice1Btn = document.getElementById('dice-1');
+    const rollBtn = document.getElementById('btn-roll');
+
+    const resultOverlay = document.getElementById('result-overlay');
+    const resultTag = document.getElementById('result-tag');
+    const resultTitle = document.getElementById('result-title');
+    const resultSubtitle = document.getElementById('result-subtitle');
+    const resScore = document.getElementById('res-score');
+    const resShut = document.getElementById('res-shut');
+    const resBest = document.getElementById('res-best');
+
+    function setStatus(text, tone = '') {
+      statusTextEl.textContent = text;
+      statusPillEl.classList.remove('match', 'warn');
+      if (tone) statusPillEl.classList.add(tone);
+    }
+
+    function syncHUD() {
+      const score = getRemainingScore();
+      const best = loadBestScore();
+      const oneDieAllowed = canUseOneDie();
+
+      brandBadgeEl.textContent = String(state.tileCount);
+      scoreDisplayEl.textContent = String(score);
+      rollDisplayEl.textContent = state.rollTotal !== null ? String(state.rollTotal) : '—';
+      rollsCountEl.textContent = String(state.rollsCount);
+      bestDisplayEl.textContent = best !== null ? String(best) : '—';
+
+      variant9Btn.classList.toggle('active', state.tileCount === 9);
+      variant12Btn.classList.toggle('active', state.tileCount === 12);
+
+      dice1Btn.disabled = !oneDieAllowed || state.phase === 'rolling';
+      dice2Btn.disabled = state.phase === 'rolling';
+      dice1Btn.classList.toggle('active', state.diceCount === 1);
+      dice2Btn.classList.toggle('active', state.diceCount === 2);
+
+      rollBtn.disabled = state.phase !== 'ready';
+      rollBtn.textContent = state.diceCount === 1 ? 'Roll 1 Die' : 'Roll Dice';
+
+      if (state.phase === 'ready') {
+        if (state.rollsCount === 0) {
+          setStatus('Roll the dice to begin');
+        } else if (oneDieAllowed && state.diceCount === 1) {
+          setStatus('Tiles 7+ shut! Ready to roll 1 die (or switch to 2)');
+        } else {
+          setStatus('Nice flip! Roll again');
+        }
+      } else if (state.phase === 'rolling') {
+        setStatus('Rolling...');
+      } else if (state.phase === 'selecting') {
+        const selSum = getSelectedSum();
+        const diceBreakdown = state.rollValues.length === 2
+          ? `${state.rollValues[0]} + ${state.rollValues[1]} = ${state.rollTotal}`
+          : `Rolled ${state.rollTotal}`;
+        if (selSum === 0) {
+          setStatus(`${diceBreakdown} — flip tiles summing to ${state.rollTotal}`, 'match');
+        } else {
+          setStatus(`${diceBreakdown} — selected ${selSum} / ${state.rollTotal} (need ${state.rollTotal - selSum})`, 'match');
+        }
+      } else if (state.phase === 'over') {
+        if (score === 0) {
+          setStatus('SHUT THE BOX! Perfect 0 score!', 'match');
+        } else {
+          setStatus(`No tiles sum to ${state.rollTotal} — Final score: ${score}`, 'warn');
+        }
+      }
+    }
+
+    function showResultOverlay(isShutTheBox) {
+      const score = getRemainingScore();
+      const shutCount = state.tiles.filter((t) => t.shut).length;
+      const best = loadBestScore();
+
+      if (isShutTheBox) {
+        resultTag.textContent = 'Perfect Game!';
+        resultTag.classList.add('gold');
+        resultTitle.textContent = 'Shut the Box!';
+        resultSubtitle.textContent = `Every single tile from 1 to ${state.tileCount} flipped shut in ${state.rollsCount} rolls!`;
+      } else {
+        resultTag.textContent = score <= 5 ? 'So Close!' : 'Box Closed';
+        resultTag.classList.remove('gold');
+        resultTitle.textContent = `Score: ${score}`;
+        resultSubtitle.textContent = `Rolled ${state.rollTotal} with no matching open tiles left. Lower score wins!`;
+      }
+
+      resScore.textContent = String(score);
+      resShut.textContent = `${shutCount}/${state.tileCount}`;
+      resBest.textContent = best !== null ? String(best) : String(score);
+      resultOverlay.classList.add('visible');
+    }
+
+    function hideResultOverlay() {
+      resultOverlay.classList.remove('visible');
+    }
+
+    // =========================================================================
+    // 9. Pointer, Keyboard & HUD Interactions
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    let pointerDownPos = null;
+    let isOrbitDragging = false;
+
+    function raycastScene(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNdc, activeCamera);
+
+      const tileHits = raycaster.intersectObjects(pickableTiles, false);
+      if (tileHits.length > 0) {
+        return { kind: 'tile', tileNum: tileHits[0].object.userData.tileNum };
+      }
+
+      const trayHits = raycaster.intersectObjects(trayPickMeshes, false);
+      if (trayHits.length > 0) {
+        return { kind: 'tray' };
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      soundFX.ensureContext();
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      isOrbitDragging = false;
+      if (state.viewMode === '3d' && !state.cameraLocked) {
+        container.classList.add('grabbing');
+      }
+      if (hintPill) hintPill.style.opacity = '0';
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (pointerDownPos) {
+        if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) {
+          isOrbitDragging = true;
+        }
+      }
+
+      if (e.pointerType === 'mouse' && !isOrbitDragging) {
+        const hit = raycastScene(e.clientX, e.clientY);
+        if (hit && hit.kind === 'tile') {
+          const t = state.tiles[hit.tileNum - 1];
+          if (t && !t.shut && state.phase === 'selecting') {
+            state.hoveredTile = hit.tileNum;
+            state.hoveredTray = false;
+            container.classList.add('pointer');
+            return;
+          }
+        } else if (hit && hit.kind === 'tray' && state.phase === 'ready') {
+          state.hoveredTile = null;
+          state.hoveredTray = true;
+          container.classList.add('pointer');
+          return;
+        }
+        state.hoveredTile = null;
+        state.hoveredTray = false;
+        container.classList.remove('pointer');
+      }
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      container.classList.remove('grabbing');
+      if (!pointerDownPos) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      pointerDownPos = null;
+
+      const tapThreshold = state.viewMode === '2d' || state.cameraLocked ? 16 : 8;
+      if (dist <= tapThreshold) {
+        const hit = raycastScene(e.clientX, e.clientY);
+        if (hit && hit.kind === 'tile') {
+          handleTileClick(hit.tileNum);
+        } else if (hit && hit.kind === 'tray' && state.phase === 'ready') {
+          startRoll();
+        }
+      }
+      isOrbitDragging = false;
+    });
+
+    renderer.domElement.addEventListener('pointerleave', () => {
+      state.hoveredTile = null;
+      state.hoveredTray = false;
+      container.classList.remove('pointer');
+      container.classList.remove('grabbing');
+    });
+
+    // Keyboard shortcuts: Space/R to roll, 1-9 (0=10, -=11, ==12) to toggle tiles, Escape to clear
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      const k = e.key.toLowerCase();
+
+      if (k === ' ' || k === 'r') {
+        e.preventDefault();
+        if (state.phase === 'ready') {
+          startRoll();
+        } else if (state.phase === 'over' && resultOverlay.classList.contains('visible')) {
+          buildBox(state.tileCount);
+        }
+      } else if (k === 'escape') {
+        if (state.phase === 'selecting') {
+          state.tiles.forEach((t) => { t.selected = false; });
+          soundFX.playTileSelect(false);
+          syncHUD();
+        }
+      } else if (k >= '1' && k <= '9') {
+        handleTileClick(parseInt(k, 10));
+      } else if (k === '0' && state.tileCount >= 10) {
+        handleTileClick(10);
+      } else if (k === '-' && state.tileCount >= 11) {
+        handleTileClick(11);
+      } else if (k === '=' && state.tileCount >= 12) {
+        handleTileClick(12);
+      }
+    });
+
+    // View Mode & Camera Lock Wiring
+    const view3dBtn = document.getElementById('view-3d');
+    const view2dBtn = document.getElementById('view-2d');
+    const camLockBtn = document.getElementById('btn-cam-lock');
+    const camLockIcon = document.getElementById('cam-lock-icon');
+    const camLockLabel = document.getElementById('cam-lock-label');
+
+    function syncCameraState() {
+      const is2D = state.viewMode === '2d';
+      activeCamera = is2D ? orthoCamera : camera;
+      controls.enabled = !is2D && !state.cameraLocked;
+      scene.fog = is2D ? null : sceneFog;
+
+      view3dBtn.classList.toggle('active', !is2D);
+      view2dBtn.classList.toggle('active', is2D);
+
+      const effectivelyLocked = is2D || state.cameraLocked;
+      container.classList.toggle('locked', effectivelyLocked);
+      camLockBtn.disabled = is2D;
+      camLockBtn.classList.toggle('active-toggle', !is2D && state.cameraLocked);
+      camLockIcon.innerHTML = effectivelyLocked ? '&#128274;' : '&#128275;';
+      camLockLabel.textContent = effectivelyLocked ? 'Locked' : 'Lock';
+
+      if (is2D) updateOrthoFrustum();
+    }
+
+    view3dBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode !== '3d') {
+        state.viewMode = '3d';
+        syncCameraState();
+      }
+    });
+
+    view2dBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode !== '2d') {
+        state.viewMode = '2d';
+        syncCameraState();
+      }
+    });
+
+    camLockBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.viewMode === '2d') return;
+      state.cameraLocked = !state.cameraLocked;
+      syncCameraState();
+    });
+
+    variant9Btn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.tileCount !== 9) buildBox(9);
+    });
+
+    variant12Btn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.tileCount !== 12) buildBox(12);
+    });
+
+    dice2Btn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (state.phase === 'rolling') return;
+      state.diceCount = 2;
+      state.dice[1].active = true;
+      state.dice[1].mesh.visible = true;
+      syncHUD();
+    });
+
+    dice1Btn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      if (!canUseOneDie() || state.phase === 'rolling') return;
+      state.diceCount = 1;
+      state.dice[1].active = false;
+      state.dice[1].mesh.visible = false;
+      syncHUD();
+    });
+
+    rollBtn.addEventListener('click', () => startRoll());
+
+    document.getElementById('btn-new').addEventListener('click', () => {
+      soundFX.ensureContext();
+      buildBox(state.tileCount);
+      soundFX.playTileClack(0, 0);
+    });
+
+    document.getElementById('btn-res-close').addEventListener('click', () => {
+      hideResultOverlay();
+    });
+
+    document.getElementById('btn-res-new').addEventListener('click', () => {
+      soundFX.ensureContext();
+      buildBox(state.tileCount);
+      soundFX.playTileClack(0, 0);
+    });
+
+    const soundBtn = document.getElementById('btn-sound');
+    const soundIcon = document.getElementById('sound-icon');
+    soundBtn.addEventListener('click', () => {
+      soundFX.ensureContext();
+      state.soundEnabled = !state.soundEnabled;
+      soundBtn.classList.toggle('muted', !state.soundEnabled);
+      soundIcon.innerHTML = state.soundEnabled ? '&#128266;' : '&#128263;';
+      if (state.soundEnabled) soundFX.playTileSelect(true);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      if (state.cameraLocked) fitPerspectiveCamera();
+      updateOrthoFrustum();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 10. Animation Loop
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      if (state.viewMode === '3d') {
+        controls.update();
+      }
+
+      // Step 3D rigid-body dice physics
+      stepDicePhysics(dt);
+
+      if (state.celebrating) {
+        state.celebrateTime += dt;
+      }
+
+      // Animate flip tiles (spring hinge rotation + golden highlight + invalid shake)
+      const smooth = 1 - Math.exp(-15 * dt);
+      for (const tile of state.tiles) {
+        let targetAngle = LAYOUT.angleUp;
+        if (tile.shut) {
+          targetAngle = LAYOUT.angleShut;
+        } else if (tile.selected) {
+          targetAngle = LAYOUT.angleSelected;
+        } else if (state.hoveredTile === tile.num && state.phase === 'selecting') {
+          targetAngle = LAYOUT.angleUp + 0.14;
+        }
+
+        if (tile.shut) {
+          // Springy hinge flip with tiny bounce on the divider bar
+          const diff = targetAngle - tile.angle;
+          tile.angVel += diff * 135 * dt;
+          tile.angVel *= Math.exp(-12 * dt);
+          tile.angle += tile.angVel * dt;
+          if (tile.angle > LAYOUT.angleShut + 0.03) {
+            tile.angle = LAYOUT.angleShut;
+            tile.angVel = -Math.abs(tile.angVel) * 0.24;
+          }
+        } else {
+          tile.angle += (targetAngle - tile.angle) * smooth;
+          tile.angVel = 0;
+        }
+
+        let shakeOffset = 0;
+        if (tile.shakeTime > 0) {
+          tile.shakeTime = Math.max(0, tile.shakeTime - dt);
+          shakeOffset = Math.sin(tile.shakeTime * 55) * 0.09 * (tile.shakeTime / 0.28);
+        }
+
+        tile.pivot.rotation.x = tile.angle;
+        tile.pivot.rotation.z = shakeOffset;
+
+        // Warm brass highlight on selected/hovered open tiles
+        const isSel = !tile.shut && tile.selected;
+        const isHov = !tile.shut && !tile.selected && state.hoveredTile === tile.num && state.phase === 'selecting';
+        const targetEmissive = isSel ? 0.34 : isHov ? 0.14 : 0;
+        const emissiveHex = isSel ? 0xd99b26 : 0xfff1cc;
+
+        for (const m of tile.materials) {
+          m.emissive.setHex(emissiveHex);
+          m.emissiveIntensity += (targetEmissive - m.emissiveIntensity) * smooth;
+        }
+      }
+
+      // Subtle celebration hop on dice if player Shut the Box
+      if (state.celebrating) {
+        const restY = LAYOUT.feltY + 0.015 + HALF_DIE;
+        state.dice.forEach((die, idx) => {
+          if (!die.active) return;
+          const bounce = Math.abs(Math.sin(state.celebrateTime * 5 + idx * 0.8)) * 0.22;
+          die.mesh.position.y = restY + bounce;
+        });
+      }
+
+      renderer.render(scene, activeCamera);
+    }
+
+    // =========================================================================
+    // 11. Bootstrap
+    // =========================================================================
+    buildBox(9);
+    syncCameraState();
+    animate();
+  </script>
+</body>
+</html>
