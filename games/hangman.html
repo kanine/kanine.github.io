@@ -511,30 +511,41 @@
       return typeof w === 'string' && /^[a-z]+$/i.test(w) && w.length >= minLen && w.length <= maxLen;
     }
 
-    async function refillWordCache() {
-      const endpoints = [
-        'https://random-word-api.vercel.app/api?words=16',
-        'https://random-word-api.herokuapp.com/word?number=16',
-      ];
-      for (const url of endpoints) {
-        try {
-          const data = await fetchJsonWithTimeout(url, 3200);
-          if (Array.isArray(data)) {
-            let added = 0;
-            for (const raw of data) {
-              if (isCleanWord(raw, 4, 12)) {
-                const upper = raw.toUpperCase();
-                if (!usedWords.has(upper) && !wordCache.includes(upper)) {
-                  wordCache.push(upper);
-                  added++;
-                }
+    async function refillWordCache(minLen = 4, maxLen = 12) {
+      // Pick a random target length in [minLen, maxLen] and query Datamuse with frequency metadata (md=f)
+      // so we only get recognizable, everyday English words (no obscure Scrabble jargon like "quatres")
+      const targetLen = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
+      const pattern = '?'.repeat(targetLen);
+      const url = `https://api.datamuse.com/words?sp=${pattern}&md=f&max=80`;
+      try {
+        const data = await fetchJsonWithTimeout(url, 3200);
+        if (Array.isArray(data)) {
+          // Filter for common English words (frequency >= 3.5 per million; slightly relaxed for 11-12 letters)
+          const minFreq = targetLen >= 11 ? 1.2 : targetLen >= 9 ? 2.5 : 4.5;
+          const good = [];
+          for (const item of data) {
+            if (!item || !isCleanWord(item.word, minLen, maxLen)) continue;
+            const freqTag = Array.isArray(item.tags) ? item.tags.find((t) => t.startsWith('f:')) : null;
+            const freq = freqTag ? parseFloat(freqTag.slice(2)) : 0;
+            if (freq >= minFreq) {
+              const upper = item.word.toUpperCase();
+              if (!usedWords.has(upper) && !wordCache.includes(upper)) {
+                good.push(upper);
               }
             }
-            if (added > 0) return true;
           }
-        } catch {
-          // Try next endpoint or fallback
+          // Shuffle so we don't always get the same top-frequency words
+          for (let i = good.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [good[i], good[j]] = [good[j], good[i]];
+          }
+          if (good.length > 0) {
+            wordCache.push(...good.slice(0, 18));
+            return true;
+          }
         }
+      } catch {
+        // Fall through cleanly to offline curated dictionary
       }
       return false;
     }
@@ -546,12 +557,12 @@
       if (idx !== -1) {
         const picked = wordCache.splice(idx, 1)[0];
         usedWords.add(picked);
-        if (wordCache.length < 5) refillWordCache().catch(() => {});
+        if (wordCache.length < 5) refillWordCache(minLen, maxLen).catch(() => {});
         return { word: picked, source: 'Live' };
       }
 
       for (let attempt = 0; attempt < 2; attempt++) {
-        const ok = await refillWordCache();
+        const ok = await refillWordCache(minLen, maxLen);
         if (!ok) break;
         idx = wordCache.findIndex((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
         if (idx !== -1) {
@@ -722,8 +733,8 @@
     const canvas = document.getElementById('paper-canvas');
     const ctx = canvas.getContext('2d');
 
-    // Logical drawing coordinate space (760 x 440) scaled crisply to paperSheet
-    const LOG_W = 760;
+    // Logical drawing coordinate space (700 x 440) scaled crisply to paperSheet
+    const LOG_W = 700;
     const LOG_H = 440;
 
     function seededNoise(n) {
@@ -907,17 +918,17 @@
       let activeTip = null;
 
       // Sketched title on top margin
-      ctx.font = '800 24px Georgia, "Times New Roman", serif';
-      ctx.fillStyle = '#22201e';
+      ctx.font = '800 28px Georgia, "Times New Roman", serif';
+      ctx.fillStyle = '#1b1917';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'top';
-      ctx.fillText('Hangman Sketchpad', 68, 18);
+      ctx.fillText('Hangman Sketchpad', 56, 16);
 
       if (state.word) {
         ctx.textAlign = 'right';
-        ctx.font = '800 18px system-ui, sans-serif';
-        ctx.fillStyle = '#2d2b28';
-        ctx.fillText(`${state.word.length} LETTERS • ${state.source.toUpperCase()} WORD`, LOG_W - 24, 22);
+        ctx.font = '800 22px system-ui, sans-serif';
+        ctx.fillStyle = '#1f1d1b';
+        ctx.fillText(`${state.word.length} LETTERS • ${state.source.toUpperCase()}`, LOG_W - 20, 20);
       }
 
       // Draw animated Gallows (5 sequential strokes over gallowsProgress 0..1)
@@ -954,25 +965,25 @@
       }
 
       // Right Side: Hand-sketched Letter Blanks & Word
-      const rightStart = 304;
-      const rightW = LOG_W - rightStart - 28;
+      const rightStart = 286;
+      const rightW = LOG_W - rightStart - 20;
       const word = state.word;
 
       if (state.status === 'loading' || !word) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = 'italic 700 27px Georgia, serif';
-        ctx.fillStyle = '#252321';
+        ctx.font = 'italic 700 28px Georgia, serif';
+        ctx.fillStyle = '#1f1d1b';
         ctx.fillText('Fetching a 4–12 letter word...', rightStart + rightW / 2, 195);
       } else {
         const len = word.length;
-        const gap = len >= 10 ? 6 : 10;
-        const slotW = Math.min(50, Math.floor((rightW - (len - 1) * gap) / len));
+        const gap = len >= 10 ? 5 : 9;
+        const slotW = Math.min(48, Math.floor((rightW - (len - 1) * gap) / len));
         const totalW = len * slotW + (len - 1) * gap;
         const startX = rightStart + (rightW - totalW) / 2;
-        const baseY = 202;
+        const baseY = 198;
 
-        const fontSize = len >= 11 ? 36 : len >= 9 ? 42 : 50;
+        const fontSize = len >= 11 ? 36 : len >= 9 ? 42 : 52;
         ctx.font = `800 ${fontSize}px Georgia, "Times New Roman", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
@@ -985,10 +996,10 @@
 
           // Hand-sketched pencil underline for each letter slot
           const ul = buildLinePoints(cx - slotW * 0.44, baseY + 12, cx + slotW * 0.44, baseY + 12, 6, 1.1, 400 + i * 9);
-          drawPencilStroke(ul, 1, 3.3, '#22201e', 2);
+          drawPencilStroke(ul, 1, 3.4, '#1d1b19', 2);
 
           if (revealed) {
-            ctx.fillStyle = wasMissed ? '#a82820' : state.status === 'won' ? '#1d5c3a' : '#1b1a18';
+            ctx.fillStyle = wasMissed ? '#a82820' : state.status === 'won' ? '#1d5c3a' : '#181715';
             ctx.fillText(ch, cx, baseY);
           }
         }
@@ -997,27 +1008,27 @@
         const misses = Array.from(state.guessed).filter((c) => !word.includes(c));
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.font = '800 17px system-ui, sans-serif';
-        ctx.fillStyle = '#2b2927';
-        ctx.fillText('MISSED LETTERS', rightStart + rightW / 2, 260);
+        ctx.font = '800 21px system-ui, sans-serif';
+        ctx.fillStyle = '#1f1d1b';
+        ctx.fillText('MISSED LETTERS', rightStart + rightW / 2, 252);
 
-        ctx.font = '800 28px Georgia, serif';
+        ctx.font = '800 33px Georgia, serif';
         ctx.fillStyle = '#a82820';
-        ctx.fillText(misses.length > 0 ? misses.join('  ') : '—', rightStart + rightW / 2, 286);
+        ctx.fillText(misses.length > 0 ? misses.join('  ') : '—', rightStart + rightW / 2, 282);
 
         // Status stamp / prompt
-        ctx.font = '800 23px Georgia, serif';
+        ctx.font = '800 26px Georgia, serif';
         if (state.status === 'won') {
           ctx.fillStyle = '#1d5c3a';
-          ctx.fillText('Well solved! Press Enter or New Word', rightStart + rightW / 2, 352);
+          ctx.fillText('Well solved! Tap New Word', rightStart + rightW / 2, 352);
         } else if (state.status === 'lost') {
           ctx.fillStyle = '#a82820';
           ctx.fillText(`Out of tries — "${word}"`, rightStart + rightW / 2, 352);
         } else {
           const left = MAX_WRONG - state.wrongCount;
-          ctx.font = 'italic 700 21px Georgia, serif';
-          ctx.fillStyle = '#252321';
-          ctx.fillText(`Type or tap a letter (${left} ${left === 1 ? 'try' : 'tries'} left)`, rightStart + rightW / 2, 354);
+          ctx.font = 'italic 700 25px Georgia, serif';
+          ctx.fillStyle = '#1d1b19';
+          ctx.fillText(`Tap a letter (${left} ${left === 1 ? 'try' : 'tries'} left)`, rightStart + rightW / 2, 354);
         }
       }
 
