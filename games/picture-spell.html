@@ -1,0 +1,2771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Picture Spell — Wooden Letter Tray — Tactile Games</title>
+  <style>
+    :root {
+      --wood-dark: #2c1e15;
+      --tray-light: #e7c899;
+      --tray-mid: #d3a76f;
+      --tray-dark: #9c6e3d;
+      --tray-edge: #6f4922;
+      --card-cream: #fcf7eb;
+      --card-border: #e2d5b8;
+      --slot-bg: #b88952;
+      --slot-inner: #8e6334;
+      --ink: #241d19;
+      --ink-soft: rgba(36, 29, 25, 0.62);
+      --glass-bg: rgba(248, 244, 236, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.75);
+      --glass-shadow: 0 12px 30px rgba(18, 11, 6, 0.34);
+      --accent-gold: #e6a622;
+      --accent-green: #2c8a56;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--ink);
+      user-select: none;
+      -webkit-user-select: none;
+      background-color: var(--wood-dark);
+      background-image:
+        radial-gradient(ellipse at 50% 0%, rgba(255, 226, 184, 0.16) 0%, transparent 62%),
+        repeating-linear-gradient(
+          0deg,
+          rgba(255, 224, 185, 0.025) 0px,
+          rgba(255, 224, 185, 0.025) 2px,
+          rgba(16, 8, 3, 0.06) 2px,
+          rgba(16, 8, 3, 0.06) 7px
+        ),
+        linear-gradient(180deg, #5c3f2b 0%, #3d291c 55%, #271a11 100%);
+    }
+
+    .app-shell {
+      height: 100%;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      gap: 10px;
+    }
+
+    /* Top HUD */
+    .hud-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 13px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      background: rgba(36, 29, 25, 0.08);
+      padding: 6px 10px;
+      border-radius: 9px;
+      transition: background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .back-link:hover {
+      background: rgba(36, 29, 25, 0.15);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-right: 10px;
+      border-right: 1px solid rgba(36, 29, 25, 0.14);
+    }
+
+    .brand-badge {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, #d84b3a 0%, #b13123 100%);
+      color: #fffaf0;
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      font-size: 13px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 2px 5px rgba(24, 16, 10, 0.3);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 14px;
+      letter-spacing: -0.01em;
+    }
+
+    .hud-stats {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(36, 29, 25, 0.07);
+      white-space: nowrap;
+    }
+
+    .stat-pill.stars {
+      background: rgba(230, 166, 34, 0.18);
+      color: #8a5600;
+    }
+
+    /* Main wooden spelling tray */
+    .stage-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .wooden-board {
+      width: 100%;
+      max-height: 100%;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.04) 0px,
+          rgba(255, 255, 255, 0.04) 3px,
+          rgba(105, 62, 22, 0.045) 3px,
+          rgba(105, 62, 22, 0.045) 11px
+        ),
+        linear-gradient(180deg, var(--tray-light) 0%, var(--tray-mid) 100%);
+      border-radius: 28px;
+      border: 3px solid var(--tray-edge);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 248, 232, 0.65),
+        inset 0 -4px 0 rgba(111, 73, 34, 0.45),
+        0 18px 42px rgba(12, 7, 3, 0.55),
+        0 6px 0 #5b3a1a;
+      padding: clamp(12px, 2.5vh, 22px) clamp(14px, 3vw, 26px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: clamp(10px, 2vh, 18px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Decorative brass corner pins */
+    .wooden-board::before,
+    .wooden-board::after {
+      content: "";
+      position: absolute;
+      top: 12px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #f7e1a0 0%, #c8942d 65%, #7c5613 100%);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    .wooden-board::before { left: 14px; }
+    .wooden-board::after { right: 14px; }
+
+    /* Picture Flashcard Frame */
+    .picture-frame {
+      position: relative;
+      width: min(250px, 56vw, 31vh);
+      aspect-ratio: 1 / 1;
+      background: var(--card-cream);
+      border-radius: 22px;
+      border: 4px solid var(--card-border);
+      box-shadow:
+        inset 0 3px 10px rgba(84, 57, 25, 0.12),
+        0 4px 0 rgba(111, 73, 34, 0.38),
+        0 8px 18px rgba(45, 27, 10, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+      flex-shrink: 1;
+    }
+
+    .picture-frame:hover {
+      transform: translateY(-2px) scale(1.015);
+    }
+
+    .picture-frame:active,
+    .picture-frame.speaking {
+      transform: scale(0.97);
+    }
+
+    .picture-frame.celebrate {
+      animation: cardPop 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes cardPop {
+      0% { transform: scale(1); }
+      35% { transform: scale(1.09) rotate(-2deg); }
+      68% { transform: scale(1.04) rotate(2deg); }
+      100% { transform: scale(1) rotate(0); }
+    }
+
+    .picture-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .picture-stage svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .picture-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      border-radius: 12px;
+      transition: opacity 0.2s ease;
+    }
+
+    .picture-stage img.photo-cover {
+      object-fit: cover;
+    }
+
+    .picture-loading {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(252, 247, 235, 0.92);
+      color: var(--ink-soft);
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .picture-loading.visible {
+      opacity: 1;
+    }
+
+    .spinner {
+      width: 26px;
+      height: 26px;
+      border: 3px solid rgba(156, 110, 61, 0.25);
+      border-top-color: #c86428;
+      border-radius: 50%;
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .speak-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid rgba(36, 29, 25, 0.14);
+      background: rgba(255, 252, 244, 0.95);
+      color: #b13123;
+      font-size: 17px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+      transition: transform 0.12s ease, background 0.12s ease;
+      z-index: 2;
+    }
+
+    .speak-btn:hover {
+      transform: scale(1.08);
+      background: #fff;
+    }
+
+    .source-tag {
+      position: absolute;
+      bottom: 7px;
+      left: 8px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(36, 29, 25, 0.09);
+      color: rgba(36, 29, 25, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .source-tag.fallback {
+      background: rgba(196, 114, 24, 0.18);
+      color: #7c4400;
+    }
+
+    /* Recessed Answer Slots */
+    .slots-tray {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(6px, 1.8vw, 14px);
+      padding: 10px 12px;
+      background: rgba(111, 73, 34, 0.24);
+      border-radius: 18px;
+      box-shadow:
+        inset 0 3px 8px rgba(58, 34, 12, 0.32),
+        0 1px 0 rgba(255, 248, 232, 0.45);
+      min-height: clamp(64px, 10.5vh, 88px);
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    .letter-slot {
+      width: clamp(50px, 12.2vw, 76px);
+      height: clamp(56px, 10.2vh, 78px);
+      border-radius: 14px;
+      background: linear-gradient(180deg, var(--slot-inner) 0%, var(--slot-bg) 100%);
+      box-shadow:
+        inset 0 3px 6px rgba(42, 23, 7, 0.45),
+        0 1px 0 rgba(255, 245, 224, 0.4);
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .slots-tray[data-len="5"] .letter-slot {
+      width: clamp(44px, 11.4vw, 72px);
+      height: clamp(52px, 9.6vh, 74px);
+    }
+
+    .slots-tray[data-len="6"] {
+      gap: clamp(5px, 1.3vw, 10px);
+      padding: 9px 10px;
+    }
+
+    .slots-tray[data-len="6"] .letter-slot {
+      width: clamp(39px, 10.4vw, 66px);
+      height: clamp(48px, 9vh, 70px);
+      border-radius: 12px;
+    }
+
+    .slots-tray[data-len="6"] .ghost-letter,
+    .slots-tray[data-len="6"] .slot-block {
+      font-size: clamp(24px, 4.8vh, 38px);
+    }
+
+    .letter-slot.active {
+      box-shadow:
+        inset 0 3px 6px rgba(42, 23, 7, 0.35),
+        0 0 0 3px #ffe27a,
+        0 0 14px rgba(255, 214, 82, 0.65);
+    }
+
+    .ghost-letter {
+      font-size: clamp(28px, 5.2vh, 42px);
+      font-weight: 900;
+      color: rgba(255, 244, 218, 0.34);
+      pointer-events: none;
+      line-height: 1;
+    }
+
+    .slot-block {
+      width: 100%;
+      height: 100%;
+      border-radius: 13px;
+      display: grid;
+      place-items: center;
+      font-size: clamp(30px, 5.6vh, 44px);
+      font-weight: 900;
+      color: #fffdf7;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        0 4px 0 rgba(0, 0, 0, 0.28);
+      animation: snapIn 0.26s cubic-bezier(0.22, 1.25, 0.36, 1);
+    }
+
+    @keyframes snapIn {
+      0% { transform: scale(0.55) translateY(18px); opacity: 0.4; }
+      70% { transform: scale(1.08) translateY(-2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Jumbled Tactile Keyboard Tray */
+    .keyboard-tray {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(7px, 1.8vw, 14px);
+      padding: 6px 4px 4px;
+      min-height: clamp(72px, 12.5vh, 96px);
+      flex-shrink: 0;
+    }
+
+    .keyboard-tray.dense {
+      gap: clamp(6px, 1.5vw, 10px);
+    }
+
+    .keyboard-tray.dense .key-tile {
+      width: clamp(48px, 12.5vw, 68px);
+      height: clamp(50px, 8.8vh, 66px);
+      font-size: clamp(24px, 4.6vh, 36px);
+      border-radius: 13px;
+    }
+
+    .key-tile {
+      width: clamp(58px, 14vw, 82px);
+      height: clamp(60px, 10.5vh, 80px);
+      border: none;
+      border-radius: 16px;
+      font-family: inherit;
+      font-size: clamp(30px, 5.6vh, 44px);
+      font-weight: 900;
+      color: #fffdf8;
+      text-shadow: 0 2px 0 rgba(0, 0, 0, 0.22);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      position: relative;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, opacity 0.2s ease;
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.38),
+        0 6px 0 var(--tile-shadow, rgba(0, 0, 0, 0.32)),
+        0 10px 16px rgba(34, 20, 8, 0.3);
+      touch-action: manipulation;
+    }
+
+    .key-tile:hover:not(:disabled) {
+      transform: translateY(-2px);
+    }
+
+    .key-tile:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.25),
+        0 2px 0 var(--tile-shadow, rgba(0, 0, 0, 0.32)),
+        0 4px 8px rgba(34, 20, 8, 0.25);
+    }
+
+    .key-tile.used {
+      opacity: 0.24;
+      transform: translateY(4px) scale(0.94);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.28);
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .key-tile.wiggle {
+      animation: gentleWiggle 0.36s ease;
+    }
+
+    @keyframes gentleWiggle {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-7px) rotate(-4deg); }
+      48% { transform: translateX(7px) rotate(4deg); }
+      74% { transform: translateX(-4px) rotate(-2deg); }
+    }
+
+    /* Vintage wooden toy tile colors */
+    .c-red { background: linear-gradient(180deg, #e05442 0%, #bf3626 100%); --tile-shadow: #842116; }
+    .c-blue { background: linear-gradient(180deg, #3c8ed6 0%, #246bb0 100%); --tile-shadow: #17497c; }
+    .c-teal { background: linear-gradient(180deg, #32a18f 0%, #1f7b6c 100%); --tile-shadow: #125147; }
+    .c-gold { background: linear-gradient(180deg, #efb130 0%, #cf8d15 100%); --tile-shadow: #8e5f09; }
+    .c-green { background: linear-gradient(180deg, #49a85a 0%, #2e843f 100%); --tile-shadow: #1d5a29; }
+    .c-plum { background: linear-gradient(180deg, #9b62b8 0%, #754092 100%); --tile-shadow: #4f2766; }
+    .c-coral { background: linear-gradient(180deg, #eb7a44 0%, #ca5926 100%); --tile-shadow: #8d3914; }
+
+    /* Celebration Next Banner */
+    .win-bar {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      padding: 6px 4px;
+      min-height: clamp(74px, 13vh, 96px);
+      animation: fadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .win-bar.visible {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px) scale(0.95); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .win-message {
+      font-size: clamp(20px, 3.6vh, 28px);
+      font-weight: 900;
+      color: #4f2d0f;
+      text-shadow: 0 1px 0 rgba(255, 248, 228, 0.7);
+    }
+
+    .next-word-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 26px;
+      font-family: inherit;
+      font-size: clamp(18px, 3vh, 22px);
+      font-weight: 900;
+      color: #fffef9;
+      background: linear-gradient(180deg, #3fb46b 0%, #26894b 100%);
+      box-shadow:
+        inset 0 2px 0 rgba(255, 255, 255, 0.35),
+        0 5px 0 #185e32,
+        0 8px 18px rgba(18, 56, 30, 0.35);
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .next-word-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .next-word-btn:active {
+      transform: translateY(3px);
+      box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.25), 0 2px 0 #185e32;
+    }
+
+    /* Confetti canvas overlay */
+    #confettiCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Bottom HUD */
+    .hud-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      box-shadow: var(--glass-shadow);
+      max-width: 100%;
+      flex-shrink: 0;
+    }
+
+    .control-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(36, 29, 25, 0.07);
+      padding: 3px;
+      border-radius: 11px;
+    }
+
+    .group-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
+      padding: 0 6px 0 7px;
+      white-space: nowrap;
+    }
+
+    .seg-btn,
+    .hud-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+      white-space: nowrap;
+    }
+
+    .seg-btn:hover,
+    .hud-btn:hover {
+      background: rgba(36, 29, 25, 0.08);
+    }
+
+    .seg-btn.active {
+      background: #2e241e;
+      color: #fcf7eb;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.18);
+    }
+
+    .hud-btn {
+      background: rgba(36, 29, 25, 0.08);
+    }
+
+    .hud-btn.active {
+      background: #2c6e58;
+      color: #fff;
+    }
+
+    .hud-select {
+      border: 1px solid rgba(36, 29, 25, 0.14);
+      background: rgba(36, 29, 25, 0.07);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 8px;
+      border-radius: 9px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .hud-select:hover {
+      background: rgba(36, 29, 25, 0.12);
+    }
+
+    @media (max-width: 640px) {
+      .brand-title {
+        display: none;
+      }
+      .brand {
+        padding-right: 6px;
+      }
+      .group-label {
+        display: none;
+      }
+      .seg-btn,
+      .hud-btn {
+        font-size: 11px;
+        padding: 5px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <a class="back-link" href="index.html" aria-label="Back to Tactile Games">← Games</a>
+      <div class="brand">
+        <div class="brand-badge">Aa</div>
+        <div class="brand-title">Picture Spell</div>
+      </div>
+      <div class="hud-stats">
+        <select class="hud-select" id="filterSelect" aria-label="Word pack filter" title="Filter words by category or length">
+          <option value="all">All (150)</option>
+          <option value="len3">3-Letter (34)</option>
+          <option value="animals">Animals (50)</option>
+          <option value="food">Food (30)</option>
+          <option value="vehicles">Vehicles (15)</option>
+          <option value="nature">Nature (20)</option>
+          <option value="everyday">Everyday (35)</option>
+        </select>
+        <button class="hud-btn active" id="shuffleBtn" type="button" title="Toggle shuffled word order">🔀 Shuffle</button>
+        <div class="stat-pill stars" id="starsStat" title="Words spelled">★ 0</div>
+        <div class="stat-pill" id="progressStat">1 / 150</div>
+      </div>
+    </header>
+
+    <!-- Wooden Spelling Board -->
+    <main class="stage-wrap">
+      <div class="wooden-board" id="woodenBoard">
+        <canvas id="confettiCanvas"></canvas>
+
+        <!-- Picture Flashcard -->
+        <div
+          class="picture-frame"
+          id="pictureFrame"
+          role="button"
+          tabindex="0"
+          aria-label="Hear the word"
+          title="Tap to hear the word"
+        >
+          <div class="picture-stage" id="pictureStage"></div>
+          <div class="picture-loading" id="pictureLoading">
+            <div class="spinner"></div>
+            <span>Loading picture…</span>
+          </div>
+          <button class="speak-btn" id="speakBtn" type="button" aria-label="Say word aloud" title="Say word">
+            🔊
+          </button>
+          <div class="source-tag" id="sourceTag">Vector</div>
+        </div>
+
+        <!-- Recessed Letter Slots -->
+        <div class="slots-tray" id="slotsTray" aria-label="Word slots"></div>
+
+        <!-- Jumbled Keyboard Tray -->
+        <div class="keyboard-tray" id="keyboardTray" aria-label="Letter tiles"></div>
+
+        <!-- Celebration / Next Word Bar -->
+        <div class="win-bar" id="winBar">
+          <div class="win-message" id="winMessage">Great job!</div>
+          <button class="next-word-btn" id="nextWordBtn" type="button">Next Word →</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Controls -->
+    <footer class="hud-bottom">
+      <div class="control-group" role="group" aria-label="Image source">
+        <span class="group-label">Art</span>
+        <button class="seg-btn active" data-source="vector" type="button">Vectors</button>
+        <button class="seg-btn" data-source="openmoji" type="button">OpenMoji</button>
+        <button class="seg-btn" data-source="arasaac" type="button">ARASAAC</button>
+        <button class="seg-btn" data-source="photo" type="button">Photo</button>
+      </div>
+
+      <div class="control-group" role="group" aria-label="Difficulty level">
+        <span class="group-label">Level</span>
+        <button class="seg-btn active" data-level="1" type="button" title="Exact letters with ghost hints">1: Match</button>
+        <button class="seg-btn" data-level="2" type="button" title="Exact letters, no hints">2: Spell</button>
+        <button class="seg-btn" data-level="3" type="button" title="2 extra distractor letters">3: +2</button>
+        <button class="seg-btn" data-level="4" type="button" title="4 extra distractor letters">4: +4</button>
+      </div>
+
+      <button class="hud-btn" id="caseBtn" type="button" title="Toggle lowercase or uppercase">abc</button>
+      <button class="hud-btn active" id="soundBtn" type="button" title="Toggle sound and voice">🔊 Sound</button>
+      <button class="hud-btn" id="skipBtn" type="button" title="Skip to another word">Skip ↻</button>
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      const TILE_COLORS = ['c-red', 'c-blue', 'c-teal', 'c-gold', 'c-green', 'c-plum', 'c-coral'];
+      const STORAGE_KEY = 'tactile_picture_spell_v1';
+
+      // 15 concrete, kid-friendly nouns with custom hand-crafted SVG vectors,
+      // OpenMoji hex codes, ARASAAC search terms, and unambiguous Wikipedia photo titles.
+      const WORDS = [
+        {
+          word: "cat",
+          category: "animals",
+          openmoji: "1F431",
+          arasaac: "cat",
+          wiki: "Cat",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3D6\"/><path d=\"M138 148 C168 148, 174 118, 158 106\" fill=\"none\" stroke=\"#E58A3C\" stroke-width=\"14\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"144\" rx=\"46\" ry=\"34\" fill=\"#F29B4B\"/><ellipse cx=\"100\" cy=\"150\" rx=\"26\" ry=\"20\" fill=\"#FFE0B5\"/><polygon points=\"56,88 48,38 86,62\" fill=\"#F29B4B\" stroke=\"#C97328\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"58,76 55,48 77,63\" fill=\"#F6A6A6\"/><polygon points=\"144,88 152,38 114,62\" fill=\"#F29B4B\" stroke=\"#C97328\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"142,76 145,48 123,63\" fill=\"#F6A6A6\"/><circle cx=\"100\" cy=\"96\" r=\"46\" fill=\"#F29B4B\" stroke=\"#C97328\" stroke-width=\"4\"/><path d=\"M88 53 L92 68 M100 50 L100 68 M112 53 L108 68\" stroke=\"#C97328\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"81\" cy=\"94\" r=\"7\" fill=\"#2A211B\"/><circle cx=\"79\" cy=\"91.5\" r=\"2.4\" fill=\"#FFF\"/><circle cx=\"119\" cy=\"94\" r=\"7\" fill=\"#2A211B\"/><circle cx=\"117\" cy=\"91.5\" r=\"2.4\" fill=\"#FFF\"/><ellipse cx=\"70\" cy=\"107\" rx=\"7\" ry=\"4.5\" fill=\"#F48B8B\" opacity=\"0.65\"/><ellipse cx=\"130\" cy=\"107\" rx=\"7\" ry=\"4.5\" fill=\"#F48B8B\" opacity=\"0.65\"/><polygon points=\"94,104 106,104 100,111\" fill=\"#E66B7A\"/><path d=\"M100 111 Q93 120 86 115 M100 111 Q107 120 114 115\" fill=\"none\" stroke=\"#5A3318\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M40 100 L68 103 M42 112 L68 110 M160 100 L132 103 M158 112 L132 110\" stroke=\"#5A3318\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "dog",
+          category: "animals",
+          openmoji: "1F436",
+          arasaac: "dog",
+          wiki: "Dog",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5EC\"/><ellipse cx=\"100\" cy=\"150\" rx=\"44\" ry=\"30\" fill=\"#C6864C\"/><rect x=\"74\" y=\"128\" width=\"52\" height=\"12\" rx=\"6\" fill=\"#D93D32\"/><circle cx=\"100\" cy=\"143\" r=\"6\" fill=\"#F3C13A\"/><ellipse cx=\"52\" cy=\"98\" rx=\"18\" ry=\"36\" transform=\"rotate(14 52 98)\" fill=\"#8B562B\" stroke=\"#643B1B\" stroke-width=\"4\"/><ellipse cx=\"148\" cy=\"98\" rx=\"18\" ry=\"36\" transform=\"rotate(-14 148 98)\" fill=\"#8B562B\" stroke=\"#643B1B\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"92\" r=\"45\" fill=\"#D1945A\" stroke=\"#8B562B\" stroke-width=\"4\"/><ellipse cx=\"81\" cy=\"86\" rx=\"15\" ry=\"17\" fill=\"#8B562B\" opacity=\"0.45\"/><ellipse cx=\"100\" cy=\"108\" rx=\"26\" ry=\"20\" fill=\"#F6DFC2\"/><circle cx=\"82\" cy=\"86\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"80\" cy=\"84\" r=\"2.3\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"86\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"116\" cy=\"84\" r=\"2.3\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"100\" rx=\"11\" ry=\"8\" fill=\"#2F241E\"/><path d=\"M100 108 L100 116 M89 115 Q100 124 111 115\" fill=\"none\" stroke=\"#4D3019\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M94 118 Q100 132 106 118 Z\" fill=\"#F0737C\"/></svg>",
+        },
+        {
+          word: "pig",
+          category: "animals",
+          openmoji: "1F437",
+          arasaac: "pig",
+          wiki: "Pig",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E7F6E5\"/><ellipse cx=\"100\" cy=\"144\" rx=\"48\" ry=\"32\" fill=\"#F7A7B8\" stroke=\"#C96F84\" stroke-width=\"4\"/><polygon points=\"56,74 44,42 84,56\" fill=\"#F7A7B8\" stroke=\"#C96F84\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"144,74 156,42 116,56\" fill=\"#F7A7B8\" stroke=\"#C96F84\" stroke-width=\"4\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"98\" r=\"48\" fill=\"#FBB6C5\" stroke=\"#C96F84\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"86\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"78\" cy=\"84\" r=\"2.2\" fill=\"#FFF\"/><circle cx=\"120\" cy=\"86\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"118\" cy=\"84\" r=\"2.2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"108\" rx=\"23\" ry=\"16\" fill=\"#F2829B\" stroke=\"#C96F84\" stroke-width=\"3.5\"/><ellipse cx=\"92\" cy=\"108\" rx=\"4\" ry=\"6\" fill=\"#8C3649\"/><ellipse cx=\"108\" cy=\"108\" rx=\"4\" ry=\"6\" fill=\"#8C3649\"/><path d=\"M88 130 Q100 139 112 130\" fill=\"none\" stroke=\"#8C3649\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "bee",
+          category: "animals",
+          openmoji: "1F41D",
+          arasaac: "bee",
+          wiki: "Bumblebee",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5FF\"/><ellipse cx=\"86\" cy=\"68\" rx=\"22\" ry=\"30\" transform=\"rotate(-24 86 68)\" fill=\"#D4F2FF\" stroke=\"#68A8CC\" stroke-width=\"3.5\"/><ellipse cx=\"118\" cy=\"68\" rx=\"22\" ry=\"30\" transform=\"rotate(24 118 68)\" fill=\"#D4F2FF\" stroke=\"#68A8CC\" stroke-width=\"3.5\"/><polygon points=\"154,112 174,118 154,124\" fill=\"#2C2621\"/><ellipse cx=\"104\" cy=\"116\" rx=\"52\" ry=\"36\" fill=\"#FFD13B\" stroke=\"#362C22\" stroke-width=\"4.5\"/><path d=\"M88 82 V150 M112 81 V151 M134 88 V144\" stroke=\"#2C2621\" stroke-width=\"11\"/><ellipse cx=\"104\" cy=\"116\" rx=\"52\" ry=\"36\" fill=\"none\" stroke=\"#362C22\" stroke-width=\"4.5\"/><circle cx=\"68\" cy=\"110\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"66.5\" cy=\"108\" r=\"2\" fill=\"#FFF\"/><path d=\"M62 124 Q70 132 78 125\" fill=\"none\" stroke=\"#2A211B\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><path d=\"M62 88 Q50 66 40 70 M74 84 Q68 62 58 62\" fill=\"none\" stroke=\"#2C2621\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"38\" cy=\"70\" r=\"5\" fill=\"#2C2621\"/><circle cx=\"57\" cy=\"61\" r=\"5\" fill=\"#2C2621\"/></svg>",
+        },
+        {
+          word: "ant",
+          category: "animals",
+          openmoji: "1F41C",
+          arasaac: "ant",
+          wiki: "Ant",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EDF7E6\"/><path d=\"M72 124 L54 152 M96 128 L92 158 M112 128 L126 156 M82 114 L64 136 M106 118 L114 144 M124 122 L144 148\" stroke=\"#5A2018\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"140\" cy=\"116\" rx=\"28\" ry=\"22\" fill=\"#C94234\" stroke=\"#7A2016\" stroke-width=\"4\"/><ellipse cx=\"98\" cy=\"114\" rx=\"20\" ry=\"15\" fill=\"#D94D3E\" stroke=\"#7A2016\" stroke-width=\"4\"/><circle cx=\"62\" cy=\"98\" r=\"24\" fill=\"#E3594A\" stroke=\"#7A2016\" stroke-width=\"4\"/><path d=\"M52 76 Q40 54 28 58 M66 74 Q64 52 54 48\" fill=\"none\" stroke=\"#7A2016\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"94\" r=\"5.5\" fill=\"#221916\"/><circle cx=\"52.5\" cy=\"92.5\" r=\"1.8\" fill=\"#FFF\"/><path d=\"M48 108 Q57 115 66 109\" fill=\"none\" stroke=\"#5A1C15\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "bat",
+          category: "animals",
+          openmoji: "1F987",
+          arasaac: "bat",
+          wiki: "Bat",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2A3259\"/><circle cx=\"148\" cy=\"48\" r=\"16\" fill=\"#FFE680\"/><path d=\"M100 94 C72 64, 34 68, 22 98 C38 98, 48 108, 52 120 C64 110, 76 112, 84 124 Z\" fill=\"#5A4E73\" stroke=\"#282038\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M100 94 C128 64, 166 68, 178 98 C162 98, 152 108, 148 120 C136 110, 124 112, 116 124 Z\" fill=\"#5A4E73\" stroke=\"#282038\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"82,82 76,54 96,74\" fill=\"#6F618C\" stroke=\"#282038\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"118,82 124,54 104,74\" fill=\"#6F618C\" stroke=\"#282038\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"106\" rx=\"28\" ry=\"30\" fill=\"#6F618C\" stroke=\"#282038\" stroke-width=\"4\"/><circle cx=\"89\" cy=\"96\" r=\"6\" fill=\"#FFE066\"/><circle cx=\"89\" cy=\"96\" r=\"3\" fill=\"#1D1826\"/><circle cx=\"111\" cy=\"96\" r=\"6\" fill=\"#FFE066\"/><circle cx=\"111\" cy=\"96\" r=\"3\" fill=\"#1D1826\"/><path d=\"M90 112 Q100 120 110 112\" fill=\"none\" stroke=\"#282038\" stroke-width=\"3\" stroke-linecap=\"round\"/><polygon points=\"93,113 96,120 99,114\" fill=\"#FFF\"/><polygon points=\"101,114 104,120 107,113\" fill=\"#FFF\"/></svg>",
+        },
+        {
+          word: "cow",
+          category: "animals",
+          openmoji: "1F42E",
+          arasaac: "cow",
+          wiki: "Cattle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F5E0\"/><path d=\"M68 58 Q56 40 66 32 Q74 44 80 54 Z\" fill=\"#E8D2A6\" stroke=\"#8C6E3B\" stroke-width=\"3.5\"/><path d=\"M132 58 Q144 40 134 32 Q126 44 120 54 Z\" fill=\"#E8D2A6\" stroke=\"#8C6E3B\" stroke-width=\"3.5\"/><ellipse cx=\"48\" cy=\"78\" rx=\"18\" ry=\"11\" transform=\"rotate(-18 48 78)\" fill=\"#FFFDF7\" stroke=\"#3A332D\" stroke-width=\"4\"/><ellipse cx=\"152\" cy=\"78\" rx=\"18\" ry=\"11\" transform=\"rotate(18 152 78)\" fill=\"#FFFDF7\" stroke=\"#3A332D\" stroke-width=\"4\"/><rect x=\"56\" y=\"54\" width=\"88\" height=\"86\" rx=\"38\" fill=\"#FFFDF7\" stroke=\"#3A332D\" stroke-width=\"4\"/><ellipse cx=\"76\" cy=\"78\" rx=\"18\" ry=\"16\" fill=\"#3A332D\"/><ellipse cx=\"128\" cy=\"96\" rx=\"12\" ry=\"14\" fill=\"#3A332D\"/><circle cx=\"80\" cy=\"88\" r=\"6\" fill=\"#FFF\"/><circle cx=\"80\" cy=\"88\" r=\"3.5\" fill=\"#1E1B18\"/><circle cx=\"120\" cy=\"88\" r=\"6\" fill=\"#1E1B18\"/><circle cx=\"118.5\" cy=\"86.5\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"126\" rx=\"38\" ry=\"24\" fill=\"#F8B4C0\" stroke=\"#B86B79\" stroke-width=\"4\"/><ellipse cx=\"86\" cy=\"122\" rx=\"5\" ry=\"7\" fill=\"#7D3A46\"/><ellipse cx=\"114\" cy=\"122\" rx=\"5\" ry=\"7\" fill=\"#7D3A46\"/><path d=\"M88 136 Q100 144 112 136\" fill=\"none\" stroke=\"#7D3A46\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "fox",
+          category: "animals",
+          openmoji: "1F98A",
+          arasaac: "fox",
+          wiki: "Red_fox",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4E5\"/><polygon points=\"56,88 46,34 90,62\" fill=\"#E86A2C\" stroke=\"#9E3B10\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"58,76 54,48 80,64\" fill=\"#3B2A22\"/><polygon points=\"144,88 154,34 110,62\" fill=\"#E86A2C\" stroke=\"#9E3B10\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"142,76 146,48 120,64\" fill=\"#3B2A22\"/><path d=\"M48 100 C48 64, 152 64, 152 100 C152 128, 122 152, 100 156 C78 152, 48 128, 48 100 Z\" fill=\"#E86A2C\" stroke=\"#9E3B10\" stroke-width=\"4\"/><path d=\"M50 108 C64 106, 84 122, 100 154 C74 148, 52 128, 50 108 Z\" fill=\"#FFF8EB\"/><path d=\"M150 108 C136 106, 116 122, 100 154 C126 148, 148 128, 150 108 Z\" fill=\"#FFF8EB\"/><circle cx=\"78\" cy=\"100\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"76.5\" cy=\"98\" r=\"2.2\" fill=\"#FFF\"/><circle cx=\"122\" cy=\"100\" r=\"6.5\" fill=\"#2A211B\"/><circle cx=\"120.5\" cy=\"98\" r=\"2.2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"146\" rx=\"10\" ry=\"7\" fill=\"#2A211B\"/></svg>",
+        },
+        {
+          word: "hen",
+          category: "animals",
+          openmoji: "1F414",
+          arasaac: "hen",
+          wiki: "Chicken",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4DC\"/><path d=\"M84 44 C84 30, 98 30, 98 44 C102 28, 116 32, 112 46 C122 38, 130 48, 118 56 Z\" fill=\"#D93D32\" stroke=\"#8C1E16\" stroke-width=\"3\"/><path d=\"M138 106 L168 86 L160 112 L172 122 L144 126 Z\" fill=\"#E8A24A\" stroke=\"#9A5E18\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><ellipse cx=\"104\" cy=\"126\" rx=\"46\" ry=\"34\" fill=\"#F2B866\" stroke=\"#9A5E18\" stroke-width=\"4\"/><circle cx=\"84\" cy=\"84\" r=\"32\" fill=\"#F7C77E\" stroke=\"#9A5E18\" stroke-width=\"4\"/><path d=\"M96 122 C112 114, 132 120, 128 136 C114 142, 98 136, 96 122 Z\" fill=\"#E2A04C\" stroke=\"#9A5E18\" stroke-width=\"3\"/><polygon points=\"54,84 34,92 56,98\" fill=\"#F28A24\" stroke=\"#9E4E0C\" stroke-width=\"3\" stroke-linejoin=\"round\"/><ellipse cx=\"58\" cy=\"104\" rx=\"6\" ry=\"9\" fill=\"#D93D32\"/><circle cx=\"72\" cy=\"78\" r=\"5.5\" fill=\"#2A211B\"/><circle cx=\"70.5\" cy=\"76.5\" r=\"2\" fill=\"#FFF\"/><path d=\"M92 158 V174 M114 158 V174\" stroke=\"#E07D1C\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "owl",
+          category: "animals",
+          openmoji: "1F989",
+          arasaac: "owl",
+          wiki: "Owl",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2E3C5E\"/><line x1=\"36\" y1=\"162\" x2=\"164\" y2=\"162\" stroke=\"#7A4E29\" stroke-width=\"10\" stroke-linecap=\"round\"/><polygon points=\"64,62 56,36 82,52\" fill=\"#8C6239\" stroke=\"#523519\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"136,62 144,36 118,52\" fill=\"#8C6239\" stroke=\"#523519\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"106\" rx=\"48\" ry=\"54\" fill=\"#9E7144\" stroke=\"#523519\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"128\" rx=\"30\" ry=\"26\" fill=\"#EED9B7\"/><path d=\"M84 122 Q90 128 96 122 M104 122 Q110 128 116 122 M94 134 Q100 140 106 134\" fill=\"none\" stroke=\"#8C6239\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"80\" cy=\"84\" r=\"19\" fill=\"#FFF7E2\" stroke=\"#523519\" stroke-width=\"3.5\"/><circle cx=\"120\" cy=\"84\" r=\"19\" fill=\"#FFF7E2\" stroke=\"#523519\" stroke-width=\"3.5\"/><circle cx=\"80\" cy=\"84\" r=\"8\" fill=\"#231D1A\"/><circle cx=\"77.5\" cy=\"81.5\" r=\"2.5\" fill=\"#FFF\"/><circle cx=\"120\" cy=\"84\" r=\"8\" fill=\"#231D1A\"/><circle cx=\"117.5\" cy=\"81.5\" r=\"2.5\" fill=\"#FFF\"/><polygon points=\"93,94 107,94 100,108\" fill=\"#F2A324\" stroke=\"#9C5D0A\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "bug",
+          category: "animals",
+          openmoji: "1F41E",
+          arasaac: "ladybug",
+          wiki: "Coccinellidae",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E5F6E4\"/><path d=\"M56 88 L36 78 M52 114 L30 116 M60 138 L42 152 M144 88 L164 78 M148 114 L170 116 M140 138 L158 152\" stroke=\"#2B2623\" stroke-width=\"5.5\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"64\" r=\"24\" fill=\"#2F2A28\"/><path d=\"M88 44 Q78 28 68 32 M112 44 Q122 28 132 32\" fill=\"none\" stroke=\"#2F2A28\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"91\" cy=\"60\" r=\"4\" fill=\"#FFF\"/><circle cx=\"109\" cy=\"60\" r=\"4\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"116\" rx=\"48\" ry=\"50\" fill=\"#E03C31\" stroke=\"#2B2623\" stroke-width=\"4.5\"/><line x1=\"100\" y1=\"68\" x2=\"100\" y2=\"164\" stroke=\"#2B2623\" stroke-width=\"4.5\"/><circle cx=\"76\" cy=\"96\" r=\"8\" fill=\"#2B2623\"/><circle cx=\"124\" cy=\"96\" r=\"8\" fill=\"#2B2623\"/><circle cx=\"72\" cy=\"126\" r=\"9\" fill=\"#2B2623\"/><circle cx=\"128\" cy=\"126\" r=\"9\" fill=\"#2B2623\"/><circle cx=\"84\" cy=\"146\" r=\"6\" fill=\"#2B2623\"/><circle cx=\"116\" cy=\"146\" r=\"6\" fill=\"#2B2623\"/></svg>",
+        },
+        {
+          word: "fish",
+          category: "animals",
+          openmoji: "1F41F",
+          arasaac: "fish",
+          wiki: "Goldfish",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF3FF\"/><circle cx=\"42\" cy=\"54\" r=\"7\" fill=\"#FFF\" stroke=\"#6BBCE8\" stroke-width=\"3\"/><circle cx=\"56\" cy=\"38\" r=\"5\" fill=\"#FFF\" stroke=\"#6BBCE8\" stroke-width=\"2.5\"/><circle cx=\"32\" cy=\"76\" r=\"4\" fill=\"#FFF\" stroke=\"#6BBCE8\" stroke-width=\"2.5\"/><path d=\"M138 104 L176 74 C172 96, 172 112, 176 134 Z\" fill=\"#F26B3A\" stroke=\"#B63F18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M84 68 C94 42, 122 46, 126 70 Z\" fill=\"#F7B32B\" stroke=\"#B63F18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M90 138 C98 156, 118 156, 124 136 Z\" fill=\"#F7B32B\" stroke=\"#B63F18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"94\" cy=\"104\" rx=\"54\" ry=\"38\" fill=\"#FF7B42\" stroke=\"#B63F18\" stroke-width=\"4.5\"/><path d=\"M104 68 C96 92, 96 116, 104 140\" fill=\"none\" stroke=\"#FFE17D\" stroke-width=\"11\" stroke-linecap=\"round\"/><path d=\"M124 74 C118 94, 118 114, 124 134\" fill=\"none\" stroke=\"#FFE17D\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"64\" cy=\"96\" r=\"10\" fill=\"#FFF\"/><circle cx=\"62\" cy=\"96\" r=\"5.5\" fill=\"#231D1A\"/><circle cx=\"60\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><path d=\"M46 114 Q58 122 68 114\" fill=\"none\" stroke=\"#7A240B\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "frog",
+          category: "animals",
+          openmoji: "1F438",
+          arasaac: "frog",
+          wiki: "Frog",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DFF5FF\"/><ellipse cx=\"100\" cy=\"156\" rx=\"70\" ry=\"18\" fill=\"#3B9C55\" stroke=\"#246B37\" stroke-width=\"3.5\"/><ellipse cx=\"64\" cy=\"144\" rx=\"22\" ry=\"14\" fill=\"#54B85B\" stroke=\"#2D7433\" stroke-width=\"4\"/><ellipse cx=\"136\" cy=\"144\" rx=\"22\" ry=\"14\" fill=\"#54B85B\" stroke=\"#2D7433\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"126\" rx=\"44\" ry=\"34\" fill=\"#63C769\" stroke=\"#2D7433\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"134\" rx=\"28\" ry=\"20\" fill=\"#D2F2B0\"/><circle cx=\"72\" cy=\"68\" r=\"20\" fill=\"#63C769\" stroke=\"#2D7433\" stroke-width=\"4\"/><circle cx=\"128\" cy=\"68\" r=\"20\" fill=\"#63C769\" stroke=\"#2D7433\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"96\" rx=\"48\" ry=\"32\" fill=\"#63C769\" stroke=\"#2D7433\" stroke-width=\"4\"/><circle cx=\"72\" cy=\"68\" r=\"11\" fill=\"#FFF\"/><circle cx=\"72\" cy=\"68\" r=\"5.5\" fill=\"#1F241F\"/><circle cx=\"70\" cy=\"66\" r=\"2\" fill=\"#FFF\"/><circle cx=\"128\" cy=\"68\" r=\"11\" fill=\"#FFF\"/><circle cx=\"128\" cy=\"68\" r=\"5.5\" fill=\"#1F241F\"/><circle cx=\"126\" cy=\"66\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"66\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#F29494\" opacity=\"0.65\"/><ellipse cx=\"134\" cy=\"100\" rx=\"8\" ry=\"5\" fill=\"#F29494\" opacity=\"0.65\"/><path d=\"M74 102 Q100 122 126 102\" fill=\"none\" stroke=\"#1E5223\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "duck",
+          category: "animals",
+          openmoji: "1F986",
+          arasaac: "duck",
+          wiki: "Rubber_duck",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DCF2FF\"/><path d=\"M24 146 Q48 136 72 146 T120 146 T176 146\" fill=\"none\" stroke=\"#5EB5E8\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M52 108 C52 146, 148 148, 158 112 C160 102, 146 98, 134 106 C116 116, 86 112, 52 108 Z\" fill=\"#FFD538\" stroke=\"#C48F0E\" stroke-width=\"4\" stroke-linejoin=\"round\"/><circle cx=\"80\" cy=\"82\" r=\"28\" fill=\"#FFD538\" stroke=\"#C48F0E\" stroke-width=\"4\"/><path d=\"M88 118 C108 114, 128 122, 124 134 C112 140, 92 136, 88 118 Z\" fill=\"#F4BC1F\" stroke=\"#C48F0E\" stroke-width=\"3.5\"/><path d=\"M54 84 C34 84, 34 98, 56 98 Z\" fill=\"#F27E24\" stroke=\"#B8520E\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"76\" r=\"5.5\" fill=\"#2A211B\"/><circle cx=\"70.5\" cy=\"74\" r=\"2\" fill=\"#FFF\"/></svg>",
+        },
+        {
+          word: "bear",
+          category: "animals",
+          openmoji: "1F43B",
+          arasaac: "bear",
+          wiki: "Brown_bear",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4E2\"/><circle cx=\"58\" cy=\"56\" r=\"20\" fill=\"#9A6136\" stroke=\"#5E381B\" stroke-width=\"4\"/><circle cx=\"58\" cy=\"56\" r=\"10\" fill=\"#D9A87E\"/><circle cx=\"142\" cy=\"56\" r=\"20\" fill=\"#9A6136\" stroke=\"#5E381B\" stroke-width=\"4\"/><circle cx=\"142\" cy=\"56\" r=\"10\" fill=\"#D9A87E\"/><circle cx=\"100\" cy=\"106\" r=\"54\" fill=\"#A66B3E\" stroke=\"#5E381B\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"122\" rx=\"28\" ry=\"22\" fill=\"#E4C19B\"/><circle cx=\"79\" cy=\"94\" r=\"6.5\" fill=\"#241B15\"/><circle cx=\"77\" cy=\"92\" r=\"2.2\" fill=\"#FFF\"/><circle cx=\"121\" cy=\"94\" r=\"6.5\" fill=\"#241B15\"/><circle cx=\"119\" cy=\"92\" r=\"2.2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"112\" rx=\"12\" ry=\"9\" fill=\"#3B2415\"/><path d=\"M100 121 V129 M90 129 Q100 137 110 129\" fill=\"none\" stroke=\"#3B2415\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "bird",
+          category: "animals",
+          openmoji: "1F426",
+          arasaac: "bird",
+          wiki: "Bluebird",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F5FF\"/><line x1=\"34\" y1=\"154\" x2=\"166\" y2=\"154\" stroke=\"#8C5B32\" stroke-width=\"8\" stroke-linecap=\"round\"/><polygon points=\"136,104 174,88 164,118\" fill=\"#2D7CC2\" stroke=\"#1A4F80\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"106\" rx=\"44\" ry=\"36\" fill=\"#449CE0\" stroke=\"#1A4F80\" stroke-width=\"4\"/><ellipse cx=\"88\" cy=\"122\" rx=\"26\" ry=\"18\" fill=\"#F29F58\"/><path d=\"M88 102 C110 92, 134 102, 128 118 C114 126, 92 120, 88 102 Z\" fill=\"#2D7CC2\" stroke=\"#1A4F80\" stroke-width=\"3.5\"/><polygon points=\"58,92 38,98 58,106\" fill=\"#F4A825\" stroke=\"#9E6208\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"74\" cy=\"90\" r=\"6\" fill=\"#1F1B18\"/><circle cx=\"72.5\" cy=\"88\" r=\"2\" fill=\"#FFF\"/><path d=\"M90 142 V154 M108 142 V154\" stroke=\"#D98218\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "crab",
+          category: "animals",
+          openmoji: "1F980",
+          arasaac: "crab",
+          wiki: "Crab",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF1D6\"/><path d=\"M56 122 L30 132 M58 134 L34 148 M66 144 L48 160 M144 122 L170 132 M142 134 L166 148 M134 144 L152 160\" stroke=\"#C93327\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M64 96 L46 72 M136 96 L154 72\" stroke=\"#C93327\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M46 72 C28 60, 28 38, 46 38 L44 54 L56 42 C66 52, 58 68, 46 72 Z\" fill=\"#E3493B\" stroke=\"#961F16\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M154 72 C172 60, 172 38, 154 38 L156 54 L144 42 C134 52, 142 68, 154 72 Z\" fill=\"#E3493B\" stroke=\"#961F16\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><line x1=\"82\" y1=\"88\" x2=\"78\" y2=\"66\" stroke=\"#C93327\" stroke-width=\"5\"/><line x1=\"118\" y1=\"88\" x2=\"122\" y2=\"66\" stroke=\"#C93327\" stroke-width=\"5\"/><circle cx=\"78\" cy=\"64\" r=\"10\" fill=\"#FFF\" stroke=\"#961F16\" stroke-width=\"3\"/><circle cx=\"78\" cy=\"64\" r=\"4.5\" fill=\"#1F1B18\"/><circle cx=\"122\" cy=\"64\" r=\"10\" fill=\"#FFF\" stroke=\"#961F16\" stroke-width=\"3\"/><circle cx=\"122\" cy=\"64\" r=\"4.5\" fill=\"#1F1B18\"/><ellipse cx=\"100\" cy=\"118\" rx=\"48\" ry=\"34\" fill=\"#E3493B\" stroke=\"#961F16\" stroke-width=\"4\"/><path d=\"M84 124 Q100 136 116 124\" fill=\"none\" stroke=\"#6E140D\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "crow",
+          category: "animals",
+          openmoji: "1F426",
+          arasaac: "crow",
+          wiki: "Crow",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8EEF5\"/><polygon points=\"128,118 172,136 154,148 122,136\" fill=\"#2A2D34\" stroke=\"#14161A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><ellipse cx=\"102\" cy=\"114\" rx=\"40\" ry=\"30\" transform=\"rotate(-14 102 114)\" fill=\"#343842\" stroke=\"#14161A\" stroke-width=\"4\"/><circle cx=\"74\" cy=\"76\" r=\"24\" fill=\"#343842\" stroke=\"#14161A\" stroke-width=\"4\"/><polygon points=\"52,72 26,80 54,88\" fill=\"#525866\" stroke=\"#14161A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"68\" cy=\"72\" r=\"5\" fill=\"#FFF\"/><circle cx=\"67\" cy=\"72\" r=\"2.8\" fill=\"#14161A\"/><path d=\"M88 142 V164 M106 142 V164 M80 164 H96 M98 164 H114\" stroke=\"#3D424D\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "deer",
+          category: "animals",
+          openmoji: "1F98C",
+          arasaac: "deer",
+          wiki: "Deer",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F4E2\"/><path d=\"M78 64 L62 32 M68 44 L52 40 M72 52 L80 38 M122 64 L138 32 M132 44 L148 40 M128 52 L120 38\" fill=\"none\" stroke=\"#7A5230\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"52\" cy=\"84\" rx=\"18\" ry=\"10\" transform=\"rotate(-24 52 84)\" fill=\"#C98952\" stroke=\"#7A4C24\" stroke-width=\"3.5\"/><ellipse cx=\"148\" cy=\"84\" rx=\"18\" ry=\"10\" transform=\"rotate(24 148 84)\" fill=\"#C98952\" stroke=\"#7A4C24\" stroke-width=\"3.5\"/><path d=\"M64 82 C64 58, 136 58, 136 82 L128 134 C124 152, 76 152, 72 134 Z\" fill=\"#C98952\" stroke=\"#7A4C24\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"130\" rx=\"22\" ry=\"18\" fill=\"#F6E2C6\"/><circle cx=\"82\" cy=\"96\" r=\"6\" fill=\"#241B15\"/><circle cx=\"80.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"96\" r=\"6\" fill=\"#241B15\"/><circle cx=\"116.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"124\" rx=\"10\" ry=\"7\" fill=\"#2F221A\"/><path d=\"M92 136 Q100 142 108 136\" fill=\"none\" stroke=\"#5E381A\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "goat",
+          category: "animals",
+          openmoji: "1F410",
+          arasaac: "goat",
+          wiki: "Goat",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5E9\"/><path d=\"M78 62 Q68 34 86 30 M122 62 Q132 34 114 30\" fill=\"none\" stroke=\"#9C8468\" stroke-width=\"8\" stroke-linecap=\"round\"/><ellipse cx=\"52\" cy=\"86\" rx=\"18\" ry=\"9\" transform=\"rotate(-16 52 86)\" fill=\"#E6DFD5\" stroke=\"#7D7368\" stroke-width=\"3.5\"/><ellipse cx=\"148\" cy=\"86\" rx=\"18\" ry=\"9\" transform=\"rotate(16 148 86)\" fill=\"#E6DFD5\" stroke=\"#7D7368\" stroke-width=\"3.5\"/><path d=\"M64 78 C64 56, 136 56, 136 78 L126 132 C122 146, 78 146, 74 132 Z\" fill=\"#F4EFE6\" stroke=\"#7D7368\" stroke-width=\"4\"/><polygon points=\"90,142 110,142 100,166\" fill=\"#D8CFC2\" stroke=\"#7D7368\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"82\" cy=\"94\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"80.5\" cy=\"92\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"94\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"116.5\" cy=\"92\" r=\"2\" fill=\"#FFF\"/><path d=\"M92 122 L100 128 L108 122\" fill=\"none\" stroke=\"#5E5248\" stroke-width=\"3.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "lion",
+          category: "animals",
+          openmoji: "1F981",
+          arasaac: "lion",
+          wiki: "Lion",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4D9\"/><circle cx=\"100\" cy=\"100\" r=\"66\" fill=\"#C96B28\" stroke=\"#8C4212\" stroke-width=\"4\"/><circle cx=\"62\" cy=\"58\" r=\"14\" fill=\"#F2B94B\" stroke=\"#A66B18\" stroke-width=\"3.5\"/><circle cx=\"138\" cy=\"58\" r=\"14\" fill=\"#F2B94B\" stroke=\"#A66B18\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"102\" r=\"46\" fill=\"#F5C45B\" stroke=\"#A66B18\" stroke-width=\"4\"/><circle cx=\"82\" cy=\"94\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"80.5\" cy=\"92\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"94\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"116.5\" cy=\"92\" r=\"2\" fill=\"#FFF\"/><polygon points=\"91,106 109,106 100,117\" fill=\"#8C4212\"/><path d=\"M100 117 V126 M88 126 Q100 135 112 126\" fill=\"none\" stroke=\"#6B300C\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "moth",
+          category: "animals",
+          openmoji: "1F98B",
+          arasaac: "moth",
+          wiki: "Moth",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2B3452\"/><ellipse cx=\"62\" cy=\"92\" rx=\"38\" ry=\"26\" transform=\"rotate(-16 62 92)\" fill=\"#E6C38A\" stroke=\"#8C6834\" stroke-width=\"4\"/><ellipse cx=\"138\" cy=\"92\" rx=\"38\" ry=\"26\" transform=\"rotate(16 138 92)\" fill=\"#E6C38A\" stroke=\"#8C6834\" stroke-width=\"4\"/><ellipse cx=\"68\" cy=\"126\" rx=\"28\" ry=\"20\" transform=\"rotate(16 68 126)\" fill=\"#D9AE6C\" stroke=\"#8C6834\" stroke-width=\"4\"/><ellipse cx=\"132\" cy=\"126\" rx=\"28\" ry=\"20\" transform=\"rotate(-16 132 126)\" fill=\"#D9AE6C\" stroke=\"#8C6834\" stroke-width=\"4\"/><circle cx=\"58\" cy=\"90\" r=\"9\" fill=\"#9E522B\"/><circle cx=\"142\" cy=\"90\" r=\"9\" fill=\"#9E522B\"/><ellipse cx=\"100\" cy=\"110\" rx=\"14\" ry=\"38\" fill=\"#6B4F38\" stroke=\"#3B2A1C\" stroke-width=\"3.5\"/><path d=\"M92 74 Q80 50 68 54 M108 74 Q120 50 132 54\" fill=\"none\" stroke=\"#E6C38A\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "pony",
+          category: "animals",
+          openmoji: "1F434",
+          arasaac: "pony",
+          wiki: "Pony",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F6E8\"/><path d=\"M116 58 C144 64, 154 96, 146 136 C134 128, 128 106, 118 90 Z\" fill=\"#6E3B20\"/><polygon points=\"74,64 68,36 90,54\" fill=\"#C97E46\" stroke=\"#7A441E\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"118,64 124,36 102,54\" fill=\"#C97E46\" stroke=\"#7A441E\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M68 82 C68 54, 128 54, 128 82 L124 134 C122 152, 74 152, 72 134 Z\" fill=\"#C97E46\" stroke=\"#7A441E\" stroke-width=\"4\"/><path d=\"M84 54 Q96 74 110 56\" fill=\"#6E3B20\"/><ellipse cx=\"98\" cy=\"134\" rx=\"26\" ry=\"18\" fill=\"#F2D1B3\"/><circle cx=\"82\" cy=\"96\" r=\"5.5\" fill=\"#241B15\"/><circle cx=\"80.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><circle cx=\"114\" cy=\"96\" r=\"5.5\" fill=\"#241B15\"/><circle cx=\"112.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><circle cx=\"88\" cy=\"130\" r=\"3.5\" fill=\"#5A3015\"/><circle cx=\"108\" cy=\"130\" r=\"3.5\" fill=\"#5A3015\"/><path d=\"M88 142 Q98 148 108 142\" fill=\"none\" stroke=\"#5A3015\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "seal",
+          category: "animals",
+          openmoji: "1F9AD",
+          arasaac: "seal",
+          wiki: "Pinniped",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF2FF\"/><path d=\"M22 152 Q50 142 78 152 T134 152 T180 152\" fill=\"none\" stroke=\"#58B0E3\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M58 144 C58 98, 72 62, 100 62 C128 62, 142 98, 142 144 Z\" fill=\"#8C9AA8\" stroke=\"#4D5A66\" stroke-width=\"4\"/><ellipse cx=\"52\" cy=\"138\" rx=\"18\" ry=\"10\" transform=\"rotate(-18 52 138)\" fill=\"#738291\" stroke=\"#4D5A66\" stroke-width=\"3.5\"/><ellipse cx=\"148\" cy=\"138\" rx=\"18\" ry=\"10\" transform=\"rotate(18 148 138)\" fill=\"#738291\" stroke=\"#4D5A66\" stroke-width=\"3.5\"/><circle cx=\"84\" cy=\"92\" r=\"6\" fill=\"#1F2429\"/><circle cx=\"82.5\" cy=\"90\" r=\"2\" fill=\"#FFF\"/><circle cx=\"116\" cy=\"92\" r=\"6\" fill=\"#1F2429\"/><circle cx=\"114.5\" cy=\"90\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"112\" rx=\"22\" ry=\"14\" fill=\"#D8E2EB\"/><ellipse cx=\"100\" cy=\"104\" rx=\"8\" ry=\"5.5\" fill=\"#2A3036\"/><path d=\"M62 110 L82 112 M64 118 L82 116 M138 110 L118 112 M136 118 L118 116\" stroke=\"#3B454F\" stroke-width=\"2.8\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "swan",
+          category: "animals",
+          openmoji: "1F9A2",
+          arasaac: "swan",
+          wiki: "Swan",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#D9F0FF\"/><path d=\"M24 150 Q48 140 72 150 T120 150 T176 150\" fill=\"none\" stroke=\"#53A8DC\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M62 114 C62 146, 150 148, 162 116 C144 108, 122 104, 92 108 Z\" fill=\"#FFFFFF\" stroke=\"#8FA5B8\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M76 114 C66 84, 72 48, 92 48 C104 48, 106 60, 96 66 C86 72, 86 96, 94 114\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"16\" stroke-linecap=\"round\"/><path d=\"M76 114 C66 84, 72 48, 92 48 C104 48, 106 60, 96 66\" fill=\"none\" stroke=\"#8FA5B8\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"94\" cy=\"54\" r=\"14\" fill=\"#FFFFFF\" stroke=\"#8FA5B8\" stroke-width=\"3.5\"/><polygon points=\"106,52 124,58 106,62\" fill=\"#F28524\" stroke=\"#A64E0A\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><circle cx=\"97\" cy=\"52\" r=\"3.5\" fill=\"#1F1B18\"/></svg>",
+        },
+        {
+          word: "wolf",
+          category: "animals",
+          openmoji: "1F43A",
+          arasaac: "wolf",
+          wiki: "Wolf",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2A354F\"/><polygon points=\"56,88 50,36 88,62\" fill=\"#7D8896\" stroke=\"#3F4752\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"144,88 150,36 112,62\" fill=\"#7D8896\" stroke=\"#3F4752\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M50 100 C50 62, 150 62, 150 100 C150 130, 122 154, 100 158 C78 154, 50 130, 50 100 Z\" fill=\"#7D8896\" stroke=\"#3F4752\" stroke-width=\"4\"/><path d=\"M58 110 C74 104, 88 122, 100 154 C76 148, 60 130, 58 110 Z\" fill=\"#E6ECF2\"/><path d=\"M142 110 C126 104, 112 122, 100 154 C124 148, 140 130, 142 110 Z\" fill=\"#E6ECF2\"/><circle cx=\"79\" cy=\"98\" r=\"6.5\" fill=\"#FFE066\"/><circle cx=\"79\" cy=\"98\" r=\"3\" fill=\"#1F242B\"/><circle cx=\"121\" cy=\"98\" r=\"6.5\" fill=\"#FFE066\"/><circle cx=\"121\" cy=\"98\" r=\"3\" fill=\"#1F242B\"/><ellipse cx=\"100\" cy=\"144\" rx=\"11\" ry=\"7.5\" fill=\"#242A32\"/></svg>",
+        },
+        {
+          word: "worm",
+          category: "animals",
+          openmoji: "1FAB1",
+          arasaac: "worm",
+          wiki: "Earthworm",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5E0\"/><path d=\"M36 138 Q62 114 88 134 T144 120 Q162 108 158 84\" fill=\"none\" stroke=\"#BA626E\" stroke-width=\"32\" stroke-linecap=\"round\"/><path d=\"M36 138 Q62 114 88 134 T144 120 Q162 108 158 84\" fill=\"none\" stroke=\"#F094A0\" stroke-width=\"24\" stroke-linecap=\"round\"/><circle cx=\"154\" cy=\"78\" r=\"4.5\" fill=\"#2A1D1F\"/><circle cx=\"164\" cy=\"82\" r=\"4.5\" fill=\"#2A1D1F\"/><path d=\"M150 92 Q158 98 166 92\" fill=\"none\" stroke=\"#7A2D39\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "camel",
+          category: "animals",
+          openmoji: "1F42A",
+          arasaac: "camel",
+          wiki: "Camel",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2D6\"/><ellipse cx=\"100\" cy=\"160\" rx=\"70\" ry=\"14\" fill=\"#E8C680\"/><path d=\"M68 122 V158 M86 122 V158 M122 122 V158 M140 122 V158\" stroke=\"#A67438\" stroke-width=\"9\" stroke-linecap=\"round\"/><path d=\"M58 106 C58 76, 86 62, 102 62 C118 62, 146 76, 146 106 C146 126, 134 134, 104 134 C74 134, 58 126, 58 106 Z\" fill=\"#D9A35C\" stroke=\"#8C5B22\" stroke-width=\"4\"/><path d=\"M64 114 C48 114, 46 86, 52 70 C56 60, 68 62, 68 74\" fill=\"none\" stroke=\"#D9A35C\" stroke-width=\"18\" stroke-linecap=\"round\"/><ellipse cx=\"50\" cy=\"68\" rx=\"18\" ry=\"13\" fill=\"#D9A35C\" stroke=\"#8C5B22\" stroke-width=\"4\"/><circle cx=\"48\" cy=\"65\" r=\"3.5\" fill=\"#2A211B\"/></svg>",
+        },
+        {
+          word: "chick",
+          category: "animals",
+          openmoji: "1F425",
+          arasaac: "chick",
+          wiki: "Chick",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F6FF\"/><path d=\"M88 152 V170 M112 152 V170 M80 170 H96 M104 170 H120\" stroke=\"#E07D1C\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"54\" cy=\"116\" rx=\"18\" ry=\"12\" transform=\"rotate(-24 54 116)\" fill=\"#F7C72C\" stroke=\"#BD8A0C\" stroke-width=\"3.5\"/><ellipse cx=\"146\" cy=\"116\" rx=\"18\" ry=\"12\" transform=\"rotate(24 146 116)\" fill=\"#F7C72C\" stroke=\"#BD8A0C\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"112\" r=\"46\" fill=\"#FFE047\" stroke=\"#BD8A0C\" stroke-width=\"4\"/><path d=\"M96 66 Q100 50 108 58 Q104 64 106 68\" fill=\"none\" stroke=\"#BD8A0C\" stroke-width=\"4\" stroke-linecap=\"round\"/><circle cx=\"82\" cy=\"102\" r=\"6.5\" fill=\"#241D18\"/><circle cx=\"80.5\" cy=\"100\" r=\"2.2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"102\" r=\"6.5\" fill=\"#241D18\"/><circle cx=\"116.5\" cy=\"100\" r=\"2.2\" fill=\"#FFF\"/><polygon points=\"92,114 108,114 100,126\" fill=\"#F27E24\" stroke=\"#A64B08\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "eagle",
+          category: "animals",
+          openmoji: "1F985",
+          arasaac: "eagle",
+          wiki: "Bald_eagle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF0FF\"/><path d=\"M46 146 C46 108, 154 108, 154 146 Z\" fill=\"#6E4427\" stroke=\"#3D2210\" stroke-width=\"4\"/><path d=\"M62 118 C62 66, 138 66, 138 118 L128 128 L114 118 L100 128 L86 118 L72 128 Z\" fill=\"#FFFDF7\" stroke=\"#7A736A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"82\" cy=\"92\" r=\"6\" fill=\"#241D18\"/><circle cx=\"118\" cy=\"92\" r=\"6\" fill=\"#241D18\"/><path d=\"M72 84 L92 88 M128 84 L108 88\" stroke=\"#4D4740\" stroke-width=\"4\" stroke-linecap=\"round\"/><path d=\"M90 100 H110 L100 124 Z\" fill=\"#F5B82E\" stroke=\"#9C6A08\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "goose",
+          category: "animals",
+          openmoji: "1FABF",
+          arasaac: "goose",
+          wiki: "Goose",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E5F5E6\"/><path d=\"M92 146 V168 M112 146 V168 M84 168 H98 M106 168 H122\" stroke=\"#E07D1C\" stroke-width=\"5\" stroke-linecap=\"round\"/><ellipse cx=\"110\" cy=\"126\" rx=\"44\" ry=\"28\" fill=\"#F5F3EE\" stroke=\"#8C877E\" stroke-width=\"4\"/><path d=\"M78 120 L74 62\" stroke=\"#F5F3EE\" stroke-width=\"18\" stroke-linecap=\"round\"/><path d=\"M70 116 L66 64 M86 116 L82 64\" stroke=\"#8C877E\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"74\" cy=\"58\" r=\"16\" fill=\"#F5F3EE\" stroke=\"#8C877E\" stroke-width=\"3.5\"/><polygon points=\"58,54 36,60 58,66\" fill=\"#F28524\" stroke=\"#9E4B0A\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"69\" cy=\"55\" r=\"3.5\" fill=\"#231D1A\"/></svg>",
+        },
+        {
+          word: "hippo",
+          category: "animals",
+          openmoji: "1F99B",
+          arasaac: "hippopotamus",
+          wiki: "Hippopotamus",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DFF2FA\"/><circle cx=\"66\" cy=\"58\" r=\"14\" fill=\"#8C7B9E\" stroke=\"#534663\" stroke-width=\"4\"/><circle cx=\"134\" cy=\"58\" r=\"14\" fill=\"#8C7B9E\" stroke=\"#534663\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"96\" r=\"46\" fill=\"#9D8BB0\" stroke=\"#534663\" stroke-width=\"4\"/><rect x=\"52\" y=\"102\" width=\"96\" height=\"52\" rx=\"26\" fill=\"#B5A4C7\" stroke=\"#534663\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"84\" r=\"6\" fill=\"#231E29\"/><circle cx=\"78.5\" cy=\"82\" r=\"2\" fill=\"#FFF\"/><circle cx=\"120\" cy=\"84\" r=\"6\" fill=\"#231E29\"/><circle cx=\"118.5\" cy=\"82\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"78\" cy=\"122\" rx=\"6\" ry=\"8\" fill=\"#534663\"/><ellipse cx=\"122\" cy=\"122\" rx=\"6\" ry=\"8\" fill=\"#534663\"/><rect x=\"74\" y=\"146\" width=\"12\" height=\"12\" rx=\"3\" fill=\"#FFF\" stroke=\"#534663\" stroke-width=\"2.5\"/><rect x=\"114\" y=\"146\" width=\"12\" height=\"12\" rx=\"3\" fill=\"#FFF\" stroke=\"#534663\" stroke-width=\"2.5\"/></svg>",
+        },
+        {
+          word: "horse",
+          category: "animals",
+          openmoji: "1F40E",
+          arasaac: "horse",
+          wiki: "Horse",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F4E4\"/><path d=\"M120 56 C150 66, 158 102, 148 144 C132 134, 126 108, 120 88 Z\" fill=\"#3B2518\"/><polygon points=\"72,62 66,34 88,52\" fill=\"#8C532B\" stroke=\"#4F2B12\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"118,62 124,34 102,52\" fill=\"#8C532B\" stroke=\"#4F2B12\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M66 80 C66 52, 128 52, 128 80 L124 138 C120 156, 74 156, 70 138 Z\" fill=\"#8C532B\" stroke=\"#4F2B12\" stroke-width=\"4\"/><ellipse cx=\"97\" cy=\"96\" rx=\"8\" ry=\"20\" fill=\"#FFF6E8\"/><ellipse cx=\"97\" cy=\"136\" rx=\"25\" ry=\"18\" fill=\"#C9946A\"/><circle cx=\"80\" cy=\"94\" r=\"5.5\" fill=\"#1F1712\"/><circle cx=\"114\" cy=\"94\" r=\"5.5\" fill=\"#1F1712\"/><circle cx=\"87\" cy=\"134\" r=\"3.5\" fill=\"#3B2518\"/><circle cx=\"107\" cy=\"134\" r=\"3.5\" fill=\"#3B2518\"/></svg>",
+        },
+        {
+          word: "koala",
+          category: "animals",
+          openmoji: "1F428",
+          arasaac: "koala",
+          wiki: "Koala",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F4EA\"/><circle cx=\"48\" cy=\"86\" r=\"28\" fill=\"#95A0A8\" stroke=\"#535D66\" stroke-width=\"4\"/><circle cx=\"48\" cy=\"86\" r=\"16\" fill=\"#DCE3E8\"/><circle cx=\"152\" cy=\"86\" r=\"28\" fill=\"#95A0A8\" stroke=\"#535D66\" stroke-width=\"4\"/><circle cx=\"152\" cy=\"86\" r=\"16\" fill=\"#DCE3E8\"/><circle cx=\"100\" cy=\"106\" r=\"48\" fill=\"#A5B0B8\" stroke=\"#535D66\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"98\" r=\"6\" fill=\"#23282D\"/><circle cx=\"78.5\" cy=\"96\" r=\"2\" fill=\"#FFF\"/><circle cx=\"120\" cy=\"98\" r=\"6\" fill=\"#23282D\"/><circle cx=\"118.5\" cy=\"96\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"112\" rx=\"14\" ry=\"20\" fill=\"#3B424A\"/><path d=\"M90 138 Q100 144 110 138\" fill=\"none\" stroke=\"#3B424A\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "mouse",
+          category: "animals",
+          openmoji: "1F42D",
+          arasaac: "mouse",
+          wiki: "Mouse",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF5DD\"/><circle cx=\"56\" cy=\"64\" r=\"28\" fill=\"#A8B0B8\" stroke=\"#5C646E\" stroke-width=\"4\"/><circle cx=\"56\" cy=\"64\" r=\"16\" fill=\"#F5B8C4\"/><circle cx=\"144\" cy=\"64\" r=\"28\" fill=\"#A8B0B8\" stroke=\"#5C646E\" stroke-width=\"4\"/><circle cx=\"144\" cy=\"64\" r=\"16\" fill=\"#F5B8C4\"/><path d=\"M56 102 C56 68, 144 68, 144 102 C144 130, 120 152, 100 156 C80 152, 56 130, 56 102 Z\" fill=\"#B8C0C8\" stroke=\"#5C646E\" stroke-width=\"4\"/><circle cx=\"82\" cy=\"104\" r=\"6\" fill=\"#23282D\"/><circle cx=\"80.5\" cy=\"102\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"104\" r=\"6\" fill=\"#23282D\"/><circle cx=\"116.5\" cy=\"102\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"100\" cy=\"144\" rx=\"10\" ry=\"7\" fill=\"#E87A90\"/><path d=\"M46 124 L74 128 M48 134 L74 134 M154 124 L126 128 M152 134 L126 134\" stroke=\"#4D555E\" stroke-width=\"2.8\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "panda",
+          category: "animals",
+          openmoji: "1F43C",
+          arasaac: "panda",
+          wiki: "Giant_panda",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F5E8\"/><circle cx=\"58\" cy=\"58\" r=\"20\" fill=\"#26292E\"/><circle cx=\"142\" cy=\"58\" r=\"20\" fill=\"#26292E\"/><circle cx=\"100\" cy=\"106\" r=\"54\" fill=\"#FFFFFF\" stroke=\"#26292E\" stroke-width=\"4.5\"/><ellipse cx=\"76\" cy=\"98\" rx=\"16\" ry=\"20\" transform=\"rotate(18 76 98)\" fill=\"#26292E\"/><ellipse cx=\"124\" cy=\"98\" rx=\"16\" ry=\"20\" transform=\"rotate(-18 124 98)\" fill=\"#26292E\"/><circle cx=\"78\" cy=\"96\" r=\"5\" fill=\"#FFF\"/><circle cx=\"78\" cy=\"96\" r=\"2.5\" fill=\"#26292E\"/><circle cx=\"122\" cy=\"96\" r=\"5\" fill=\"#FFF\"/><circle cx=\"122\" cy=\"96\" r=\"2.5\" fill=\"#26292E\"/><ellipse cx=\"100\" cy=\"118\" rx=\"11\" ry=\"7\" fill=\"#26292E\"/><path d=\"M100 125 V132 M90 132 Q100 140 110 132\" fill=\"none\" stroke=\"#26292E\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "shark",
+          category: "animals",
+          openmoji: "1F988",
+          arasaac: "shark",
+          wiki: "Shark",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#D5F0FF\"/><path d=\"M88 76 C96 42, 118 42, 124 76 Z\" fill=\"#6387A6\" stroke=\"#365169\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M144 106 L178 76 L168 108 L178 136 Z\" fill=\"#6387A6\" stroke=\"#365169\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M32 108 C42 74, 128 70, 152 106 C130 138, 52 140, 32 108 Z\" fill=\"#7399BA\" stroke=\"#365169\" stroke-width=\"4\"/><path d=\"M40 114 C64 134, 118 134, 144 114 C118 118, 66 118, 40 114 Z\" fill=\"#F2F7FA\"/><circle cx=\"62\" cy=\"96\" r=\"6\" fill=\"#1F2933\"/><circle cx=\"60.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><path d=\"M46 114 L52 120 L58 114 L64 120 L70 114\" fill=\"none\" stroke=\"#365169\" stroke-width=\"3\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "sheep",
+          category: "animals",
+          openmoji: "1F411",
+          arasaac: "sheep",
+          wiki: "Sheep",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F5E0\"/><circle cx=\"62\" cy=\"84\" r=\"24\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><circle cx=\"138\" cy=\"84\" r=\"24\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><circle cx=\"64\" cy=\"126\" r=\"24\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><circle cx=\"136\" cy=\"126\" r=\"24\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"64\" r=\"26\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"142\" r=\"26\" fill=\"#FFFDF8\" stroke=\"#B8B2A6\" stroke-width=\"3.5\"/><ellipse cx=\"52\" cy=\"98\" rx=\"16\" ry=\"9\" transform=\"rotate(-18 52 98)\" fill=\"#4D4844\"/><ellipse cx=\"148\" cy=\"98\" rx=\"16\" ry=\"9\" transform=\"rotate(18 148 98)\" fill=\"#4D4844\"/><ellipse cx=\"100\" cy=\"108\" rx=\"34\" ry=\"36\" fill=\"#4D4844\"/><circle cx=\"84\" cy=\"76\" r=\"14\" fill=\"#FFFDF8\"/><circle cx=\"100\" cy=\"72\" r=\"15\" fill=\"#FFFDF8\"/><circle cx=\"116\" cy=\"76\" r=\"14\" fill=\"#FFFDF8\"/><circle cx=\"86\" cy=\"104\" r=\"5.5\" fill=\"#FFF\"/><circle cx=\"86\" cy=\"104\" r=\"2.8\" fill=\"#1F1C1A\"/><circle cx=\"114\" cy=\"104\" r=\"5.5\" fill=\"#FFF\"/><circle cx=\"114\" cy=\"104\" r=\"2.8\" fill=\"#1F1C1A\"/><path d=\"M92 124 Q100 132 108 124\" fill=\"none\" stroke=\"#F0D8D8\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "snail",
+          category: "animals",
+          openmoji: "1F40C",
+          arasaac: "snail",
+          wiki: "Snail",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EAF6E4\"/><path d=\"M40 144 H144 C158 144, 166 132, 162 114 C158 98, 144 98, 140 114 L132 126 H54 C40 126, 32 144, 40 144 Z\" fill=\"#F2C88B\" stroke=\"#9E7038\" stroke-width=\"4\" stroke-linejoin=\"round\"/><line x1=\"150\" y1=\"102\" x2=\"156\" y2=\"74\" stroke=\"#9E7038\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><line x1=\"160\" y1=\"106\" x2=\"172\" y2=\"82\" stroke=\"#9E7038\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><circle cx=\"156\" cy=\"72\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"172\" cy=\"80\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"92\" cy=\"102\" r=\"38\" fill=\"#D97B48\" stroke=\"#8C421C\" stroke-width=\"4\"/><path d=\"M92 102 m-4 0 a4 4 0 1 0 8 0 a12 12 0 1 0 -24 0 a22 22 0 1 0 44 0\" fill=\"none\" stroke=\"#8C421C\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "snake",
+          category: "animals",
+          openmoji: "1F40D",
+          arasaac: "snake",
+          wiki: "Snake",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3D8\"/><path d=\"M44 150 C44 114, 156 146, 156 112 C156 80, 56 102, 68 68 C74 52, 102 52, 114 64\" fill=\"none\" stroke=\"#2D7838\" stroke-width=\"28\" stroke-linecap=\"round\"/><path d=\"M44 150 C44 114, 156 146, 156 112 C156 80, 56 102, 68 68 C74 52, 102 52, 114 64\" fill=\"none\" stroke=\"#58B85B\" stroke-width=\"20\" stroke-linecap=\"round\"/><ellipse cx=\"122\" cy=\"66\" rx=\"22\" ry=\"16\" fill=\"#58B85B\" stroke=\"#2D7838\" stroke-width=\"4\"/><path d=\"M142 68 L160 64 M154 65 L162 72\" fill=\"none\" stroke=\"#D93D32\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><circle cx=\"126\" cy=\"60\" r=\"5\" fill=\"#FFF\"/><circle cx=\"127\" cy=\"60\" r=\"2.5\" fill=\"#1F241F\"/></svg>",
+        },
+        {
+          word: "tiger",
+          category: "animals",
+          openmoji: "1F42F",
+          arasaac: "tiger",
+          wiki: "Tiger",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5E4\"/><circle cx=\"58\" cy=\"58\" r=\"18\" fill=\"#F28C28\" stroke=\"#9C4D0C\" stroke-width=\"4\"/><circle cx=\"142\" cy=\"58\" r=\"18\" fill=\"#F28C28\" stroke=\"#9C4D0C\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"104\" r=\"52\" fill=\"#F59732\" stroke=\"#9C4D0C\" stroke-width=\"4\"/><path d=\"M88 54 L94 74 M100 52 V74 M112 54 L106 74 M52 96 L70 100 M54 112 L72 110 M148 96 L130 100 M146 112 L128 110\" stroke=\"#2B211A\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"126\" rx=\"28\" ry=\"20\" fill=\"#FFF6E5\"/><circle cx=\"80\" cy=\"96\" r=\"6.5\" fill=\"#231D1A\"/><circle cx=\"78.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><circle cx=\"120\" cy=\"96\" r=\"6.5\" fill=\"#231D1A\"/><circle cx=\"118.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><polygon points=\"91,112 109,112 100,122\" fill=\"#D95D68\"/><path d=\"M100 122 V130 M90 130 Q100 138 110 130\" fill=\"none\" stroke=\"#2B211A\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "whale",
+          category: "animals",
+          openmoji: "1F433",
+          arasaac: "whale",
+          wiki: "Whale",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#D9F2FF\"/><path d=\"M96 76 C96 52, 84 42, 72 48 M96 76 C96 52, 108 42, 120 48\" fill=\"none\" stroke=\"#53B2E8\" stroke-width=\"5.5\" stroke-linecap=\"round\"/><path d=\"M142 118 C158 112, 166 94, 152 84 C166 88, 178 80, 176 96 C174 114, 158 128, 140 130 Z\" fill=\"#3B82C4\" stroke=\"#1E4F7D\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M36 116 C36 74, 134 72, 146 116 C148 136, 128 148, 86 148 C50 148, 36 136, 36 116 Z\" fill=\"#4A94D6\" stroke=\"#1E4F7D\" stroke-width=\"4\"/><path d=\"M40 124 C64 128, 92 128, 112 146 C64 148, 42 138, 40 124 Z\" fill=\"#D8EEFF\"/><circle cx=\"62\" cy=\"108\" r=\"6\" fill=\"#1C2733\"/><circle cx=\"60.5\" cy=\"106\" r=\"2\" fill=\"#FFF\"/><path d=\"M40 124 Q58 132 76 126\" fill=\"none\" stroke=\"#1E4F7D\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "zebra",
+          category: "animals",
+          openmoji: "1F993",
+          arasaac: "zebra",
+          wiki: "Zebra",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4D8\"/><polygon points=\"72,62 66,34 88,52\" fill=\"#FFF\" stroke=\"#26292E\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"128,62 134,34 112,52\" fill=\"#FFF\" stroke=\"#26292E\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M64 80 C64 52, 136 52, 136 80 L128 138 C124 156, 76 156, 72 138 Z\" fill=\"#FFFFFF\" stroke=\"#26292E\" stroke-width=\"4\"/><path d=\"M66 80 L92 86 M68 98 L90 100 M134 80 L108 86 M132 98 L110 100 M94 54 L96 74 M106 54 L104 74\" stroke=\"#26292E\" stroke-width=\"6.5\" stroke-linecap=\"round\"/><ellipse cx=\"100\" cy=\"136\" rx=\"26\" ry=\"18\" fill=\"#434852\"/><circle cx=\"82\" cy=\"94\" r=\"5.5\" fill=\"#26292E\"/><circle cx=\"118\" cy=\"94\" r=\"5.5\" fill=\"#26292E\"/><circle cx=\"90\" cy=\"134\" r=\"3.5\" fill=\"#181A1E\"/><circle cx=\"110\" cy=\"134\" r=\"3.5\" fill=\"#181A1E\"/></svg>",
+        },
+        {
+          word: "monkey",
+          category: "animals",
+          openmoji: "1F435",
+          arasaac: "monkey",
+          wiki: "Monkey",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5E0\"/><circle cx=\"48\" cy=\"96\" r=\"22\" fill=\"#8C5830\" stroke=\"#523015\" stroke-width=\"4\"/><circle cx=\"48\" cy=\"96\" r=\"12\" fill=\"#F0CCA4\"/><circle cx=\"152\" cy=\"96\" r=\"22\" fill=\"#8C5830\" stroke=\"#523015\" stroke-width=\"4\"/><circle cx=\"152\" cy=\"96\" r=\"12\" fill=\"#F0CCA4\"/><circle cx=\"100\" cy=\"102\" r=\"48\" fill=\"#8C5830\" stroke=\"#523015\" stroke-width=\"4\"/><circle cx=\"82\" cy=\"90\" r=\"20\" fill=\"#F2D1AB\"/><circle cx=\"118\" cy=\"90\" r=\"20\" fill=\"#F2D1AB\"/><ellipse cx=\"100\" cy=\"122\" rx=\"36\" ry=\"26\" fill=\"#F2D1AB\"/><circle cx=\"82\" cy=\"90\" r=\"6\" fill=\"#241B15\"/><circle cx=\"80.5\" cy=\"88\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"90\" r=\"6\" fill=\"#241B15\"/><circle cx=\"116.5\" cy=\"88\" r=\"2\" fill=\"#FFF\"/><circle cx=\"93\" cy=\"112\" r=\"3\" fill=\"#523015\"/><circle cx=\"107\" cy=\"112\" r=\"3\" fill=\"#523015\"/><path d=\"M82 126 Q100 140 118 126\" fill=\"none\" stroke=\"#523015\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "rabbit",
+          category: "animals",
+          openmoji: "1F430",
+          arasaac: "rabbit",
+          wiki: "Rabbit",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5E8\"/><ellipse cx=\"78\" cy=\"54\" rx=\"14\" ry=\"38\" transform=\"rotate(-10 78 54)\" fill=\"#F7F4EE\" stroke=\"#A69F94\" stroke-width=\"4\"/><ellipse cx=\"78\" cy=\"56\" rx=\"7\" ry=\"26\" transform=\"rotate(-10 78 56)\" fill=\"#F6B8C6\"/><ellipse cx=\"122\" cy=\"54\" rx=\"14\" ry=\"38\" transform=\"rotate(10 122 54)\" fill=\"#F7F4EE\" stroke=\"#A69F94\" stroke-width=\"4\"/><ellipse cx=\"122\" cy=\"56\" rx=\"7\" ry=\"26\" transform=\"rotate(10 122 56)\" fill=\"#F6B8C6\"/><circle cx=\"100\" cy=\"116\" r=\"46\" fill=\"#FFFFFF\" stroke=\"#A69F94\" stroke-width=\"4\"/><circle cx=\"82\" cy=\"108\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"80.5\" cy=\"106\" r=\"2\" fill=\"#FFF\"/><circle cx=\"118\" cy=\"108\" r=\"6\" fill=\"#2A211B\"/><circle cx=\"116.5\" cy=\"106\" r=\"2\" fill=\"#FFF\"/><polygon points=\"94,120 106,120 100,127\" fill=\"#EC7F96\"/><path d=\"M100 127 Q93 136 86 131 M100 127 Q107 136 114 131\" fill=\"none\" stroke=\"#6E665C\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "turtle",
+          category: "animals",
+          openmoji: "1F422",
+          arasaac: "turtle",
+          wiki: "Turtle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF3FF\"/><ellipse cx=\"66\" cy=\"144\" rx=\"16\" ry=\"12\" fill=\"#63B85A\" stroke=\"#2D6E28\" stroke-width=\"3.5\"/><ellipse cx=\"122\" cy=\"144\" rx=\"16\" ry=\"12\" fill=\"#63B85A\" stroke=\"#2D6E28\" stroke-width=\"3.5\"/><circle cx=\"156\" cy=\"114\" r=\"20\" fill=\"#63B85A\" stroke=\"#2D6E28\" stroke-width=\"4\"/><circle cx=\"162\" cy=\"108\" r=\"4.5\" fill=\"#1F241F\"/><circle cx=\"161\" cy=\"106.5\" r=\"1.5\" fill=\"#FFF\"/><path d=\"M40 132 C40 78, 144 78, 144 132 Z\" fill=\"#468C48\" stroke=\"#235425\" stroke-width=\"4\"/><rect x=\"34\" y=\"128\" width=\"116\" height=\"12\" rx=\"6\" fill=\"#E3C16F\" stroke=\"#8C6B22\" stroke-width=\"3\"/><polygon points=\"78,94 106,94 114,116 70,116\" fill=\"#65AD60\" stroke=\"#235425\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "parrot",
+          category: "animals",
+          openmoji: "1F99C",
+          arasaac: "parrot",
+          wiki: "Parrot",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5E8\"/><path d=\"M114 134 L132 178 L108 172 L96 144 Z\" fill=\"#2D7CC2\" stroke=\"#184C7A\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M74 120 C74 62, 130 52, 134 104 C136 134, 114 150, 88 148 Z\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\"/><path d=\"M98 98 C126 94, 142 114, 128 142 C110 144, 96 126, 98 98 Z\" fill=\"#3CA85C\" stroke=\"#1D6632\" stroke-width=\"3.5\"/><path d=\"M100 100 C118 96, 132 106, 128 118 C114 120, 102 114, 100 100 Z\" fill=\"#F7C936\"/><circle cx=\"94\" cy=\"76\" r=\"11\" fill=\"#FFF\"/><circle cx=\"92\" cy=\"76\" r=\"4.5\" fill=\"#1F1B18\"/><path d=\"M74 74 C52 74, 52 98, 72 96 C66 88, 70 84, 76 84 Z\" fill=\"#F2B424\" stroke=\"#8C5E08\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "spider",
+          category: "animals",
+          openmoji: "1F577",
+          arasaac: "spider",
+          wiki: "Spider",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#F2ECFA\"/><line x1=\"100\" y1=\"10\" x2=\"100\" y2=\"74\" stroke=\"#B8B0C4\" stroke-width=\"3\"/><path d=\"M68 102 L38 78 L26 94 M64 114 L30 110 L22 128 M68 126 L36 138 L32 158 M76 136 L52 158 L54 172\" fill=\"none\" stroke=\"#2D2836\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M132 102 L162 78 L174 94 M136 114 L170 110 L178 128 M132 126 L164 138 L168 158 M124 136 L148 158 L146 172\" fill=\"none\" stroke=\"#2D2836\" stroke-width=\"5.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"100\" r=\"30\" fill=\"#3B3447\" stroke=\"#1E1A24\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"134\" r=\"22\" fill=\"#4B4359\" stroke=\"#1E1A24\" stroke-width=\"4\"/><circle cx=\"91\" cy=\"132\" r=\"5\" fill=\"#FFF\"/><circle cx=\"91\" cy=\"132\" r=\"2.5\" fill=\"#1E1A24\"/><circle cx=\"109\" cy=\"132\" r=\"5\" fill=\"#FFF\"/><circle cx=\"109\" cy=\"132\" r=\"2.5\" fill=\"#1E1A24\"/><path d=\"M92 144 Q100 150 108 144\" fill=\"none\" stroke=\"#F0D4E0\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "donkey",
+          category: "animals",
+          openmoji: "1FACF",
+          arasaac: "donkey",
+          wiki: "Donkey",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF4E8\"/><ellipse cx=\"74\" cy=\"52\" rx=\"13\" ry=\"34\" transform=\"rotate(-18 74 52)\" fill=\"#8E96A0\" stroke=\"#4D545E\" stroke-width=\"4\"/><ellipse cx=\"126\" cy=\"52\" rx=\"13\" ry=\"34\" transform=\"rotate(18 126 52)\" fill=\"#8E96A0\" stroke=\"#4D545E\" stroke-width=\"4\"/><path d=\"M64 84 C64 58, 136 58, 136 84 L128 140 C124 156, 76 156, 72 140 Z\" fill=\"#9AA2AC\" stroke=\"#4D545E\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"136\" rx=\"28\" ry=\"18\" fill=\"#E8E4DC\"/><circle cx=\"82\" cy=\"98\" r=\"5.5\" fill=\"#23282E\"/><circle cx=\"118\" cy=\"98\" r=\"5.5\" fill=\"#23282E\"/><circle cx=\"90\" cy=\"134\" r=\"3.5\" fill=\"#4D545E\"/><circle cx=\"110\" cy=\"134\" r=\"3.5\" fill=\"#4D545E\"/><path d=\"M90 144 Q100 150 110 144\" fill=\"none\" stroke=\"#4D545E\" stroke-width=\"3\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "lizard",
+          category: "animals",
+          openmoji: "1F98E",
+          arasaac: "lizard",
+          wiki: "Lizard",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3DC\"/><path d=\"M58 106 L38 92 M66 130 L42 142 M118 106 L138 92 M114 130 L138 142\" stroke=\"#2D7838\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M88 138 C88 164, 132 174, 162 152\" fill=\"none\" stroke=\"#52B558\" stroke-width=\"14\" stroke-linecap=\"round\"/><ellipse cx=\"88\" cy=\"116\" rx=\"22\" ry=\"34\" fill=\"#5CC462\" stroke=\"#2D7838\" stroke-width=\"4\"/><ellipse cx=\"88\" cy=\"68\" rx=\"22\" ry=\"20\" fill=\"#5CC462\" stroke=\"#2D7838\" stroke-width=\"4\"/><circle cx=\"78\" cy=\"64\" r=\"6\" fill=\"#FFE066\"/><circle cx=\"78\" cy=\"64\" r=\"2.8\" fill=\"#1F241F\"/><circle cx=\"98\" cy=\"64\" r=\"6\" fill=\"#FFE066\"/><circle cx=\"98\" cy=\"64\" r=\"2.8\" fill=\"#1F241F\"/></svg>",
+        },
+        {
+          word: "cake",
+          category: "food",
+          openmoji: "1F382",
+          arasaac: "cake",
+          wiki: "Birthday_cake",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FCEEF4\"/><ellipse cx=\"100\" cy=\"158\" rx=\"64\" ry=\"12\" fill=\"#D5DEE8\" stroke=\"#9AA8B8\" stroke-width=\"3\"/><rect x=\"46\" y=\"96\" width=\"108\" height=\"58\" rx=\"10\" fill=\"#F4A8BC\" stroke=\"#BC5C77\" stroke-width=\"4\"/><rect x=\"46\" y=\"122\" width=\"108\" height=\"10\" fill=\"#FFF7E8\"/><path d=\"M46 102 C46 92, 154 92, 154 102 V112 C142 120, 134 106, 122 114 C110 122, 102 106, 90 114 C78 122, 68 106, 56 114 C50 118, 46 114, 46 110 Z\" fill=\"#FFF9ED\" stroke=\"#D8C8AE\" stroke-width=\"3\"/><rect x=\"93\" y=\"58\" width=\"14\" height=\"36\" rx=\"4\" fill=\"#4BA2E0\" stroke=\"#256798\" stroke-width=\"3\"/><path d=\"M100 32 C110 44, 108 55, 100 57 C92 55, 90 44, 100 32 Z\" fill=\"#FFB92E\" stroke=\"#DC7414\" stroke-width=\"2.5\"/><circle cx=\"72\" cy=\"104\" r=\"3.5\" fill=\"#E0463A\"/><circle cx=\"100\" cy=\"102\" r=\"3.5\" fill=\"#37A862\"/><circle cx=\"128\" cy=\"104\" r=\"3.5\" fill=\"#F2B824\"/></svg>",
+        },
+        {
+          word: "egg",
+          category: "food",
+          openmoji: "1F95A",
+          arasaac: "egg",
+          wiki: "Egg_as_food",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F4FF\"/><ellipse cx=\"100\" cy=\"164\" rx=\"42\" ry=\"8\" fill=\"#B8D4E8\"/><path d=\"M100 36 C132 36, 150 86, 150 118 C150 148, 128 164, 100 164 C72 164, 50 148, 50 118 C50 86, 68 36, 100 36 Z\" fill=\"#FFF7E6\" stroke=\"#C9A87C\" stroke-width=\"4.5\"/><ellipse cx=\"82\" cy=\"84\" rx=\"10\" ry=\"18\" transform=\"rotate(14 82 84)\" fill=\"#FFFFFF\" opacity=\"0.85\"/></svg>",
+        },
+        {
+          word: "jam",
+          category: "food",
+          openmoji: "1FAD9",
+          arasaac: "jam",
+          wiki: "Fruit_preserves",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF1E6\"/><rect x=\"54\" y=\"64\" width=\"92\" height=\"96\" rx=\"22\" fill=\"#D93B4E\" stroke=\"#8C1D2B\" stroke-width=\"4\"/><rect x=\"64\" y=\"92\" width=\"72\" height=\"44\" rx=\"8\" fill=\"#FFF9EC\" stroke=\"#D9C8A9\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"114\" r=\"12\" fill=\"#E04252\"/><path d=\"M94 102 L100 96 L106 102\" fill=\"none\" stroke=\"#3B9C4E\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><rect x=\"56\" y=\"44\" width=\"88\" height=\"24\" rx=\"8\" fill=\"#F2C84B\" stroke=\"#A67A12\" stroke-width=\"4\"/></svg>",
+        },
+        {
+          word: "nut",
+          category: "food",
+          openmoji: "1F95C",
+          arasaac: "peanut",
+          wiki: "Peanut",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF5E4\"/><path d=\"M70 52 C88 34, 118 36, 126 56 C132 70, 120 84, 124 98 C128 112, 146 124, 136 146 C126 168, 94 170, 78 152 C66 138, 76 120, 72 104 C68 88, 56 68, 70 52 Z\" fill=\"#E3BA78\" stroke=\"#9C6E2E\" stroke-width=\"4.5\"/><path d=\"M84 64 L112 72 M86 128 L120 138 M96 54 L94 152\" stroke=\"#C49552\" stroke-width=\"3\" stroke-linecap=\"round\" opacity=\"0.65\"/></svg>",
+        },
+        {
+          word: "pie",
+          category: "food",
+          openmoji: "1F967",
+          arasaac: "pie",
+          wiki: "Pie",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><path d=\"M34 114 H166 L152 152 H48 Z\" fill=\"#C9D4DE\" stroke=\"#6E7C8A\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"112\" rx=\"68\" ry=\"24\" fill=\"#E0A14A\" stroke=\"#9A5F1A\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"110\" rx=\"54\" ry=\"16\" fill=\"#C94B38\"/><path d=\"M62 102 L138 118 M62 118 L138 102 M84 96 L116 124 M116 96 L84 124\" stroke=\"#EAB35C\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M82 74 Q76 58 84 48 M102 70 Q96 54 104 44 M122 74 Q116 58 124 48\" fill=\"none\" stroke=\"#D9BFA0\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "pea",
+          category: "food",
+          openmoji: "1FADB",
+          arasaac: "pea",
+          wiki: "Pea",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF7DF\"/><path d=\"M34 118 C48 74, 134 54, 168 86 C158 134, 82 158, 34 118 Z\" fill=\"#469E4E\" stroke=\"#236329\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><circle cx=\"66\" cy=\"114\" r=\"16\" fill=\"#8CD65C\" stroke=\"#2E7834\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"104\" r=\"17\" fill=\"#8CD65C\" stroke=\"#2E7834\" stroke-width=\"3.5\"/><circle cx=\"134\" cy=\"94\" r=\"16\" fill=\"#8CD65C\" stroke=\"#2E7834\" stroke-width=\"3.5\"/><circle cx=\"62\" cy=\"109\" r=\"3.5\" fill=\"#DDF7C6\"/><circle cx=\"96\" cy=\"99\" r=\"3.5\" fill=\"#DDF7C6\"/><circle cx=\"130\" cy=\"89\" r=\"3.5\" fill=\"#DDF7C6\"/></svg>",
+        },
+        {
+          word: "corn",
+          category: "food",
+          openmoji: "1F33D",
+          arasaac: "corn",
+          wiki: "Maize",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5E4\"/><ellipse cx=\"100\" cy=\"88\" rx=\"30\" ry=\"54\" fill=\"#FFD13B\" stroke=\"#C98E10\" stroke-width=\"4\"/><path d=\"M76 68 H124 M72 86 H128 M74 104 H126 M90 40 V136 M110 40 V136\" stroke=\"#E0A116\" stroke-width=\"3\"/><path d=\"M70 112 C48 118, 48 156, 98 164 C84 146, 80 128, 70 112 Z\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M130 112 C152 118, 152 156, 102 164 C116 146, 120 128, 130 112 Z\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "kiwi",
+          category: "food",
+          openmoji: "1F95D",
+          arasaac: "kiwi",
+          wiki: "Kiwifruit",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4DE\"/><circle cx=\"100\" cy=\"100\" r=\"62\" fill=\"#9C6B3B\" stroke=\"#5E3C1C\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"100\" r=\"52\" fill=\"#7AC74F\"/><ellipse cx=\"100\" cy=\"100\" rx=\"18\" ry=\"22\" fill=\"#E8F5C8\"/><circle cx=\"100\" cy=\"72\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"100\" cy=\"128\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"72\" cy=\"100\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"128\" cy=\"100\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"80\" cy=\"80\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"120\" cy=\"80\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"80\" cy=\"120\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"120\" cy=\"120\" r=\"3.5\" fill=\"#2A211B\"/></svg>",
+        },
+        {
+          word: "lime",
+          category: "food",
+          openmoji: "1F34B",
+          arasaac: "lime",
+          wiki: "Lime_(fruit)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#F2FAE4\"/><ellipse cx=\"122\" cy=\"50\" rx=\"20\" ry=\"10\" transform=\"rotate(-26 122 50)\" fill=\"#469E4E\" stroke=\"#226328\" stroke-width=\"3.5\"/><ellipse cx=\"100\" cy=\"108\" rx=\"58\" ry=\"46\" transform=\"rotate(-18 100 108)\" fill=\"#7AD442\" stroke=\"#368018\" stroke-width=\"4.5\"/><ellipse cx=\"82\" cy=\"92\" rx=\"14\" ry=\"8\" transform=\"rotate(-22 82 92)\" fill=\"#C6F598\" opacity=\"0.7\"/></svg>",
+        },
+        {
+          word: "milk",
+          category: "food",
+          openmoji: "1F95B",
+          arasaac: "milk",
+          wiki: "Milk",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F2FF\"/><path d=\"M62 72 L100 42 L138 72 V160 H62 Z\" fill=\"#FFFFFF\" stroke=\"#4A86C4\" stroke-width=\"4\" stroke-linejoin=\"round\"/><rect x=\"62\" y=\"102\" width=\"76\" height=\"36\" fill=\"#4A94D6\"/><rect x=\"74\" y=\"34\" width=\"52\" height=\"14\" rx=\"4\" fill=\"#4A94D6\" stroke=\"#255A8C\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"120\" r=\"10\" fill=\"#FFF\"/></svg>",
+        },
+        {
+          word: "pear",
+          category: "food",
+          openmoji: "1F350",
+          arasaac: "pear",
+          wiki: "Pear",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4E0\"/><path d=\"M100 48 V28\" stroke=\"#6E4422\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"118\" cy=\"40\" rx=\"16\" ry=\"8\" transform=\"rotate(-24 118 40)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><path d=\"M100 48 C118 48, 126 68, 130 88 C134 106, 148 118, 144 140 C140 160, 122 168, 100 168 C78 168, 60 160, 56 140 C52 118, 66 106, 70 88 C74 68, 82 48, 100 48 Z\" fill=\"#B5D64B\" stroke=\"#6E8C1A\" stroke-width=\"4\"/><ellipse cx=\"80\" cy=\"128\" rx=\"8\" ry=\"16\" transform=\"rotate(-12 80 128)\" fill=\"#E4F59A\" opacity=\"0.7\"/></svg>",
+        },
+        {
+          word: "plum",
+          category: "food",
+          openmoji: "1F351",
+          arasaac: "plum",
+          wiki: "Plum",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#F4ECFA\"/><path d=\"M100 52 V32\" stroke=\"#6E4422\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"120\" cy=\"44\" rx=\"18\" ry=\"9\" transform=\"rotate(-24 120 44)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><ellipse cx=\"100\" cy=\"112\" rx=\"50\" ry=\"54\" fill=\"#8C4A9E\" stroke=\"#4F225E\" stroke-width=\"4.5\"/><path d=\"M102 60 C90 92, 90 132, 102 164\" fill=\"none\" stroke=\"#632D73\" stroke-width=\"3.5\" stroke-linecap=\"round\"/><ellipse cx=\"76\" cy=\"96\" rx=\"10\" ry=\"18\" transform=\"rotate(14 76 96)\" fill=\"#C68CE0\" opacity=\"0.6\"/></svg>",
+        },
+        {
+          word: "soup",
+          category: "food",
+          openmoji: "1F372",
+          arasaac: "soup",
+          wiki: "Soup",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E4\"/><path d=\"M76 66 Q70 50 78 40 M100 62 Q94 46 102 36 M124 66 Q118 50 126 40\" fill=\"none\" stroke=\"#D9BFA0\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><path d=\"M36 102 H164 C162 146, 136 164, 100 164 C64 164, 38 146, 36 102 Z\" fill=\"#4696C9\" stroke=\"#215B82\" stroke-width=\"4\"/><ellipse cx=\"100\" cy=\"102\" rx=\"64\" ry=\"18\" fill=\"#F29438\" stroke=\"#215B82\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"102\" r=\"6\" fill=\"#4CA854\"/><circle cx=\"116\" cy=\"100\" r=\"7\" fill=\"#FFF2B8\"/><circle cx=\"100\" cy=\"108\" r=\"5\" fill=\"#E0463A\"/></svg>",
+        },
+        {
+          word: "taco",
+          category: "food",
+          openmoji: "1F32E",
+          arasaac: "taco",
+          wiki: "Taco",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2DA\"/><circle cx=\"66\" cy=\"96\" r=\"16\" fill=\"#52B854\"/><circle cx=\"100\" cy=\"84\" r=\"18\" fill=\"#52B854\"/><circle cx=\"134\" cy=\"96\" r=\"16\" fill=\"#52B854\"/><circle cx=\"82\" cy=\"92\" r=\"9\" fill=\"#E04238\"/><circle cx=\"118\" cy=\"92\" r=\"9\" fill=\"#E04238\"/><path d=\"M30 134 C30 78, 170 78, 170 134 Z\" fill=\"#F5C451\" stroke=\"#B07A14\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"116\" r=\"3\" fill=\"#C98A1A\"/><circle cx=\"104\" cy=\"108\" r=\"3\" fill=\"#C98A1A\"/><circle cx=\"130\" cy=\"120\" r=\"3\" fill=\"#C98A1A\"/></svg>",
+        },
+        {
+          word: "apple",
+          category: "food",
+          openmoji: "1F34E",
+          arasaac: "apple",
+          wiki: "Apple",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF6E4\"/><path d=\"M100 62 Q102 40 112 32\" fill=\"none\" stroke=\"#6E4422\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"124\" cy=\"48\" rx=\"18\" ry=\"9\" transform=\"rotate(-24 124 48)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><path d=\"M100 68 C78 52, 46 66, 48 106 C50 144, 74 166, 100 158 C126 166, 150 144, 152 106 C154 66, 122 52, 100 68 Z\" fill=\"#E03E36\" stroke=\"#8C1D18\" stroke-width=\"4.5\"/><ellipse cx=\"74\" cy=\"96\" rx=\"9\" ry=\"18\" transform=\"rotate(14 74 96)\" fill=\"#FF8C85\" opacity=\"0.65\"/></svg>",
+        },
+        {
+          word: "bread",
+          category: "food",
+          openmoji: "1F35E",
+          arasaac: "bread",
+          wiki: "Bread",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3DC\"/><path d=\"M48 92 C40 62, 68 48, 100 48 C132 48, 160 62, 152 92 L148 152 H52 Z\" fill=\"#C9843B\" stroke=\"#7A4918\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M60 94 C54 72, 74 60, 100 60 C126 60, 146 72, 140 94 L136 142 H64 Z\" fill=\"#F8E4BE\"/></svg>",
+        },
+        {
+          word: "donut",
+          category: "food",
+          openmoji: "1F369",
+          arasaac: "doughnut",
+          wiki: "Doughnut",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF4FF\"/><circle cx=\"100\" cy=\"100\" r=\"62\" fill=\"#E6A95C\" stroke=\"#9C6522\" stroke-width=\"4.5\"/><circle cx=\"100\" cy=\"100\" r=\"54\" fill=\"#F285AC\"/><circle cx=\"100\" cy=\"100\" r=\"22\" fill=\"#EBF4FF\" stroke=\"#9C6522\" stroke-width=\"4\"/><line x1=\"74\" y1=\"68\" x2=\"84\" y2=\"74\" stroke=\"#FFE066\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"122\" y1=\"66\" x2=\"116\" y2=\"76\" stroke=\"#5CC4FF\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"134\" y1=\"106\" x2=\"144\" y2=\"112\" stroke=\"#63D471\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"66\" y1=\"120\" x2=\"76\" y2=\"128\" stroke=\"#FFF\" stroke-width=\"5\" stroke-linecap=\"round\"/><line x1=\"106\" y1=\"136\" x2=\"116\" y2=\"132\" stroke=\"#FFE066\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "grape",
+          category: "food",
+          openmoji: "1F347",
+          arasaac: "grapes",
+          wiki: "Grape",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#F2ECFA\"/><path d=\"M100 56 V34\" stroke=\"#6E4422\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"122\" cy=\"46\" rx=\"18\" ry=\"9\" transform=\"rotate(-20 122 46)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><g fill=\"#8A46A8\" stroke=\"#4D1E63\" stroke-width=\"3.5\"><circle cx=\"76\" cy=\"76\" r=\"18\"/><circle cx=\"100\" cy=\"74\" r=\"18\"/><circle cx=\"124\" cy=\"76\" r=\"18\"/><circle cx=\"86\" cy=\"104\" r=\"18\"/><circle cx=\"114\" cy=\"104\" r=\"18\"/><circle cx=\"100\" cy=\"132\" r=\"18\"/></g></svg>",
+        },
+        {
+          word: "lemon",
+          category: "food",
+          openmoji: "1F34B",
+          arasaac: "lemon",
+          wiki: "Lemon",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F6FF\"/><ellipse cx=\"122\" cy=\"50\" rx=\"20\" ry=\"10\" transform=\"rotate(-26 122 50)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><ellipse cx=\"100\" cy=\"108\" rx=\"60\" ry=\"44\" transform=\"rotate(-18 100 108)\" fill=\"#FFE03B\" stroke=\"#C9960C\" stroke-width=\"4.5\"/><ellipse cx=\"82\" cy=\"92\" rx=\"14\" ry=\"8\" transform=\"rotate(-20 82 92)\" fill=\"#FFF6A8\" opacity=\"0.8\"/></svg>",
+        },
+        {
+          word: "mango",
+          category: "food",
+          openmoji: "1F96D",
+          arasaac: "mango",
+          wiki: "Mango",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF6E6\"/><path d=\"M114 46 L124 32\" stroke=\"#6E4422\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"134\" cy=\"48\" rx=\"18\" ry=\"8\" transform=\"rotate(14 134 48)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><path d=\"M112 48 C144 54, 154 96, 132 134 C112 164, 72 168, 56 146 C44 128, 60 102, 74 82 C86 64, 92 44, 112 48 Z\" fill=\"#F79B2E\" stroke=\"#B0550C\" stroke-width=\"4.5\"/><ellipse cx=\"116\" cy=\"84\" rx=\"16\" ry=\"24\" transform=\"rotate(18 116 84)\" fill=\"#F25C44\" opacity=\"0.55\"/></svg>",
+        },
+        {
+          word: "melon",
+          category: "food",
+          openmoji: "1F349",
+          arasaac: "watermelon",
+          wiki: "Watermelon",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4DE\"/><path d=\"M32 90 A68 68 0 0 0 168 90 Z\" fill=\"#3B9C4E\" stroke=\"#1E612B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M44 90 A56 56 0 0 0 156 90 Z\" fill=\"#F24B59\"/><circle cx=\"76\" cy=\"108\" r=\"4\" fill=\"#231D1A\"/><circle cx=\"100\" cy=\"116\" r=\"4\" fill=\"#231D1A\"/><circle cx=\"124\" cy=\"108\" r=\"4\" fill=\"#231D1A\"/><circle cx=\"88\" cy=\"128\" r=\"4\" fill=\"#231D1A\"/><circle cx=\"112\" cy=\"128\" r=\"4\" fill=\"#231D1A\"/></svg>",
+        },
+        {
+          word: "peach",
+          category: "food",
+          openmoji: "1F351",
+          arasaac: "peach",
+          wiki: "Peach",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF6EA\"/><ellipse cx=\"122\" cy=\"48\" rx=\"18\" ry=\"9\" transform=\"rotate(-24 122 48)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><path d=\"M100 62 C72 52, 46 76, 52 114 C58 144, 84 160, 100 166 C116 160, 142 144, 148 114 C154 76, 128 52, 100 62 Z\" fill=\"#FFA46B\" stroke=\"#C45C2B\" stroke-width=\"4.5\"/><path d=\"M100 64 C88 94, 88 134, 100 164\" fill=\"none\" stroke=\"#E07642\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "pizza",
+          category: "food",
+          openmoji: "1F355",
+          arasaac: "pizza",
+          wiki: "Pizza",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2DC\"/><path d=\"M44 58 Q100 34 156 58 L100 168 Z\" fill=\"#FFD147\" stroke=\"#B87A14\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M40 58 Q100 32 160 58\" fill=\"none\" stroke=\"#D98F3B\" stroke-width=\"16\" stroke-linecap=\"round\"/><circle cx=\"84\" cy=\"84\" r=\"10\" fill=\"#D93B32\"/><circle cx=\"116\" cy=\"86\" r=\"10\" fill=\"#D93B32\"/><circle cx=\"100\" cy=\"118\" r=\"10\" fill=\"#D93B32\"/><circle cx=\"96\" cy=\"70\" r=\"4\" fill=\"#469E4E\"/><circle cx=\"108\" cy=\"104\" r=\"4\" fill=\"#469E4E\"/></svg>",
+        },
+        {
+          word: "toast",
+          category: "food",
+          openmoji: "1F35E",
+          arasaac: "toast",
+          wiki: "Toast_(food)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><path d=\"M48 90 C40 60, 68 46, 100 46 C132 46, 160 60, 152 90 L148 154 H52 Z\" fill=\"#B56E2A\" stroke=\"#6E3D10\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M60 92 C54 70, 74 58, 100 58 C126 58, 146 70, 140 92 L136 144 H64 Z\" fill=\"#E6B26B\"/><rect x=\"82\" y=\"88\" width=\"36\" height=\"36\" rx=\"6\" transform=\"rotate(14 100 106)\" fill=\"#FFE86B\" stroke=\"#C9A218\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "banana",
+          category: "food",
+          openmoji: "1F34C",
+          arasaac: "banana",
+          wiki: "Banana",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5FF\"/><path d=\"M138 42 C152 88, 128 144, 52 148 C44 148, 42 138, 50 132 C102 122, 124 88, 128 46 Z\" fill=\"#FFE03B\" stroke=\"#C4920C\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"128\" y=\"34\" width=\"12\" height=\"14\" rx=\"3\" fill=\"#7A4E24\"/></svg>",
+        },
+        {
+          word: "carrot",
+          category: "food",
+          openmoji: "1F955",
+          arasaac: "carrot",
+          wiki: "Carrot",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5E6\"/><path d=\"M126 68 L142 36 M132 72 L160 52 M122 64 L124 34\" stroke=\"#46A852\" stroke-width=\"9\" stroke-linecap=\"round\"/><path d=\"M110 64 C128 60, 142 74, 136 92 L58 158 C50 164, 42 156, 48 148 Z\" fill=\"#F57F24\" stroke=\"#B04B0C\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M104 86 L116 98 M86 106 L96 116 M68 126 L76 134\" stroke=\"#C4580E\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "cheese",
+          category: "food",
+          openmoji: "1F9C0",
+          arasaac: "cheese",
+          wiki: "Cheese",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><polygon points=\"36,104 148,60 166,94 36,104\" fill=\"#FFE052\" stroke=\"#C48F12\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"36,104 166,94 166,144 36,148\" fill=\"#F5C02C\" stroke=\"#C48F12\" stroke-width=\"4\" stroke-linejoin=\"round\"/><circle cx=\"72\" cy=\"126\" r=\"10\" fill=\"#D49514\"/><circle cx=\"114\" cy=\"116\" r=\"8\" fill=\"#D49514\"/><circle cx=\"140\" cy=\"130\" r=\"7\" fill=\"#D49514\"/></svg>",
+        },
+        {
+          word: "cherry",
+          category: "food",
+          openmoji: "1F352",
+          arasaac: "cherry",
+          wiki: "Cherry",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4E6\"/><path d=\"M72 126 Q86 72 114 44 Q124 82 132 126\" fill=\"none\" stroke=\"#469648\" stroke-width=\"5.5\" stroke-linecap=\"round\"/><ellipse cx=\"132\" cy=\"52\" rx=\"18\" ry=\"9\" transform=\"rotate(14 132 52)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><circle cx=\"72\" cy=\"134\" r=\"28\" fill=\"#D92E38\" stroke=\"#85141C\" stroke-width=\"4\"/><circle cx=\"132\" cy=\"134\" r=\"28\" fill=\"#D92E38\" stroke=\"#85141C\" stroke-width=\"4\"/><circle cx=\"63\" cy=\"124\" r=\"6\" fill=\"#FF8C94\" opacity=\"0.75\"/><circle cx=\"123\" cy=\"124\" r=\"6\" fill=\"#FF8C94\" opacity=\"0.75\"/></svg>",
+        },
+        {
+          word: "cookie",
+          category: "food",
+          openmoji: "1F36A",
+          arasaac: "cookie",
+          wiki: "Cookie",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><circle cx=\"100\" cy=\"100\" r=\"60\" fill=\"#D99B52\" stroke=\"#8C5820\" stroke-width=\"4.5\"/><circle cx=\"76\" cy=\"76\" r=\"8\" fill=\"#4D2C16\"/><circle cx=\"118\" cy=\"72\" r=\"7\" fill=\"#4D2C16\"/><circle cx=\"96\" cy=\"104\" r=\"9\" fill=\"#4D2C16\"/><circle cx=\"70\" cy=\"118\" r=\"7\" fill=\"#4D2C16\"/><circle cx=\"126\" cy=\"118\" r=\"8\" fill=\"#4D2C16\"/><circle cx=\"102\" cy=\"138\" r=\"6\" fill=\"#4D2C16\"/></svg>",
+        },
+        {
+          word: "muffin",
+          category: "food",
+          openmoji: "1F9C1",
+          arasaac: "muffin",
+          wiki: "Muffin",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FCEEF4\"/><path d=\"M54 108 H146 L134 162 H66 Z\" fill=\"#E86A78\" stroke=\"#9E2E3B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M76 108 L80 162 M100 108 V162 M124 108 L120 162\" stroke=\"#B83B4A\" stroke-width=\"3\"/><path d=\"M46 108 C44 68, 72 48, 100 48 C128 48, 156 68, 154 108 Z\" fill=\"#E3A962\" stroke=\"#966020\" stroke-width=\"4\"/><circle cx=\"80\" cy=\"78\" r=\"6\" fill=\"#4A3E8C\"/><circle cx=\"114\" cy=\"74\" r=\"6\" fill=\"#4A3E8C\"/><circle cx=\"98\" cy=\"94\" r=\"6\" fill=\"#4A3E8C\"/></svg>",
+        },
+        {
+          word: "bus",
+          category: "vehicles",
+          openmoji: "1F68C",
+          arasaac: "bus",
+          wiki: "School_bus",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5FE\"/><line x1=\"22\" y1=\"150\" x2=\"178\" y2=\"150\" stroke=\"#A6B7C6\" stroke-width=\"6\" stroke-linecap=\"round\"/><rect x=\"28\" y=\"64\" width=\"144\" height=\"72\" rx=\"14\" fill=\"#F4BC27\" stroke=\"#B77E0E\" stroke-width=\"4\"/><rect x=\"28\" y=\"108\" width=\"144\" height=\"10\" fill=\"#322B24\"/><rect x=\"38\" y=\"74\" width=\"28\" height=\"26\" rx=\"5\" fill=\"#9ED8F7\" stroke=\"#5387A8\" stroke-width=\"3\"/><rect x=\"74\" y=\"74\" width=\"28\" height=\"26\" rx=\"5\" fill=\"#9ED8F7\" stroke=\"#5387A8\" stroke-width=\"3\"/><rect x=\"110\" y=\"74\" width=\"26\" height=\"26\" rx=\"5\" fill=\"#9ED8F7\" stroke=\"#5387A8\" stroke-width=\"3\"/><path d=\"M144 74 H160 Q164 74 164 79 V100 H144 Z\" fill=\"#9ED8F7\" stroke=\"#5387A8\" stroke-width=\"3\"/><circle cx=\"164\" cy=\"126\" r=\"5\" fill=\"#FFF2A6\" stroke=\"#B77E0E\" stroke-width=\"2\"/><rect x=\"32\" y=\"122\" width=\"6\" height=\"8\" rx=\"2\" fill=\"#D93D32\"/><circle cx=\"62\" cy=\"140\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"140\" r=\"7\" fill=\"#D7DCE0\"/><circle cx=\"140\" cy=\"140\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"140\" cy=\"140\" r=\"7\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "car",
+          category: "vehicles",
+          openmoji: "1F697",
+          arasaac: "car",
+          wiki: "Car",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FF\"/><line x1=\"22\" y1=\"146\" x2=\"178\" y2=\"146\" stroke=\"#A6B7C6\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M48 102 L66 68 H134 L152 102 Z\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M62 98 L74 76 H126 L138 98 Z\" fill=\"#A6DEF7\" stroke=\"#4D80A0\" stroke-width=\"3\"/><rect x=\"28\" y=\"98\" width=\"144\" height=\"36\" rx=\"14\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\"/><circle cx=\"164\" cy=\"114\" r=\"5\" fill=\"#FFF2A6\"/><circle cx=\"62\" cy=\"134\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"134\" r=\"7\" fill=\"#D7DCE0\"/><circle cx=\"138\" cy=\"134\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"138\" cy=\"134\" r=\"7\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "van",
+          category: "vehicles",
+          openmoji: "1F690",
+          arasaac: "van",
+          wiki: "Van",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EDF5E8\"/><line x1=\"22\" y1=\"148\" x2=\"178\" y2=\"148\" stroke=\"#A6B7C6\" stroke-width=\"6\" stroke-linecap=\"round\"/><path d=\"M32 72 H136 L166 100 V136 H32 Z\" fill=\"#3B8AC4\" stroke=\"#1C527D\" stroke-width=\"4\" stroke-linejoin=\"round\"/><rect x=\"44\" y=\"82\" width=\"44\" height=\"24\" rx=\"4\" fill=\"#A6DEF7\" stroke=\"#28638C\" stroke-width=\"3\"/><polygon points=\"98,82 132,82 152,106 98,106\" fill=\"#A6DEF7\" stroke=\"#28638C\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"64\" cy=\"136\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"64\" cy=\"136\" r=\"7\" fill=\"#D7DCE0\"/><circle cx=\"138\" cy=\"136\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"138\" cy=\"136\" r=\"7\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "boat",
+          category: "vehicles",
+          openmoji: "26F5",
+          arasaac: "boat",
+          wiki: "Sailboat",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DCF2FF\"/><line x1=\"100\" y1=\"32\" x2=\"100\" y2=\"128\" stroke=\"#6B4423\" stroke-width=\"7\" stroke-linecap=\"round\"/><polygon points=\"104,36 154,116 104,116\" fill=\"#FFFFFF\" stroke=\"#B7C6D4\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"96,48 56,116 96,116\" fill=\"#F4C542\" stroke=\"#BD8C16\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"100,30 122,38 100,46\" fill=\"#E0463A\"/><path d=\"M36 124 H164 L148 152 H52 Z\" fill=\"#D9453B\" stroke=\"#92231B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><line x1=\"44\" y1=\"136\" x2=\"156\" y2=\"136\" stroke=\"#FFF7E6\" stroke-width=\"5\"/><path d=\"M22 156 Q44 146 66 156 T110 156 T154 156 T180 156\" fill=\"none\" stroke=\"#3E96D1\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "bike",
+          category: "vehicles",
+          openmoji: "1F6B2",
+          arasaac: "bicycle",
+          wiki: "Bicycle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><circle cx=\"56\" cy=\"128\" r=\"28\" fill=\"none\" stroke=\"#2F2D2B\" stroke-width=\"7\"/><circle cx=\"144\" cy=\"128\" r=\"28\" fill=\"none\" stroke=\"#2F2D2B\" stroke-width=\"7\"/><path d=\"M56 128 L88 92 H130 L96 128 Z M144 128 L124 74 H140 M76 80 H96\" fill=\"none\" stroke=\"#E04238\" stroke-width=\"6.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"56\" cy=\"128\" r=\"6\" fill=\"#7D8894\"/><circle cx=\"144\" cy=\"128\" r=\"6\" fill=\"#7D8894\"/></svg>",
+        },
+        {
+          word: "jeep",
+          category: "vehicles",
+          openmoji: "1F699",
+          arasaac: "jeep",
+          wiki: "Jeep",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2D8\"/><rect x=\"34\" y=\"96\" width=\"132\" height=\"38\" rx=\"8\" fill=\"#4B8C4A\" stroke=\"#255425\" stroke-width=\"4\"/><path d=\"M50 96 V66 H118 L130 96\" fill=\"none\" stroke=\"#255425\" stroke-width=\"6\" stroke-linejoin=\"round\"/><rect x=\"18\" y=\"98\" width=\"14\" height=\"28\" rx=\"5\" fill=\"#2F2D2B\"/><circle cx=\"62\" cy=\"136\" r=\"18\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"136\" r=\"8\" fill=\"#D7DCE0\"/><circle cx=\"138\" cy=\"136\" r=\"18\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"138\" cy=\"136\" r=\"8\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "ship",
+          category: "vehicles",
+          openmoji: "1F6A2",
+          arasaac: "ship",
+          wiki: "Cruise_ship",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DCF2FF\"/><rect x=\"88\" y=\"42\" width=\"22\" height=\"28\" rx=\"3\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"3.5\"/><rect x=\"54\" y=\"68\" width=\"92\" height=\"38\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#8FA5B8\" stroke-width=\"3.5\"/><circle cx=\"74\" cy=\"86\" r=\"6\" fill=\"#5CAEE0\"/><circle cx=\"100\" cy=\"86\" r=\"6\" fill=\"#5CAEE0\"/><circle cx=\"126\" cy=\"86\" r=\"6\" fill=\"#5CAEE0\"/><path d=\"M32 106 H168 L152 146 H48 Z\" fill=\"#2E4C73\" stroke=\"#182C45\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M22 152 Q44 142 66 152 T110 152 T154 152 T180 152\" fill=\"none\" stroke=\"#3E96D1\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "sled",
+          category: "vehicles",
+          openmoji: "1F6F7",
+          arasaac: "sled",
+          wiki: "Sled",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F2FF\"/><path d=\"M36 136 H144 C160 136, 168 124, 164 110\" fill=\"none\" stroke=\"#7A8694\" stroke-width=\"7\" stroke-linecap=\"round\"/><line x1=\"60\" y1=\"112\" x2=\"60\" y2=\"136\" stroke=\"#7A8694\" stroke-width=\"6\"/><line x1=\"126\" y1=\"112\" x2=\"126\" y2=\"136\" stroke=\"#7A8694\" stroke-width=\"6\"/><rect x=\"42\" y=\"96\" width=\"106\" height=\"18\" rx=\"6\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"4\"/></svg>",
+        },
+        {
+          word: "taxi",
+          category: "vehicles",
+          openmoji: "1F695",
+          arasaac: "taxi",
+          wiki: "Taxi",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FF\"/><rect x=\"86\" y=\"54\" width=\"28\" height=\"14\" rx=\"4\" fill=\"#2F2D2B\"/><path d=\"M48 102 L66 68 H134 L152 102 Z\" fill=\"#FFD13B\" stroke=\"#B8840C\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M62 98 L74 76 H126 L138 98 Z\" fill=\"#A6DEF7\" stroke=\"#4D80A0\" stroke-width=\"3\"/><rect x=\"28\" y=\"98\" width=\"144\" height=\"36\" rx=\"14\" fill=\"#FFD13B\" stroke=\"#B8840C\" stroke-width=\"4\"/><path d=\"M44 116 H56 M68 116 H80 M92 116 H104 M116 116 H128 M140 116 H152\" stroke=\"#2F2D2B\" stroke-width=\"7\"/><circle cx=\"62\" cy=\"134\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"134\" r=\"7\" fill=\"#D7DCE0\"/><circle cx=\"138\" cy=\"134\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"138\" cy=\"134\" r=\"7\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "tram",
+          category: "vehicles",
+          openmoji: "1F68A",
+          arasaac: "tram",
+          wiki: "Tram",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><line x1=\"20\" y1=\"38\" x2=\"180\" y2=\"38\" stroke=\"#6E7882\" stroke-width=\"3\"/><path d=\"M84 62 L100 38 L116 62\" fill=\"none\" stroke=\"#4A525C\" stroke-width=\"4\"/><rect x=\"34\" y=\"62\" width=\"132\" height=\"76\" rx=\"14\" fill=\"#3CA36B\" stroke=\"#1D633C\" stroke-width=\"4\"/><rect x=\"46\" y=\"74\" width=\"32\" height=\"28\" rx=\"5\" fill=\"#C4ECFF\" stroke=\"#1D633C\" stroke-width=\"3\"/><rect x=\"84\" y=\"74\" width=\"32\" height=\"28\" rx=\"5\" fill=\"#C4ECFF\" stroke=\"#1D633C\" stroke-width=\"3\"/><rect x=\"122\" y=\"74\" width=\"32\" height=\"28\" rx=\"5\" fill=\"#C4ECFF\" stroke=\"#1D633C\" stroke-width=\"3\"/><rect x=\"34\" y=\"114\" width=\"132\" height=\"10\" fill=\"#F5D352\"/><circle cx=\"62\" cy=\"144\" r=\"11\" fill=\"#2F2D2B\"/><circle cx=\"138\" cy=\"144\" r=\"11\" fill=\"#2F2D2B\"/></svg>",
+        },
+        {
+          word: "canoe",
+          category: "vehicles",
+          openmoji: "1F6F6",
+          arasaac: "canoe",
+          wiki: "Canoe",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF3FF\"/><path d=\"M30 112 C48 150, 152 150, 170 112 C144 122, 56 122, 30 112 Z\" fill=\"#C97638\" stroke=\"#7A3E14\" stroke-width=\"4\" stroke-linejoin=\"round\"/><line x1=\"68\" y1=\"68\" x2=\"128\" y2=\"128\" stroke=\"#8C582B\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"134\" cy=\"134\" rx=\"14\" ry=\"8\" transform=\"rotate(45 134 134)\" fill=\"#F2B83B\" stroke=\"#9C6A08\" stroke-width=\"3\"/><path d=\"M22 152 Q44 142 66 152 T110 152 T154 152 T180 152\" fill=\"none\" stroke=\"#3E96D1\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "plane",
+          category: "vehicles",
+          openmoji: "2708",
+          arasaac: "airplane",
+          wiki: "Airplane",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#D9F0FF\"/><polygon points=\"74,94 114,50 130,54 106,96\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"74,108 114,152 130,148 106,106\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"34,94 52,66 64,68 56,96\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M36 102 C36 92, 134 86, 168 100 C134 116, 36 112, 36 102 Z\" fill=\"#FFFFFF\" stroke=\"#5A728A\" stroke-width=\"4\"/><circle cx=\"136\" cy=\"99\" r=\"5\" fill=\"#7CC4F5\"/><circle cx=\"116\" cy=\"99\" r=\"4\" fill=\"#7CC4F5\"/><circle cx=\"98\" cy=\"99\" r=\"4\" fill=\"#7CC4F5\"/></svg>",
+        },
+        {
+          word: "train",
+          category: "vehicles",
+          openmoji: "1F682",
+          arasaac: "train",
+          wiki: "Steam_locomotive",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F4FF\"/><circle cx=\"144\" cy=\"48\" r=\"12\" fill=\"#FFF\"/><circle cx=\"128\" cy=\"40\" r=\"9\" fill=\"#FFF\"/><rect x=\"134\" y=\"64\" width=\"18\" height=\"28\" rx=\"3\" fill=\"#2F2D2B\"/><rect x=\"42\" y=\"62\" width=\"46\" height=\"72\" rx=\"6\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"4\"/><rect x=\"52\" y=\"72\" width=\"26\" height=\"22\" rx=\"4\" fill=\"#A6DEF7\"/><rect x=\"88\" y=\"88\" width=\"70\" height=\"46\" rx=\"8\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4\"/><polygon points=\"158,112 176,134 158,134\" fill=\"#F4BC27\" stroke=\"#9E6E08\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"64\" cy=\"140\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#F4BC27\" stroke-width=\"3.5\"/><circle cx=\"108\" cy=\"142\" r=\"13\" fill=\"#2F2D2B\" stroke=\"#F4BC27\" stroke-width=\"3\"/><circle cx=\"142\" cy=\"142\" r=\"13\" fill=\"#2F2D2B\" stroke=\"#F4BC27\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "truck",
+          category: "vehicles",
+          openmoji: "1F69A",
+          arasaac: "truck",
+          wiki: "Truck",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><rect x=\"28\" y=\"66\" width=\"90\" height=\"68\" rx=\"8\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\"/><path d=\"M118 84 H150 L168 106 V134 H118 Z\" fill=\"#F4BC27\" stroke=\"#A6720C\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"126,92 146,92 158,108 126,108\" fill=\"#A6DEF7\" stroke=\"#4D80A0\" stroke-width=\"3\" stroke-linejoin=\"round\"/><circle cx=\"62\" cy=\"138\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"62\" cy=\"138\" r=\"7\" fill=\"#D7DCE0\"/><circle cx=\"142\" cy=\"138\" r=\"16\" fill=\"#2F2D2B\" stroke=\"#181716\" stroke-width=\"3\"/><circle cx=\"142\" cy=\"138\" r=\"7\" fill=\"#D7DCE0\"/></svg>",
+        },
+        {
+          word: "rocket",
+          category: "vehicles",
+          openmoji: "1F680",
+          arasaac: "rocket",
+          wiki: "Rocket",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#202B4A\"/><circle cx=\"48\" cy=\"52\" r=\"3\" fill=\"#FFF\"/><circle cx=\"152\" cy=\"64\" r=\"3.5\" fill=\"#FFF\"/><circle cx=\"144\" cy=\"146\" r=\"3\" fill=\"#FFF\"/><path d=\"M88 144 Q100 182 112 144 Z\" fill=\"#FF9824\"/><polygon points=\"74,116 52,146 78,140\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"126,116 148,146 122,140\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M100 28 C126 54, 130 98, 122 144 H78 C70 98, 74 54, 100 28 Z\" fill=\"#F5F7FA\" stroke=\"#7A8A9E\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M84 56 Q100 32 116 56 Z\" fill=\"#D9453B\"/><circle cx=\"100\" cy=\"88\" r=\"16\" fill=\"#63C0F5\" stroke=\"#2D6A94\" stroke-width=\"4\"/></svg>",
+        },
+        {
+          word: "sun",
+          category: "nature",
+          openmoji: "2600",
+          arasaac: "sun",
+          wiki: "Sun",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F4FF\"/><g fill=\"#F4A623\" stroke=\"#D98314\" stroke-width=\"3\" stroke-linejoin=\"round\"><polygon points=\"100,16 111,44 89,44\"/><polygon points=\"100,184 111,156 89,156\"/><polygon points=\"16,100 44,111 44,89\"/><polygon points=\"184,100 156,111 156,89\"/><polygon points=\"41,41 68,53 53,68\"/><polygon points=\"159,159 132,147 147,132\"/><polygon points=\"159,41 147,68 132,53\"/><polygon points=\"41,159 53,132 68,147\"/></g><circle cx=\"100\" cy=\"100\" r=\"50\" fill=\"#FFD13B\" stroke=\"#E29A16\" stroke-width=\"4.5\"/><circle cx=\"83\" cy=\"93\" r=\"6\" fill=\"#4A2E08\"/><circle cx=\"81.5\" cy=\"91\" r=\"2\" fill=\"#FFF\"/><circle cx=\"117\" cy=\"93\" r=\"6\" fill=\"#4A2E08\"/><circle cx=\"115.5\" cy=\"91\" r=\"2\" fill=\"#FFF\"/><ellipse cx=\"72\" cy=\"106\" rx=\"7\" ry=\"4.5\" fill=\"#F2855C\" opacity=\"0.6\"/><ellipse cx=\"128\" cy=\"106\" rx=\"7\" ry=\"4.5\" fill=\"#F2855C\" opacity=\"0.6\"/><path d=\"M84 111 Q100 127 116 111\" fill=\"none\" stroke=\"#4A2E08\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "web",
+          category: "nature",
+          openmoji: "1F578",
+          arasaac: "spiderweb",
+          wiki: "Spider_web",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2B3452\"/><g stroke=\"#E6EEF8\" stroke-width=\"3.5\" fill=\"none\"><line x1=\"100\" y1=\"24\" x2=\"100\" y2=\"176\"/><line x1=\"24\" y1=\"100\" x2=\"176\" y2=\"100\"/><line x1=\"46\" y1=\"46\" x2=\"154\" y2=\"154\"/><line x1=\"154\" y1=\"46\" x2=\"46\" y2=\"154\"/><circle cx=\"100\" cy=\"100\" r=\"22\"/><circle cx=\"100\" cy=\"100\" r=\"44\"/><circle cx=\"100\" cy=\"100\" r=\"66\"/></g></svg>",
+        },
+        {
+          word: "star",
+          category: "nature",
+          openmoji: "2B50",
+          arasaac: "star",
+          wiki: "Star",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#243154\"/><circle cx=\"42\" cy=\"48\" r=\"4\" fill=\"#FFF3B0\"/><circle cx=\"158\" cy=\"54\" r=\"3.5\" fill=\"#FFF3B0\"/><circle cx=\"154\" cy=\"150\" r=\"4.5\" fill=\"#FFF3B0\"/><circle cx=\"46\" cy=\"146\" r=\"3\" fill=\"#FFF3B0\"/><polygon points=\"100,24 121,71 172,76 133,110 144,160 100,134 56,160 67,110 28,76 79,71\" fill=\"#FFD43B\" stroke=\"#D99112\" stroke-width=\"5\" stroke-linejoin=\"round\"/><circle cx=\"86\" cy=\"96\" r=\"5.5\" fill=\"#4A2E08\"/><circle cx=\"84.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><circle cx=\"114\" cy=\"96\" r=\"5.5\" fill=\"#4A2E08\"/><circle cx=\"112.5\" cy=\"94\" r=\"2\" fill=\"#FFF\"/><path d=\"M88 111 Q100 123 112 111\" fill=\"none\" stroke=\"#4A2E08\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "tree",
+          category: "nature",
+          openmoji: "1F333",
+          arasaac: "tree",
+          wiki: "Tree",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F5FF\"/><ellipse cx=\"100\" cy=\"164\" rx=\"58\" ry=\"12\" fill=\"#82C96E\"/><path d=\"M88 112 H112 L118 164 H82 Z\" fill=\"#8C5932\" stroke=\"#5A361A\" stroke-width=\"4\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"72\" r=\"38\" fill=\"#4BA854\" stroke=\"#296E30\" stroke-width=\"4\"/><circle cx=\"66\" cy=\"96\" r=\"30\" fill=\"#57B85F\" stroke=\"#296E30\" stroke-width=\"4\"/><circle cx=\"134\" cy=\"96\" r=\"30\" fill=\"#57B85F\" stroke=\"#296E30\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"98\" r=\"32\" fill=\"#57B85F\"/><circle cx=\"76\" cy=\"86\" r=\"7.5\" fill=\"#E04238\"/><circle cx=\"122\" cy=\"80\" r=\"7.5\" fill=\"#E04238\"/><circle cx=\"104\" cy=\"108\" r=\"7.5\" fill=\"#E04238\"/></svg>",
+        },
+        {
+          word: "leaf",
+          category: "nature",
+          openmoji: "1F343",
+          arasaac: "leaf",
+          wiki: "Leaf",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4DE\"/><path d=\"M46 154 C46 84, 94 42, 158 46 C158 110, 116 154, 46 154 Z\" fill=\"#58B85B\" stroke=\"#266E29\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><path d=\"M36 164 L134 68 M84 118 L76 92 M106 96 L100 74 M94 108 L120 112\" fill=\"none\" stroke=\"#266E29\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "moon",
+          category: "nature",
+          openmoji: "1F319",
+          arasaac: "moon",
+          wiki: "Moon",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#202C4D\"/><circle cx=\"144\" cy=\"56\" r=\"4\" fill=\"#FFF3B0\"/><circle cx=\"154\" cy=\"96\" r=\"3\" fill=\"#FFF3B0\"/><circle cx=\"130\" cy=\"138\" r=\"4\" fill=\"#FFF3B0\"/><path d=\"M124 44 A58 58 0 1 0 124 156 A44 44 0 1 1 124 44 Z\" fill=\"#FFE066\" stroke=\"#D49A14\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "nest",
+          category: "nature",
+          openmoji: "1FAB9",
+          arasaac: "nest",
+          wiki: "Bird_nest",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5FF\"/><ellipse cx=\"82\" cy=\"96\" rx=\"16\" ry=\"22\" fill=\"#8CD4F5\" stroke=\"#468AB0\" stroke-width=\"3.5\"/><ellipse cx=\"106\" cy=\"92\" rx=\"16\" ry=\"22\" fill=\"#8CD4F5\" stroke=\"#468AB0\" stroke-width=\"3.5\"/><ellipse cx=\"126\" cy=\"98\" rx=\"15\" ry=\"20\" fill=\"#8CD4F5\" stroke=\"#468AB0\" stroke-width=\"3.5\"/><path d=\"M36 106 C36 154, 164 154, 164 106 Z\" fill=\"#A67442\" stroke=\"#5E3A18\" stroke-width=\"4\"/><path d=\"M46 118 L154 126 M54 134 L146 122 M64 142 L132 140\" stroke=\"#6E441E\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "rain",
+          category: "nature",
+          openmoji: "1F327",
+          arasaac: "rain",
+          wiki: "Rain",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F2FA\"/><path d=\"M56 108 H144 C160 108, 166 86, 150 78 C148 54, 118 46, 102 62 C88 46, 56 58, 56 80 C40 84, 40 108, 56 108 Z\" fill=\"#A8B8C8\" stroke=\"#5E7082\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M68 124 L60 144 M94 128 L86 150 M120 124 L112 144 M142 128 L134 150\" stroke=\"#3B96D9\" stroke-width=\"7\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "rock",
+          category: "nature",
+          openmoji: "1FAA8",
+          arasaac: "rock",
+          wiki: "Rock_(geology)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EAF5E4\"/><polygon points=\"36,144 48,86 92,58 144,74 166,136 132,152 58,154\" fill=\"#8C96A0\" stroke=\"#4D565E\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><polygon points=\"92,58 144,74 124,116 74,104\" fill=\"#A8B2BC\"/></svg>",
+        },
+        {
+          word: "rose",
+          category: "nature",
+          openmoji: "1F339",
+          arasaac: "rose",
+          wiki: "Rose",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2F4\"/><line x1=\"100\" y1=\"98\" x2=\"100\" y2=\"168\" stroke=\"#3B9C4E\" stroke-width=\"7\" stroke-linecap=\"round\"/><ellipse cx=\"122\" cy=\"134\" rx=\"18\" ry=\"9\" transform=\"rotate(-24 122 134)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><ellipse cx=\"78\" cy=\"144\" rx=\"18\" ry=\"9\" transform=\"rotate(24 78 144)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"74\" r=\"34\" fill=\"#E0384B\" stroke=\"#8C1826\" stroke-width=\"4\"/><path d=\"M100 74 m-4 0 a6 6 0 1 0 12 0 a14 14 0 1 0 -28 0 a22 22 0 1 0 42 0\" fill=\"none\" stroke=\"#9E1E2E\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "snow",
+          category: "nature",
+          openmoji: "2744",
+          arasaac: "snow",
+          wiki: "Snowflake",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2A4D7A\"/><g stroke=\"#E6F7FF\" stroke-width=\"6.5\" stroke-linecap=\"round\"><line x1=\"100\" y1=\"30\" x2=\"100\" y2=\"170\"/><line x1=\"30\" y1=\"100\" x2=\"170\" y2=\"100\"/><line x1=\"50\" y1=\"50\" x2=\"150\" y2=\"150\"/><line x1=\"150\" y1=\"50\" x2=\"50\" y2=\"150\"/><path d=\"M88 46 L100 58 L112 46 M88 154 L100 142 L112 154 M46 88 L58 100 L46 112 M154 88 L142 100 L154 112\" fill=\"none\"/></g></svg>",
+        },
+        {
+          word: "acorn",
+          category: "nature",
+          openmoji: "1F330",
+          arasaac: "acorn",
+          wiki: "Acorn",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF6E4\"/><path d=\"M100 44 V28\" stroke=\"#5E3A18\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M58 84 H142 C144 128, 126 154, 100 166 C74 154, 56 128, 58 84 Z\" fill=\"#C98A48\" stroke=\"#7A4918\" stroke-width=\"4.5\"/><path d=\"M46 84 C46 50, 154 50, 154 84 Z\" fill=\"#7A4E28\" stroke=\"#452810\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "cloud",
+          category: "nature",
+          openmoji: "2601",
+          arasaac: "cloud",
+          wiki: "Cloud",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#8CD0F5\"/><path d=\"M52 132 H148 C166 132, 172 104, 152 96 C150 66, 114 56, 98 74 C82 56, 48 70, 50 96 C32 100, 34 132, 52 132 Z\" fill=\"#FFFFFF\" stroke=\"#5C9EC4\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "earth",
+          category: "nature",
+          openmoji: "1F30D",
+          arasaac: "Earth",
+          wiki: "Earth",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#202B4A\"/><circle cx=\"100\" cy=\"100\" r=\"60\" fill=\"#3B96D9\" stroke=\"#1E5C8C\" stroke-width=\"4.5\"/><path d=\"M62 72 C76 62, 98 70, 94 88 C90 104, 108 112, 96 134 C82 140, 64 126, 62 104 Z\" fill=\"#58B85B\"/><path d=\"M116 64 C136 68, 148 88, 142 108 C130 116, 114 104, 116 84 Z\" fill=\"#58B85B\"/></svg>",
+        },
+        {
+          word: "flame",
+          category: "nature",
+          openmoji: "1F525",
+          arasaac: "fire",
+          wiki: "Flame",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2E2633\"/><path d=\"M100 30 C138 66, 154 100, 144 134 C136 156, 118 166, 100 166 C82 166, 64 156, 56 134 C46 100, 62 66, 100 30 Z\" fill=\"#F26424\" stroke=\"#A62B0C\" stroke-width=\"4\"/><path d=\"M100 72 C122 96, 128 122, 120 144 C114 158, 86 158, 80 144 C72 122, 78 96, 100 72 Z\" fill=\"#FFD13B\"/></svg>",
+        },
+        {
+          word: "plant",
+          category: "nature",
+          openmoji: "1FAB4",
+          arasaac: "plant",
+          wiki: "Houseplant",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4E0\"/><path d=\"M64 114 H136 L126 164 H74 Z\" fill=\"#C9643B\" stroke=\"#7A3418\" stroke-width=\"4\" stroke-linejoin=\"round\"/><rect x=\"56\" y=\"102\" width=\"88\" height=\"16\" rx=\"5\" fill=\"#D97448\" stroke=\"#7A3418\" stroke-width=\"3.5\"/><path d=\"M100 102 V56\" stroke=\"#368C42\" stroke-width=\"6\" stroke-linecap=\"round\"/><ellipse cx=\"76\" cy=\"76\" rx=\"22\" ry=\"12\" transform=\"rotate(28 76 76)\" fill=\"#58B85B\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><ellipse cx=\"124\" cy=\"76\" rx=\"22\" ry=\"12\" transform=\"rotate(-28 124 76)\" fill=\"#58B85B\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><ellipse cx=\"100\" cy=\"48\" rx=\"14\" ry=\"20\" fill=\"#63C769\" stroke=\"#246B2A\" stroke-width=\"3.5\"/></svg>",
+        },
+        {
+          word: "shell",
+          category: "nature",
+          openmoji: "1F41A",
+          arasaac: "seashell",
+          wiki: "Seashell",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DCF2FF\"/><path d=\"M100 156 C62 152, 36 112, 46 78 C58 54, 142 54, 154 78 C164 112, 138 152, 100 156 Z\" fill=\"#F8C6A8\" stroke=\"#B86B46\" stroke-width=\"4.5\"/><path d=\"M100 152 L64 72 M100 152 L84 62 M100 152 L100 58 M100 152 L116 62 M100 152 L136 72\" stroke=\"#C97E58\" stroke-width=\"3.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "tulip",
+          category: "nature",
+          openmoji: "1F337",
+          arasaac: "tulip",
+          wiki: "Tulip",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF6E6\"/><line x1=\"100\" y1=\"106\" x2=\"100\" y2=\"168\" stroke=\"#3B9C4E\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M100 162 C68 152, 62 122, 76 112 C86 128, 92 146, 100 162 Z\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3.5\"/><path d=\"M64 52 C64 96, 82 112, 100 112 C118 112, 136 96, 136 52 L116 74 L100 48 L84 74 Z\" fill=\"#F25C84\" stroke=\"#A62248\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "cactus",
+          category: "nature",
+          openmoji: "1F335",
+          arasaac: "cactus",
+          wiki: "Cactus",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2D8\"/><ellipse cx=\"100\" cy=\"162\" rx=\"60\" ry=\"12\" fill=\"#E6C27A\"/><rect x=\"84\" y=\"42\" width=\"32\" height=\"120\" rx=\"16\" fill=\"#4BA854\" stroke=\"#246B2A\" stroke-width=\"4\"/><path d=\"M84 112 H64 C54 112, 54 102, 54 78\" fill=\"none\" stroke=\"#246B2A\" stroke-width=\"24\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M84 112 H64 C54 112, 54 102, 54 78\" fill=\"none\" stroke=\"#4BA854\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M116 98 H136 C146 98, 146 88, 146 66\" fill=\"none\" stroke=\"#246B2A\" stroke-width=\"24\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M116 98 H136 C146 98, 146 88, 146 66\" fill=\"none\" stroke=\"#4BA854\" stroke-width=\"16\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"40\" r=\"8\" fill=\"#F25C84\"/></svg>",
+        },
+        {
+          word: "flower",
+          category: "nature",
+          openmoji: "1F33C",
+          arasaac: "flower",
+          wiki: "Flower",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5FF\"/><line x1=\"100\" y1=\"100\" x2=\"100\" y2=\"170\" stroke=\"#3B9C4E\" stroke-width=\"7\" stroke-linecap=\"round\"/><ellipse cx=\"122\" cy=\"144\" rx=\"18\" ry=\"9\" transform=\"rotate(-24 122 144)\" fill=\"#52B058\" stroke=\"#246B2A\" stroke-width=\"3\"/><g fill=\"#FF85A6\" stroke=\"#B83B60\" stroke-width=\"3.5\"><circle cx=\"100\" cy=\"54\" r=\"20\"/><circle cx=\"100\" cy=\"110\" r=\"20\"/><circle cx=\"72\" cy=\"82\" r=\"20\"/><circle cx=\"128\" cy=\"82\" r=\"20\"/><circle cx=\"80\" cy=\"62\" r=\"18\"/><circle cx=\"120\" cy=\"62\" r=\"18\"/><circle cx=\"80\" cy=\"102\" r=\"18\"/><circle cx=\"120\" cy=\"102\" r=\"18\"/></g><circle cx=\"100\" cy=\"82\" r=\"20\" fill=\"#FFD13B\" stroke=\"#C48F0C\" stroke-width=\"3.5\"/></svg>",
+        },
+        {
+          word: "hat",
+          category: "everyday",
+          openmoji: "1F452",
+          arasaac: "hat",
+          wiki: "Sun_hat",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FDEFE6\"/><ellipse cx=\"100\" cy=\"134\" rx=\"76\" ry=\"22\" fill=\"#E6B85C\" stroke=\"#A67628\" stroke-width=\"4\"/><path d=\"M52 126 C52 72, 66 54, 100 54 C134 54, 148 72, 148 126 Z\" fill=\"#F3CA72\" stroke=\"#A67628\" stroke-width=\"4\"/><path d=\"M52 114 Q100 128 148 114 L148 128 Q100 142 52 128 Z\" fill=\"#D9453B\" stroke=\"#9A261E\" stroke-width=\"3\"/><circle cx=\"136\" cy=\"122\" r=\"9\" fill=\"#329F8E\" stroke=\"#1D6B5F\" stroke-width=\"2.5\"/><path d=\"M138 129 L152 142 M131 129 L124 144\" stroke=\"#D9453B\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "cup",
+          category: "everyday",
+          openmoji: "2615",
+          arasaac: "cup",
+          wiki: "Mug",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2E4\"/><path d=\"M78 58 Q72 44 80 34 M100 54 Q94 40 102 30 M122 58 Q116 44 124 34\" fill=\"none\" stroke=\"#D5B99E\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M138 86 C168 86, 168 134, 138 134\" fill=\"none\" stroke=\"#3787C8\" stroke-width=\"14\" stroke-linecap=\"round\"/><path d=\"M52 74 H140 V132 C140 152, 124 162, 96 162 C68 162, 52 152, 52 132 Z\" fill=\"#4CA0E0\" stroke=\"#235E91\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><ellipse cx=\"96\" cy=\"74\" rx=\"44\" ry=\"11\" fill=\"#7CC4F5\" stroke=\"#235E91\" stroke-width=\"4\"/><ellipse cx=\"96\" cy=\"75\" rx=\"34\" ry=\"6.5\" fill=\"#8D552E\"/><polygon points=\"96,98 100,108 111,108 102,115 105,126 96,119 87,126 90,115 81,108 92,108\" fill=\"#FFE066\"/></svg>",
+        },
+        {
+          word: "bed",
+          category: "everyday",
+          openmoji: "1F6CF",
+          arasaac: "bed",
+          wiki: "Bed",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EDF3FA\"/><rect x=\"34\" y=\"68\" width=\"14\" height=\"84\" rx=\"5\" fill=\"#8C5830\" stroke=\"#523015\" stroke-width=\"3.5\"/><rect x=\"152\" y=\"96\" width=\"14\" height=\"56\" rx=\"5\" fill=\"#8C5830\" stroke=\"#523015\" stroke-width=\"3.5\"/><rect x=\"46\" y=\"100\" width=\"108\" height=\"32\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#B8C4D0\" stroke-width=\"3.5\"/><rect x=\"52\" y=\"88\" width=\"32\" height=\"16\" rx=\"7\" fill=\"#FFF7D6\" stroke=\"#C9B47A\" stroke-width=\"3\"/><path d=\"M84 100 H154 V132 H84 Z\" fill=\"#4696D6\" stroke=\"#1E588A\" stroke-width=\"3.5\"/><rect x=\"34\" y=\"128\" width=\"132\" height=\"14\" rx=\"4\" fill=\"#A66B3E\" stroke=\"#523015\" stroke-width=\"3.5\"/></svg>",
+        },
+        {
+          word: "box",
+          category: "everyday",
+          openmoji: "1F4E6",
+          arasaac: "box",
+          wiki: "Cardboard_box",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><polygon points=\"44,82 100,56 156,82 100,108\" fill=\"#E6BC80\" stroke=\"#8C5E28\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"44,82 100,108 100,158 44,132\" fill=\"#D4A262\" stroke=\"#8C5E28\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"156,82 100,108 100,158 156,132\" fill=\"#BC8748\" stroke=\"#8C5E28\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"72,69 128,95 114,102 58,76\" fill=\"#F7E4BA\"/></svg>",
+        },
+        {
+          word: "eye",
+          category: "everyday",
+          openmoji: "1F441",
+          arasaac: "eye",
+          wiki: "Human_eye",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E4\"/><path d=\"M28 100 Q100 44 172 100 Q100 156 28 100 Z\" fill=\"#FFFFFF\" stroke=\"#3B322C\" stroke-width=\"5\" stroke-linejoin=\"round\"/><circle cx=\"100\" cy=\"100\" r=\"30\" fill=\"#3C92D4\" stroke=\"#1E5480\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"100\" r=\"14\" fill=\"#1F1B18\"/><circle cx=\"91\" cy=\"91\" r=\"6\" fill=\"#FFF\"/></svg>",
+        },
+        {
+          word: "fan",
+          category: "everyday",
+          openmoji: "1F300",
+          arasaac: "fan",
+          wiki: "Fan_(machine)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F6FF\"/><rect x=\"93\" y=\"130\" width=\"14\" height=\"30\" fill=\"#5C6E80\"/><ellipse cx=\"100\" cy=\"162\" rx=\"34\" ry=\"9\" fill=\"#465868\"/><circle cx=\"100\" cy=\"88\" r=\"50\" fill=\"#FFFFFF\" stroke=\"#465868\" stroke-width=\"4.5\"/><ellipse cx=\"100\" cy=\"60\" rx=\"12\" ry=\"22\" fill=\"#4CA2E0\"/><ellipse cx=\"126\" cy=\"104\" rx=\"12\" ry=\"22\" transform=\"rotate(120 126 104)\" fill=\"#4CA2E0\"/><ellipse cx=\"74\" cy=\"104\" rx=\"12\" ry=\"22\" transform=\"rotate(240 74 104)\" fill=\"#4CA2E0\"/><circle cx=\"100\" cy=\"88\" r=\"11\" fill=\"#E0463A\" stroke=\"#8C1E18\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "key",
+          category: "everyday",
+          openmoji: "1F511",
+          arasaac: "key",
+          wiki: "Key_(lock)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F2FA\"/><circle cx=\"64\" cy=\"100\" r=\"28\" fill=\"#F5C038\" stroke=\"#A6740C\" stroke-width=\"4.5\"/><circle cx=\"64\" cy=\"100\" r=\"10\" fill=\"#E8F2FA\" stroke=\"#A6740C\" stroke-width=\"3.5\"/><path d=\"M90 92 H166 V108 H152 V122 H138 V108 H124 V120 H110 V108 H90 Z\" fill=\"#F5C038\" stroke=\"#A6740C\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "map",
+          category: "everyday",
+          openmoji: "1F5FA",
+          arasaac: "map",
+          wiki: "Map",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5E8\"/><polygon points=\"34,54 78,44 78,148 34,158\" fill=\"#F8E7B8\" stroke=\"#9C7A3B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"78,44 122,56 122,160 78,148\" fill=\"#EED9A0\" stroke=\"#9C7A3B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"122,56 166,44 166,148 122,160\" fill=\"#F8E7B8\" stroke=\"#9C7A3B\" stroke-width=\"4\" stroke-linejoin=\"round\"/><path d=\"M52 126 Q86 86 112 114 T144 82\" fill=\"none\" stroke=\"#D9453B\" stroke-width=\"4.5\" stroke-dasharray=\"7 6\" stroke-linecap=\"round\"/><path d=\"M138 74 L152 88 M152 74 L138 88\" stroke=\"#D9453B\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "mop",
+          category: "everyday",
+          openmoji: "1F9F9",
+          arasaac: "mop",
+          wiki: "Mop",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F5FF\"/><line x1=\"100\" y1=\"28\" x2=\"100\" y2=\"116\" stroke=\"#C98C4B\" stroke-width=\"10\" stroke-linecap=\"round\"/><rect x=\"74\" y=\"108\" width=\"52\" height=\"16\" rx=\"6\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"3.5\"/><path d=\"M62 124 L52 162 M76 124 L70 166 M90 124 L88 168 M104 124 L106 168 M118 124 L124 166 M132 124 L144 162\" stroke=\"#DCE6F0\" stroke-width=\"8\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "pan",
+          category: "everyday",
+          openmoji: "1F373",
+          arasaac: "frying pan",
+          wiki: "Frying_pan",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><line x1=\"130\" y1=\"116\" x2=\"174\" y2=\"146\" stroke=\"#363B42\" stroke-width=\"14\" stroke-linecap=\"round\"/><circle cx=\"88\" cy=\"96\" r=\"52\" fill=\"#464C54\" stroke=\"#22262B\" stroke-width=\"5\"/><circle cx=\"88\" cy=\"96\" r=\"42\" fill=\"#2F343A\"/><path d=\"M72 82 C88 68, 114 78, 110 98 C106 116, 72 120, 66 102 C62 92, 66 86, 72 82 Z\" fill=\"#FFFFFF\"/><circle cx=\"90\" cy=\"96\" r=\"12\" fill=\"#FFB924\"/></svg>",
+        },
+        {
+          word: "pen",
+          category: "everyday",
+          openmoji: "1F58A",
+          arasaac: "pen",
+          wiki: "Ballpoint_pen",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF4FF\"/><g transform=\"rotate(-42 100 100)\"><rect x=\"48\" y=\"88\" width=\"94\" height=\"24\" rx=\"6\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4\"/><polygon points=\"48,88 22,100 48,112\" fill=\"#D5DEE8\" stroke=\"#4D5A66\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><circle cx=\"24\" cy=\"100\" r=\"3\" fill=\"#1E527D\"/><rect x=\"142\" y=\"92\" width=\"16\" height=\"16\" rx=\"4\" fill=\"#D5DEE8\" stroke=\"#4D5A66\" stroke-width=\"3\"/></g></svg>",
+        },
+        {
+          word: "pot",
+          category: "everyday",
+          openmoji: "1F372",
+          arasaac: "pot",
+          wiki: "Stock_pot",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E4\"/><path d=\"M40 94 H52 M148 94 H160\" stroke=\"#4D565E\" stroke-width=\"9\" stroke-linecap=\"round\"/><rect x=\"52\" y=\"82\" width=\"96\" height=\"72\" rx=\"14\" fill=\"#6E7C8A\" stroke=\"#36404A\" stroke-width=\"4.5\"/><path d=\"M48 82 H152 C148 64, 52 64, 48 82 Z\" fill=\"#8C9AA8\" stroke=\"#36404A\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"60\" r=\"8\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "rug",
+          category: "everyday",
+          openmoji: "1FA91",
+          arasaac: "rug",
+          wiki: "Carpet",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4E4\"/><path d=\"M28 74 H40 M28 92 H40 M28 110 H40 M28 128 H40 M160 74 H172 M160 92 H172 M160 110 H172 M160 128 H172\" stroke=\"#D9C49E\" stroke-width=\"5\" stroke-linecap=\"round\"/><rect x=\"40\" y=\"64\" width=\"120\" height=\"74\" rx=\"6\" fill=\"#C94238\" stroke=\"#7A1E18\" stroke-width=\"4\"/><rect x=\"52\" y=\"74\" width=\"96\" height=\"54\" rx=\"4\" fill=\"#F2B83B\"/><polygon points=\"100,82 126,101 100,120 74,101\" fill=\"#2E788C\"/></svg>",
+        },
+        {
+          word: "ball",
+          category: "everyday",
+          openmoji: "26BD",
+          arasaac: "ball",
+          wiki: "Beach_ball",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F5FF\"/><circle cx=\"100\" cy=\"100\" r=\"60\" fill=\"#FFFFFF\" stroke=\"#3B424A\" stroke-width=\"4.5\"/><path d=\"M100 40 A60 60 0 0 1 152 130 L100 100 Z\" fill=\"#E04238\"/><path d=\"M100 40 A60 60 0 0 0 48 130 L100 100 Z\" fill=\"#3B8AC4\"/><path d=\"M48 130 A60 60 0 0 0 152 130 L100 100 Z\" fill=\"#FFD13B\"/><circle cx=\"100\" cy=\"100\" r=\"14\" fill=\"#FFFFFF\" stroke=\"#3B424A\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"100\" r=\"60\" fill=\"none\" stroke=\"#3B424A\" stroke-width=\"4.5\"/></svg>",
+        },
+        {
+          word: "bell",
+          category: "everyday",
+          openmoji: "1F514",
+          arasaac: "bell",
+          wiki: "Bell",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EBF3FA\"/><circle cx=\"100\" cy=\"148\" r=\"14\" fill=\"#C98A14\" stroke=\"#7A4F08\" stroke-width=\"3.5\"/><circle cx=\"100\" cy=\"42\" r=\"10\" fill=\"#F5C038\" stroke=\"#9C6A0C\" stroke-width=\"3.5\"/><path d=\"M100 48 C68 48, 56 82, 54 118 L40 138 H160 L146 118 C144 82, 132 48, 100 48 Z\" fill=\"#FFD13B\" stroke=\"#9C6A0C\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "book",
+          category: "everyday",
+          openmoji: "1F4D6",
+          arasaac: "book",
+          wiki: "Book",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><rect x=\"48\" y=\"42\" width=\"104\" height=\"118\" rx=\"10\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4.5\"/><rect x=\"48\" y=\"42\" width=\"18\" height=\"118\" rx=\"5\" fill=\"#256396\"/><rect x=\"78\" y=\"64\" width=\"58\" height=\"36\" rx=\"6\" fill=\"#FFF9EC\"/><line x1=\"88\" y1=\"78\" x2=\"126\" y2=\"78\" stroke=\"#3B8AC4\" stroke-width=\"4\" stroke-linecap=\"round\"/><line x1=\"88\" y1=\"88\" x2=\"116\" y2=\"88\" stroke=\"#3B8AC4\" stroke-width=\"4\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "boot",
+          category: "everyday",
+          openmoji: "1F97E",
+          arasaac: "boot",
+          wiki: "Wellington_boot",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E6F4FF\"/><path d=\"M68 46 H118 V116 H144 C156 116, 160 130, 158 148 H64 Z\" fill=\"#F2C029\" stroke=\"#9C6E0C\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"64\" y=\"144\" width=\"94\" height=\"14\" rx=\"5\" fill=\"#36322E\"/></svg>",
+        },
+        {
+          word: "door",
+          category: "everyday",
+          openmoji: "1F6AA",
+          arasaac: "door",
+          wiki: "Door",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF4EA\"/><rect x=\"56\" y=\"34\" width=\"88\" height=\"132\" rx=\"8\" fill=\"#B86B38\" stroke=\"#633214\" stroke-width=\"4.5\"/><rect x=\"70\" y=\"48\" width=\"60\" height=\"40\" rx=\"5\" fill=\"#9E5628\" stroke=\"#633214\" stroke-width=\"3\"/><rect x=\"70\" y=\"102\" width=\"60\" height=\"46\" rx=\"5\" fill=\"#9E5628\" stroke=\"#633214\" stroke-width=\"3\"/><circle cx=\"128\" cy=\"100\" r=\"7\" fill=\"#F5C438\" stroke=\"#8C6208\" stroke-width=\"2.5\"/></svg>",
+        },
+        {
+          word: "drum",
+          category: "everyday",
+          openmoji: "1F941",
+          arasaac: "drum",
+          wiki: "Drum",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3DC\"/><line x1=\"48\" y1=\"42\" x2=\"96\" y2=\"82\" stroke=\"#9C6834\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"96\" cy=\"82\" r=\"7\" fill=\"#E8C894\" stroke=\"#7A4C1E\" stroke-width=\"2.5\"/><line x1=\"152\" y1=\"42\" x2=\"108\" y2=\"82\" stroke=\"#9C6834\" stroke-width=\"6\" stroke-linecap=\"round\"/><circle cx=\"108\" cy=\"82\" r=\"7\" fill=\"#E8C894\" stroke=\"#7A4C1E\" stroke-width=\"2.5\"/><rect x=\"44\" y=\"86\" width=\"112\" height=\"62\" rx=\"10\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"4\"/><path d=\"M54 88 L76 146 L100 88 L124 146 L146 88\" fill=\"none\" stroke=\"#F5C438\" stroke-width=\"5\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"86\" rx=\"56\" ry=\"14\" fill=\"#FFF8E6\" stroke=\"#9C8462\" stroke-width=\"4\"/></svg>",
+        },
+        {
+          word: "flag",
+          category: "everyday",
+          openmoji: "1F6A9",
+          arasaac: "flag",
+          wiki: "Flag",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E4F4FF\"/><line x1=\"56\" y1=\"36\" x2=\"56\" y2=\"168\" stroke=\"#6E4422\" stroke-width=\"8\" stroke-linecap=\"round\"/><circle cx=\"56\" cy=\"34\" r=\"7\" fill=\"#F5C438\" stroke=\"#9C6A08\" stroke-width=\"2.5\"/><path d=\"M60 44 Q100 32 152 52 V106 Q100 88 60 100 Z\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"106,58 110,69 122,69 112,76 116,87 106,80 96,87 100,76 90,69 102,69\" fill=\"#FFE066\"/></svg>",
+        },
+        {
+          word: "fork",
+          category: "everyday",
+          openmoji: "1F374",
+          arasaac: "fork",
+          wiki: "Fork",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2E4\"/><path d=\"M78 36 V80 C78 96, 122 96, 122 80 V36 M92 36 V78 M108 36 V78\" fill=\"none\" stroke=\"#6E7C8A\" stroke-width=\"8\" stroke-linecap=\"round\"/><path d=\"M92 92 H108 L112 162 C112 170, 88 170, 88 162 Z\" fill=\"#9AA8B8\" stroke=\"#4D5A66\" stroke-width=\"4\" stroke-linejoin=\"round\"/></svg>",
+        },
+        {
+          word: "gift",
+          category: "everyday",
+          openmoji: "1F381",
+          arasaac: "gift",
+          wiki: "Gift",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2F4\"/><rect x=\"46\" y=\"78\" width=\"108\" height=\"82\" rx=\"10\" fill=\"#E04658\" stroke=\"#8C1E2B\" stroke-width=\"4\"/><rect x=\"40\" y=\"64\" width=\"120\" height=\"22\" rx=\"6\" fill=\"#F25C6E\" stroke=\"#8C1E2B\" stroke-width=\"4\"/><rect x=\"90\" y=\"64\" width=\"20\" height=\"96\" fill=\"#FFD13B\"/><rect x=\"46\" y=\"108\" width=\"108\" height=\"18\" fill=\"#FFD13B\"/><ellipse cx=\"82\" cy=\"52\" rx=\"18\" ry=\"12\" transform=\"rotate(-18 82 52)\" fill=\"#FFD13B\" stroke=\"#B8800C\" stroke-width=\"3.5\"/><ellipse cx=\"118\" cy=\"52\" rx=\"18\" ry=\"12\" transform=\"rotate(18 118 52)\" fill=\"#FFD13B\" stroke=\"#B8800C\" stroke-width=\"3.5\"/></svg>",
+        },
+        {
+          word: "kite",
+          category: "everyday",
+          openmoji: "1FA81",
+          arasaac: "kite",
+          wiki: "Kite",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#DDF3FF\"/><path d=\"M100 132 Q122 154 102 172\" fill=\"none\" stroke=\"#6E4422\" stroke-width=\"4\" stroke-linecap=\"round\"/><polygon points=\"100,26 146,74 100,136 54,74\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><polygon points=\"100,26 146,74 100,74\" fill=\"#FFD13B\"/><polygon points=\"100,74 54,74 100,136\" fill=\"#3B8AC4\"/><line x1=\"100\" y1=\"26\" x2=\"100\" y2=\"136\" stroke=\"#8C1E18\" stroke-width=\"3\"/><line x1=\"54\" y1=\"74\" x2=\"146\" y2=\"74\" stroke=\"#8C1E18\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "lamp",
+          category: "everyday",
+          openmoji: "1F4A1",
+          arasaac: "lamp",
+          wiki: "Lamp_(electrical_component)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF4DE\"/><rect x=\"93\" y=\"104\" width=\"14\" height=\"46\" fill=\"#C98A2E\" stroke=\"#7A4C10\" stroke-width=\"3\"/><ellipse cx=\"100\" cy=\"154\" rx=\"34\" ry=\"10\" fill=\"#D99B3B\" stroke=\"#7A4C10\" stroke-width=\"3.5\"/><polygon points=\"62,48 138,48 156,106 44,106\" fill=\"#FFD966\" stroke=\"#B88412\" stroke-width=\"4\" stroke-linejoin=\"round\"/><line x1=\"122\" y1=\"106\" x2=\"122\" y2=\"124\" stroke=\"#7A4C10\" stroke-width=\"3.5\"/><circle cx=\"122\" cy=\"126\" r=\"4.5\" fill=\"#D9453B\"/></svg>",
+        },
+        {
+          word: "shoe",
+          category: "everyday",
+          openmoji: "1F45F",
+          arasaac: "shoe",
+          wiki: "Sneakers",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><path d=\"M40 124 V82 L76 82 L106 106 H148 C164 106, 168 122, 164 134 H40 Z\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4\" stroke-linejoin=\"round\"/><rect x=\"36\" y=\"128\" width=\"132\" height=\"16\" rx=\"7\" fill=\"#FFFFFF\" stroke=\"#5C6875\" stroke-width=\"4\"/><line x1=\"88\" y1=\"92\" x2=\"98\" y2=\"86\" stroke=\"#FFF\" stroke-width=\"4.5\" stroke-linecap=\"round\"/><line x1=\"98\" y1=\"100\" x2=\"108\" y2=\"94\" stroke=\"#FFF\" stroke-width=\"4.5\" stroke-linecap=\"round\"/></svg>",
+        },
+        {
+          word: "sock",
+          category: "everyday",
+          openmoji: "1F9E6",
+          arasaac: "sock",
+          wiki: "Sock",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><path d=\"M74 42 H122 V106 L148 128 C160 138, 152 160, 134 160 H92 C76 160, 74 144, 74 128 Z\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"74\" y=\"42\" width=\"48\" height=\"18\" rx=\"4\" fill=\"#FFD13B\" stroke=\"#1E527D\" stroke-width=\"3.5\"/><rect x=\"74\" y=\"68\" width=\"48\" height=\"10\" fill=\"#FFFFFF\"/></svg>",
+        },
+        {
+          word: "clock",
+          category: "everyday",
+          openmoji: "23F0",
+          arasaac: "clock",
+          wiki: "Clock",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><circle cx=\"100\" cy=\"100\" r=\"60\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"4.5\"/><circle cx=\"100\" cy=\"100\" r=\"48\" fill=\"#FFFDF7\"/><circle cx=\"100\" cy=\"60\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"100\" cy=\"140\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"60\" cy=\"100\" r=\"3.5\" fill=\"#2A211B\"/><circle cx=\"140\" cy=\"100\" r=\"3.5\" fill=\"#2A211B\"/><line x1=\"100\" y1=\"100\" x2=\"100\" y2=\"70\" stroke=\"#2A211B\" stroke-width=\"6\" stroke-linecap=\"round\"/><line x1=\"100\" y1=\"100\" x2=\"124\" y2=\"108\" stroke=\"#E04238\" stroke-width=\"5\" stroke-linecap=\"round\"/><circle cx=\"100\" cy=\"100\" r=\"6\" fill=\"#2A211B\"/></svg>",
+        },
+        {
+          word: "crown",
+          category: "everyday",
+          openmoji: "1F451",
+          arasaac: "crown",
+          wiki: "Crown_(headgear)",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#F2ECFA\"/><polygon points=\"38,142 32,74 72,102 100,56 128,102 168,74 162,142\" fill=\"#FFD13B\" stroke=\"#B07A0C\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><circle cx=\"32\" cy=\"70\" r=\"8\" fill=\"#FFE680\" stroke=\"#B07A0C\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"52\" r=\"9\" fill=\"#FFE680\" stroke=\"#B07A0C\" stroke-width=\"3\"/><circle cx=\"168\" cy=\"70\" r=\"8\" fill=\"#FFE680\" stroke=\"#B07A0C\" stroke-width=\"3\"/><circle cx=\"100\" cy=\"122\" r=\"8\" fill=\"#E04238\"/><circle cx=\"68\" cy=\"124\" r=\"6\" fill=\"#3B8AC4\"/><circle cx=\"132\" cy=\"124\" r=\"6\" fill=\"#3CA85C\"/></svg>",
+        },
+        {
+          word: "house",
+          category: "everyday",
+          openmoji: "1F3E0",
+          arasaac: "house",
+          wiki: "House",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F4FF\"/><rect x=\"48\" y=\"92\" width=\"104\" height=\"70\" rx=\"4\" fill=\"#FFF4D8\" stroke=\"#A68048\" stroke-width=\"4\"/><polygon points=\"34,96 100,40 166,96\" fill=\"#D9453B\" stroke=\"#8C1E18\" stroke-width=\"4.5\" stroke-linejoin=\"round\"/><rect x=\"86\" y=\"118\" width=\"28\" height=\"44\" rx=\"4\" fill=\"#9C6032\" stroke=\"#5E3516\" stroke-width=\"3.5\"/><rect x=\"58\" y=\"110\" width=\"20\" height=\"20\" rx=\"3\" fill=\"#8CD4F5\" stroke=\"#468AB0\" stroke-width=\"3\"/><rect x=\"122\" y=\"110\" width=\"20\" height=\"20\" rx=\"3\" fill=\"#8CD4F5\" stroke=\"#468AB0\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "robot",
+          category: "everyday",
+          openmoji: "1F916",
+          arasaac: "robot",
+          wiki: "Robot",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E8F4FA\"/><line x1=\"100\" y1=\"36\" x2=\"100\" y2=\"58\" stroke=\"#5C6875\" stroke-width=\"6\"/><circle cx=\"100\" cy=\"34\" r=\"9\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"3\"/><rect x=\"48\" y=\"58\" width=\"104\" height=\"84\" rx=\"18\" fill=\"#95A8BA\" stroke=\"#425263\" stroke-width=\"4.5\"/><rect x=\"34\" y=\"86\" width=\"14\" height=\"28\" rx=\"5\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"3\"/><rect x=\"152\" y=\"86\" width=\"14\" height=\"28\" rx=\"5\" fill=\"#E04238\" stroke=\"#8C1E18\" stroke-width=\"3\"/><circle cx=\"78\" cy=\"92\" r=\"12\" fill=\"#FFE066\" stroke=\"#425263\" stroke-width=\"3.5\"/><circle cx=\"122\" cy=\"92\" r=\"12\" fill=\"#FFE066\" stroke=\"#425263\" stroke-width=\"3.5\"/><rect x=\"70\" y=\"116\" width=\"60\" height=\"14\" rx=\"6\" fill=\"#FFFFFF\" stroke=\"#425263\" stroke-width=\"3\"/><line x1=\"90\" y1=\"116\" x2=\"90\" y2=\"130\" stroke=\"#425263\" stroke-width=\"3\"/><line x1=\"110\" y1=\"116\" x2=\"110\" y2=\"130\" stroke=\"#425263\" stroke-width=\"3\"/></svg>",
+        },
+        {
+          word: "spoon",
+          category: "everyday",
+          openmoji: "1F944",
+          arasaac: "spoon",
+          wiki: "Spoon",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF2E4\"/><path d=\"M92 94 H108 L112 162 C112 170, 88 170, 88 162 Z\" fill=\"#9AA8B8\" stroke=\"#4D5A66\" stroke-width=\"4\" stroke-linejoin=\"round\"/><ellipse cx=\"100\" cy=\"64\" rx=\"26\" ry=\"34\" fill=\"#B5C2D0\" stroke=\"#4D5A66\" stroke-width=\"4.5\"/><ellipse cx=\"92\" cy=\"56\" rx=\"7\" ry=\"14\" fill=\"#E8F0F8\" opacity=\"0.75\"/></svg>",
+        },
+        {
+          word: "candle",
+          category: "everyday",
+          openmoji: "1F56F",
+          arasaac: "candle",
+          wiki: "Candle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#2A324D\"/><path d=\"M100 32 C114 50, 112 68, 100 72 C88 68, 86 50, 100 32 Z\" fill=\"#FFB82E\" stroke=\"#DC6E14\" stroke-width=\"3\"/><rect x=\"74\" y=\"76\" width=\"52\" height=\"84\" rx=\"8\" fill=\"#FFF4D8\" stroke=\"#C4AE84\" stroke-width=\"4\"/><path d=\"M74 84 C84 94, 92 84, 100 94 C108 102, 116 84, 126 88 V76 H74 Z\" fill=\"#FFFFFF\"/></svg>",
+        },
+        {
+          word: "castle",
+          category: "everyday",
+          openmoji: "1F3F0",
+          arasaac: "castle",
+          wiki: "Castle",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#E3F2FF\"/><rect x=\"44\" y=\"76\" width=\"28\" height=\"84\" fill=\"#C4CED9\" stroke=\"#63707E\" stroke-width=\"4\"/><rect x=\"128\" y=\"76\" width=\"28\" height=\"84\" fill=\"#C4CED9\" stroke=\"#63707E\" stroke-width=\"4\"/><rect x=\"68\" y=\"96\" width=\"64\" height=\"64\" fill=\"#D8E0E8\" stroke=\"#63707E\" stroke-width=\"4\"/><polygon points=\"40,78 58,42 76,78\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"124,78 142,42 160,78\" fill=\"#3B8AC4\" stroke=\"#1E527D\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><path d=\"M84 160 V126 A16 16 0 0 1 116 126 V160 Z\" fill=\"#7A4C24\" stroke=\"#452710\" stroke-width=\"3.5\"/></svg>",
+        },
+        {
+          word: "pencil",
+          category: "everyday",
+          openmoji: "270F",
+          arasaac: "pencil",
+          wiki: "Pencil",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#EEF4FF\"/><g transform=\"rotate(-42 100 100)\"><rect x=\"52\" y=\"86\" width=\"84\" height=\"28\" fill=\"#FFD13B\" stroke=\"#B07A0C\" stroke-width=\"4\"/><rect x=\"136\" y=\"86\" width=\"14\" height=\"28\" fill=\"#D5DEE8\" stroke=\"#63707E\" stroke-width=\"3.5\"/><rect x=\"150\" y=\"86\" width=\"16\" height=\"28\" rx=\"5\" fill=\"#F2859C\" stroke=\"#A63B52\" stroke-width=\"3.5\"/><polygon points=\"52,86 24,100 52,114\" fill=\"#F5D6B0\" stroke=\"#9C7042\" stroke-width=\"3.5\" stroke-linejoin=\"round\"/><polygon points=\"34,95 24,100 34,105\" fill=\"#2A2624\"/></g></svg>",
+        },
+        {
+          word: "guitar",
+          category: "everyday",
+          openmoji: "1F3B8",
+          arasaac: "guitar",
+          wiki: "Acoustic_guitar",
+          svg: "<svg viewBox=\"0 0 200 200\" xmlns=\"http://www.w3.org/2000/svg\"><circle cx=\"100\" cy=\"100\" r=\"90\" fill=\"#FFF3E0\"/><g transform=\"rotate(38 100 100)\"><rect x=\"94\" y=\"28\" width=\"12\" height=\"70\" fill=\"#7A4C24\" stroke=\"#452710\" stroke-width=\"3\"/><rect x=\"90\" y=\"20\" width=\"20\" height=\"14\" rx=\"4\" fill=\"#5E3516\"/><circle cx=\"100\" cy=\"102\" r=\"24\" fill=\"#E39B4B\" stroke=\"#8C4E18\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"134\" r=\"32\" fill=\"#E39B4B\" stroke=\"#8C4E18\" stroke-width=\"4\"/><circle cx=\"100\" cy=\"112\" r=\"10\" fill=\"#452710\"/><rect x=\"86\" y=\"138\" width=\"28\" height=\"7\" rx=\"2\" fill=\"#452710\"/></g></svg>",
+        },
+      ];
+
+      // State
+      const state = {
+        wordIndex: 0,
+        order: [],
+        filter: 'all',    // all | len3 | animals | food | vehicles | nature | everyday
+        shuffleOn: true,
+        source: 'vector', // vector | openmoji | arasaac | photo
+        level: 1,         // 1 (Match) | 2 (Spell) | 3 (+2) | 4 (+4)
+        uppercase: false,
+        soundOn: true,
+        stars: 0,
+        filledCount: 0,
+        tiles: [],
+        slotColors: [],
+        completed: false,
+        renderToken: 0,
+      };
+
+      const imageCache = new Map(); // key: `${source}:${word}` -> { url, isPhoto } | null
+
+      // DOM refs
+      const filterSelect = document.getElementById('filterSelect');
+      const shuffleBtn = document.getElementById('shuffleBtn');
+      const starsStat = document.getElementById('starsStat');
+      const progressStat = document.getElementById('progressStat');
+      const pictureFrame = document.getElementById('pictureFrame');
+      const pictureStage = document.getElementById('pictureStage');
+      const pictureLoading = document.getElementById('pictureLoading');
+      const sourceTag = document.getElementById('sourceTag');
+      const speakBtn = document.getElementById('speakBtn');
+      const slotsTray = document.getElementById('slotsTray');
+      const keyboardTray = document.getElementById('keyboardTray');
+      const winBar = document.getElementById('winBar');
+      const winMessage = document.getElementById('winMessage');
+      const nextWordBtn = document.getElementById('nextWordBtn');
+      const caseBtn = document.getElementById('caseBtn');
+      const soundBtn = document.getElementById('soundBtn');
+      const skipBtn = document.getElementById('skipBtn');
+      const confettiCanvas = document.getElementById('confettiCanvas');
+
+      // Lazy Web Audio Synthesizer
+      let audioCtx = null;
+      function getAudioCtx() {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playClack(stepIndex = 0) {
+        if (!state.soundOn) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        // Warm wooden marimba note ascending with progress
+        const notes = [392.0, 440.0, 523.25, 587.33, 659.25];
+        const freq = notes[stepIndex % notes.length];
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 0.992, now + 0.16);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.24, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      }
+
+      function playSoftBoop() {
+        if (!state.soundOn) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(210, now);
+        osc.frequency.exponentialRampToValueAtTime(155, now + 0.14);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.16, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.18);
+      }
+
+      function playWinFanfare() {
+        if (!state.soundOn) return;
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((freq, idx) => {
+          const t = now + idx * 0.09;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.linearRampToValueAtTime(0.22, t + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.36);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      }
+
+      // Web Speech API helper (race-safe with generation tokens, GC anchor, and cancel-defer)
+      let speechToken = 0;
+      let speechTimers = [];
+      let activeUtterance = null;
+
+      function clearSpeechTimers() {
+        while (speechTimers.length) {
+          clearTimeout(speechTimers.pop());
+        }
+      }
+
+      function scheduleSpeechTimer(token, delayMs, fn) {
+        const id = setTimeout(() => {
+          speechTimers = speechTimers.filter((t) => t !== id);
+          if (token !== speechToken || !state.soundOn) return;
+          fn();
+        }, delayMs);
+        speechTimers.push(id);
+        return id;
+      }
+
+      function cancelSpeech() {
+        speechToken++;
+        clearSpeechTimers();
+        if (activeUtterance) {
+          activeUtterance.onend = null;
+          activeUtterance.onerror = null;
+          activeUtterance = null;
+        }
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+          } catch (_) {}
+        }
+      }
+
+      function speakSequence(items, { initialDelayMs = 0 } = {}) {
+        if (!state.soundOn || !('speechSynthesis' in window) || !items.length) return;
+        const synth = window.speechSynthesis;
+        const wasBusy = Boolean(synth.speaking || synth.pending);
+        cancelSpeech();
+        const token = speechToken;
+
+        const playAt = (index) => {
+          if (token !== speechToken || !state.soundOn || index >= items.length) {
+            if (token === speechToken) activeUtterance = null;
+            return;
+          }
+
+          const item = items[index];
+          const runUtterance = () => {
+            if (token !== speechToken || !state.soundOn) return;
+            try {
+              // Unstick Chrome/Android engines that pause after tab switches
+              if (synth.paused) synth.resume();
+
+              const utter = new SpeechSynthesisUtterance(item.text);
+              utter.lang = 'en-US';
+              utter.rate = item.rate ?? 0.9;
+              utter.pitch = item.pitch ?? 1.08;
+              // Keep strong reference so GC cannot drop the utterance before onend fires
+              activeUtterance = utter;
+
+              let finished = false;
+              let fallbackId = null;
+
+              const done = (isError, event) => {
+                if (finished || token !== speechToken) return;
+                if (isError && event && (event.error === 'interrupted' || event.error === 'canceled')) {
+                  return;
+                }
+                finished = true;
+                if (fallbackId !== null) {
+                  clearTimeout(fallbackId);
+                  speechTimers = speechTimers.filter((t) => t !== fallbackId);
+                  fallbackId = null;
+                }
+                if (activeUtterance === utter) activeUtterance = null;
+                playAt(index + 1);
+              };
+
+              utter.onend = () => done(false, null);
+              utter.onerror = (ev) => done(true, ev);
+
+              // Fallback timer in case a browser fails to fire onend
+              const fallbackMs = item.fallbackMs ?? Math.max(950, item.text.length * 160);
+              fallbackId = scheduleSpeechTimer(token, fallbackMs, () => done(false, null));
+
+              synth.speak(utter);
+            } catch (_) {
+              activeUtterance = null;
+            }
+          };
+
+          const pauseMs = index === 0 ? 0 : (item.pauseBeforeMs ?? 0);
+          if (pauseMs > 0) {
+            scheduleSpeechTimer(token, pauseMs, runUtterance);
+          } else {
+            runUtterance();
+          }
+        };
+
+        // Defer slightly if we just called cancel() on an active utterance (avoids Chromium/Safari swallowed speech)
+        const startDelay = Math.max(initialDelayMs, wasBusy ? 35 : 0);
+        if (startDelay > 0) {
+          scheduleSpeechTimer(token, startDelay, () => playAt(0));
+        } else {
+          playAt(0);
+        }
+      }
+
+      function speak(text, rate = 0.9, opts = {}) {
+        speakSequence([{ text, rate }], opts);
+      }
+
+      // Persistence
+      function loadSaved() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          if (typeof parsed.stars === 'number') state.stars = parsed.stars;
+          if (['all', 'len3', 'animals', 'food', 'vehicles', 'nature', 'everyday'].includes(parsed.filter)) {
+            state.filter = parsed.filter;
+          }
+          if (typeof parsed.shuffleOn === 'boolean') state.shuffleOn = parsed.shuffleOn;
+          if (['vector', 'openmoji', 'arasaac', 'photo'].includes(parsed.source)) state.source = parsed.source;
+          if ([1, 2, 3, 4].includes(parsed.level)) state.level = parsed.level;
+          if (typeof parsed.uppercase === 'boolean') state.uppercase = parsed.uppercase;
+          if (typeof parsed.soundOn === 'boolean') state.soundOn = parsed.soundOn;
+        } catch (_) {}
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify({
+              stars: state.stars,
+              filter: state.filter,
+              shuffleOn: state.shuffleOn,
+              source: state.source,
+              level: state.level,
+              uppercase: state.uppercase,
+              soundOn: state.soundOn,
+            })
+          );
+        } catch (_) {}
+      }
+
+      function rebuildOrder() {
+        let indices = [];
+        for (let i = 0; i < WORDS.length; i++) {
+          const w = WORDS[i];
+          if (state.filter === 'all') {
+            indices.push(i);
+          } else if (state.filter === 'len3') {
+            if (w.word.length === 3) indices.push(i);
+          } else if (w.category === state.filter) {
+            indices.push(i);
+          }
+        }
+        if (indices.length === 0) indices = WORDS.map((_, i) => i);
+
+        // Sort shortest -> longest alphabetically when unshuffled
+        indices.sort((a, b) => {
+          const wa = WORDS[a].word;
+          const wb = WORDS[b].word;
+          return wa.length - wb.length || wa.localeCompare(wb);
+        });
+
+        state.order = state.shuffleOn ? shuffle(indices) : indices;
+        state.wordIndex = 0;
+      }
+
+      function formatLetter(ch) {
+        return state.uppercase ? ch.toUpperCase() : ch.toLowerCase();
+      }
+
+      function currentEntry() {
+        return WORDS[state.order[state.wordIndex]];
+      }
+
+      function shuffle(arr) {
+        const copy = arr.slice();
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function buildTilesForWord(word) {
+        const letters = word.split('');
+        const extraCount = state.level === 3 ? 2 : state.level === 4 ? 4 : 0;
+
+        // Kid-friendly distractor pool (avoid confusing duplicates with word letters)
+        const pool = 'abcdefghijklmnopqrstuvwxyz'
+          .split('')
+          .filter((ch) => !letters.includes(ch));
+
+        const distractors = shuffle(pool).slice(0, extraCount);
+        const combined = [...letters, ...distractors];
+
+        // Ensure jumbled order is never identical to the exact word prefix
+        let jumbled = shuffle(combined);
+        let attempts = 0;
+        while (jumbled.slice(0, letters.length).join('') === word && attempts < 12) {
+          jumbled = shuffle(combined);
+          attempts++;
+        }
+
+        const colors = shuffle(TILE_COLORS);
+        return jumbled.map((ch, idx) => ({
+          id: idx,
+          char: ch,
+          color: colors[idx % colors.length],
+          used: false,
+        }));
+      }
+
+      // Image source loaders
+      async function resolveImage(entry, source) {
+        const cacheKey = `${source}:${entry.word}`;
+        if (imageCache.has(cacheKey)) {
+          return imageCache.get(cacheKey);
+        }
+
+        if (source === 'openmoji') {
+          const url = `https://cdn.jsdelivr.net/npm/openmoji@15.0.0/color/svg/${entry.openmoji}.svg`;
+          const res = { url, isPhoto: false };
+          imageCache.set(cacheKey, res);
+          return res;
+        }
+
+        if (source === 'arasaac') {
+          try {
+            const resp = await fetch(
+              `https://api.arasaac.org/v1/pictograms/en/search/${encodeURIComponent(entry.arasaac)}`
+            );
+            if (!resp.ok) throw new Error('ARASAAC HTTP error');
+            const data = await resp.json();
+            if (Array.isArray(data) && data.length > 0 && data[0]._id) {
+              const id = data[0]._id;
+              const res = {
+                url: `https://static.arasaac.org/pictograms/${id}/${id}_500.png`,
+                isPhoto: false,
+              };
+              imageCache.set(cacheKey, res);
+              return res;
+            }
+          } catch (_) {}
+          imageCache.set(cacheKey, null);
+          return null;
+        }
+
+        if (source === 'photo') {
+          try {
+            const resp = await fetch(
+              `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(entry.wiki)}`
+            );
+            if (!resp.ok) throw new Error('Wikipedia HTTP error');
+            const data = await resp.json();
+            const thumb = data.thumbnail && data.thumbnail.source;
+            if (thumb) {
+              const res = { url: thumb, isPhoto: true };
+              imageCache.set(cacheKey, res);
+              return res;
+            }
+          } catch (_) {}
+          imageCache.set(cacheKey, null);
+          return null;
+        }
+
+        return null;
+      }
+
+      const SOURCE_LABELS = {
+        vector: 'Local Vector',
+        openmoji: 'OpenMoji SVG',
+        arasaac: 'ARASAAC API',
+        photo: 'Wikimedia Photo',
+      };
+
+      async function renderPicture() {
+        const entry = currentEntry();
+        const token = ++state.renderToken;
+        sourceTag.classList.remove('fallback');
+
+        if (state.source === 'vector') {
+          pictureLoading.classList.remove('visible');
+          pictureStage.innerHTML = entry.svg;
+          sourceTag.textContent = SOURCE_LABELS.vector;
+          return;
+        }
+
+        // Show local vector underneath while fetching remote art so it never feels blank
+        pictureStage.innerHTML = entry.svg;
+        pictureLoading.classList.add('visible');
+        sourceTag.textContent = SOURCE_LABELS[state.source];
+
+        const resolved = await resolveImage(entry, state.source);
+        if (token !== state.renderToken) return;
+
+        if (!resolved) {
+          pictureLoading.classList.remove('visible');
+          sourceTag.textContent = 'Vector (Fallback)';
+          sourceTag.classList.add('fallback');
+          return;
+        }
+
+        const img = new Image();
+        img.alt = entry.word;
+        if (resolved.isPhoto) img.className = 'photo-cover';
+
+        img.onload = () => {
+          if (token !== state.renderToken) return;
+          pictureStage.innerHTML = '';
+          pictureStage.appendChild(img);
+          pictureLoading.classList.remove('visible');
+        };
+
+        img.onerror = () => {
+          if (token !== state.renderToken) return;
+          pictureLoading.classList.remove('visible');
+          sourceTag.textContent = 'Vector (Fallback)';
+          sourceTag.classList.add('fallback');
+        };
+
+        img.src = resolved.url;
+      }
+
+      function renderSlots() {
+        const word = currentEntry().word;
+        slotsTray.dataset.len = String(word.length);
+        slotsTray.innerHTML = '';
+        for (let i = 0; i < word.length; i++) {
+          const slot = document.createElement('div');
+          slot.className = 'letter-slot';
+          if (!state.completed && i === state.filledCount) {
+            slot.classList.add('active');
+          }
+
+          if (i < state.filledCount) {
+            const block = document.createElement('div');
+            block.className = `slot-block ${state.slotColors[i] || 'c-blue'}`;
+            block.textContent = formatLetter(word[i]);
+            slot.appendChild(block);
+          } else if (state.level === 1) {
+            const ghost = document.createElement('span');
+            ghost.className = 'ghost-letter';
+            ghost.textContent = formatLetter(word[i]);
+            slot.appendChild(ghost);
+          }
+          slotsTray.appendChild(slot);
+        }
+      }
+
+      function renderKeyboard() {
+        keyboardTray.innerHTML = '';
+        if (state.completed) {
+          keyboardTray.style.display = 'none';
+          winBar.classList.add('visible');
+          return;
+        }
+
+        keyboardTray.style.display = 'flex';
+        keyboardTray.classList.toggle('dense', state.tiles.length >= 8);
+        winBar.classList.remove('visible');
+
+        state.tiles.forEach((tile) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `key-tile ${tile.color}${tile.used ? ' used' : ''}`;
+          btn.textContent = formatLetter(tile.char);
+          btn.disabled = tile.used;
+          btn.dataset.tileId = String(tile.id);
+          btn.setAttribute('aria-label', `Letter ${tile.char}`);
+          btn.addEventListener('click', () => handleTileTap(tile, btn));
+          keyboardTray.appendChild(btn);
+        });
+      }
+
+      function handleTileTap(tile, btnEl) {
+        if (state.completed || tile.used) return;
+        const word = currentEntry().word;
+        const expected = word[state.filledCount];
+
+        if (tile.char === expected) {
+          tile.used = true;
+          state.slotColors[state.filledCount] = tile.color;
+          state.filledCount++;
+          playClack(state.filledCount - 1);
+
+          if (state.filledCount === word.length) {
+            completeWord(tile.char);
+          } else {
+            speak(tile.char, 1.0);
+            renderSlots();
+            renderKeyboard();
+          }
+        } else {
+          playSoftBoop();
+          btnEl.classList.remove('wiggle');
+          void btnEl.offsetWidth;
+          btnEl.classList.add('wiggle');
+        }
+      }
+
+      function completeWord(lastChar) {
+        const word = currentEntry().word;
+        state.completed = true;
+        state.stars++;
+        savePrefs();
+        updateHud();
+        renderSlots();
+        renderKeyboard();
+
+        winMessage.textContent = `★ ${formatLetter(word[0])}${word.slice(1).split('').map(formatLetter).join('')}!`;
+        pictureFrame.classList.remove('celebrate');
+        void pictureFrame.offsetWidth;
+        pictureFrame.classList.add('celebrate');
+
+        playWinFanfare();
+        launchConfetti();
+        if (lastChar) {
+          speakSequence([
+            { text: lastChar, rate: 1.0, fallbackMs: 850 },
+            { text: word, rate: 0.85, pauseBeforeMs: 140 },
+          ]);
+        } else {
+          speak(word, 0.85, { initialDelayMs: 240 });
+        }
+      }
+
+      function loadWord(autoSpeak = false) {
+        cancelSpeech();
+        const entry = currentEntry();
+        state.filledCount = 0;
+        state.slotColors = [];
+        state.completed = false;
+        state.tiles = buildTilesForWord(entry.word);
+
+        updateHud();
+        renderPicture();
+        renderSlots();
+        renderKeyboard();
+
+        if (autoSpeak) {
+          speak(entry.word, 0.88, { initialDelayMs: 160 });
+        }
+      }
+
+      function advanceWord() {
+        state.wordIndex = (state.wordIndex + 1) % state.order.length;
+        loadWord(true);
+      }
+
+      function updateHud() {
+        filterSelect.value = state.filter;
+        shuffleBtn.classList.toggle('active', state.shuffleOn);
+        shuffleBtn.textContent = state.shuffleOn ? '🔀 Shuffle' : '↕ A–Z';
+        starsStat.textContent = `★ ${state.stars}`;
+        progressStat.textContent = `${state.wordIndex + 1} / ${state.order.length}`;
+        caseBtn.textContent = state.uppercase ? 'ABC' : 'abc';
+        soundBtn.textContent = state.soundOn ? '🔊 Sound' : '🔇 Muted';
+        soundBtn.classList.toggle('active', state.soundOn);
+
+        document.querySelectorAll('[data-source]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.source === state.source);
+        });
+        document.querySelectorAll('[data-level]').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.level) === state.level);
+        });
+      }
+
+      // Lightweight confetti burst
+      let confettiParticles = [];
+      let confettiRaf = null;
+
+      function launchConfetti() {
+        const rect = confettiCanvas.parentElement.getBoundingClientRect();
+        confettiCanvas.width = rect.width;
+        confettiCanvas.height = rect.height;
+        const colors = ['#E05442', '#3C8ED6', '#32A18F', '#EFB130', '#49A85A', '#9B62B8'];
+
+        confettiParticles = Array.from({ length: 46 }, () => ({
+          x: rect.width * (0.25 + Math.random() * 0.5),
+          y: rect.height * 0.35,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -4 - Math.random() * 7,
+          size: 6 + Math.random() * 6,
+          rot: Math.random() * Math.PI * 2,
+          vrot: (Math.random() - 0.5) * 0.25,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          life: 1,
+        }));
+
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        const ctx = confettiCanvas.getContext('2d');
+
+        function step() {
+          ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+          let alive = false;
+          for (const p of confettiParticles) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vy += 0.28;
+            p.rot += p.vrot;
+            p.life -= 0.016;
+            if (p.life > 0) {
+              alive = true;
+              ctx.save();
+              ctx.globalAlpha = Math.max(0, p.life);
+              ctx.translate(p.x, p.y);
+              ctx.rotate(p.rot);
+              ctx.fillStyle = p.color;
+              ctx.fillRect(-p.size / 2, -p.size * 0.32, p.size, p.size * 0.64);
+              ctx.restore();
+            }
+          }
+          if (alive) {
+            confettiRaf = requestAnimationFrame(step);
+          } else {
+            ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiRaf = null;
+          }
+        }
+        confettiRaf = requestAnimationFrame(step);
+      }
+
+      // Event bindings
+      function triggerSpeakWord() {
+        pictureFrame.classList.add('speaking');
+        setTimeout(() => pictureFrame.classList.remove('speaking'), 200);
+        speak(currentEntry().word, 0.86);
+      }
+
+      pictureFrame.addEventListener('click', (e) => {
+        if (e.target === speakBtn) return;
+        triggerSpeakWord();
+      });
+
+      pictureFrame.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          triggerSpeakWord();
+        }
+      });
+
+      speakBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        triggerSpeakWord();
+      });
+
+      nextWordBtn.addEventListener('click', advanceWord);
+
+      skipBtn.addEventListener('click', () => {
+        advanceWord();
+      });
+
+      caseBtn.addEventListener('click', () => {
+        state.uppercase = !state.uppercase;
+        savePrefs();
+        updateHud();
+        renderSlots();
+        renderKeyboard();
+        if (state.completed) {
+          const word = currentEntry().word;
+          winMessage.textContent = `★ ${word.split('').map(formatLetter).join('')}!`;
+        }
+      });
+
+      soundBtn.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        savePrefs();
+        updateHud();
+        if (state.soundOn) {
+          playClack(2);
+        } else {
+          cancelSpeech();
+        }
+      });
+
+      window.addEventListener('pagehide', cancelSpeech);
+
+      document.querySelectorAll('[data-source]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = btn.dataset.source;
+          if (state.source === next) return;
+          state.source = next;
+          savePrefs();
+          updateHud();
+          renderPicture();
+        });
+      });
+
+      document.querySelectorAll('[data-level]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const next = Number(btn.dataset.level);
+          if (state.level === next) return;
+          state.level = next;
+          savePrefs();
+          loadWord(false);
+        });
+      });
+
+      // Physical keyboard support (great for laptops & kids pressing keys)
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        if (state.completed) {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            advanceWord();
+          }
+          return;
+        }
+        const key = e.key.toLowerCase();
+        if (!/^[a-z]$/.test(key)) return;
+        const match = state.tiles.find((t) => !t.used && t.char === key);
+        if (!match) return;
+        const btnEl = keyboardTray.querySelector(`[data-tile-id="${match.id}"]`);
+        if (btnEl) handleTileTap(match, btnEl);
+      });
+
+      filterSelect.addEventListener('change', () => {
+        state.filter = filterSelect.value;
+        savePrefs();
+        rebuildOrder();
+        loadWord(false);
+      });
+
+      shuffleBtn.addEventListener('click', () => {
+        state.shuffleOn = !state.shuffleOn;
+        savePrefs();
+        rebuildOrder();
+        loadWord(false);
+      });
+
+      // Init
+      loadSaved();
+      rebuildOrder();
+      loadWord(false);
+    })();
+  </script>
+</body>
+</html>
