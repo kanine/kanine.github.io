@@ -371,6 +371,13 @@
       opacity: 0.6;
     }
 
+    .btn.expert-on {
+      background: linear-gradient(180deg, #b93a32 0%, #8f2620 100%);
+      color: var(--paper);
+      border-color: #6b1a15;
+      box-shadow: 0 3px 10px rgba(143, 38, 32, 0.32);
+    }
+
     @media (max-width: 640px) {
       .app-shell {
         padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -452,6 +459,7 @@
           <button type="button" id="len-med">7&ndash;9</button>
           <button type="button" id="len-long">10&ndash;12</button>
         </div>
+        <button type="button" class="btn" id="btn-expert" aria-pressed="false" title="Toggle Expert Mode (rare &amp; obscure dictionary words)">Expert</button>
         <button type="button" class="btn btn-primary" id="btn-new">New Word</button>
         <button type="button" class="btn" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
           <span id="sound-icon">&#128266;</span>
@@ -511,16 +519,55 @@
       return typeof w === 'string' && /^[a-z]+$/i.test(w) && w.length >= minLen && w.length <= maxLen;
     }
 
-    async function refillWordCache(minLen = 4, maxLen = 12) {
-      // Pick a random target length in [minLen, maxLen] and query Datamuse with frequency metadata (md=f)
-      // so we only get recognizable, everyday English words (no obscure Scrabble jargon like "quatres")
+    async function refillWordCache(minLen = 4, maxLen = 12, expert = false) {
       const targetLen = minLen + Math.floor(Math.random() * (maxLen - minLen + 1));
       const pattern = '?'.repeat(targetLen);
+
+      if (expert) {
+        // Expert Mode: rare / obscure English & Scrabble-tier dictionary words
+        const endpoints = [
+          'https://random-word-api.vercel.app/api?words=20',
+          `https://api.datamuse.com/words?sp=${pattern}&md=f&max=100`,
+        ];
+        for (const url of endpoints) {
+          try {
+            const data = await fetchJsonWithTimeout(url, 3200);
+            if (!Array.isArray(data)) continue;
+            const rare = [];
+            for (const item of data) {
+              const rawWord = typeof item === 'string' ? item : item?.word;
+              if (!isCleanWord(rawWord, minLen, maxLen)) continue;
+              if (typeof item === 'object' && Array.isArray(item.tags)) {
+                const freqTag = item.tags.find((t) => t.startsWith('f:'));
+                const freq = freqTag ? parseFloat(freqTag.slice(2)) : 0;
+                // Keep genuinely rare/challenging words for Expert Mode
+                if (freq > 2.2) continue;
+              }
+              const upper = rawWord.toUpperCase();
+              if (!usedWords.has(upper) && !wordCache.includes(upper)) {
+                rare.push(upper);
+              }
+            }
+            for (let i = rare.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [rare[i], rare[j]] = [rare[j], rare[i]];
+            }
+            if (rare.length > 0) {
+              wordCache.push(...rare.slice(0, 18));
+              return true;
+            }
+          } catch {
+            // Try next source
+          }
+        }
+        return false;
+      }
+
+      // Normal Mode: recognizable, everyday English words via Datamuse frequency filter
       const url = `https://api.datamuse.com/words?sp=${pattern}&md=f&max=80`;
       try {
         const data = await fetchJsonWithTimeout(url, 3200);
         if (Array.isArray(data)) {
-          // Filter for common English words (frequency >= 3.5 per million; slightly relaxed for 11-12 letters)
           const minFreq = targetLen >= 11 ? 1.2 : targetLen >= 9 ? 2.5 : 4.5;
           const good = [];
           for (const item of data) {
@@ -534,7 +581,6 @@
               }
             }
           }
-          // Shuffle so we don't always get the same top-frequency words
           for (let i = good.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [good[i], good[j]] = [good[j], good[i]];
@@ -550,25 +596,25 @@
       return false;
     }
 
-    async function fetchNextWord(rangeKey) {
+    async function fetchNextWord(rangeKey, expert = false) {
       const [minLen, maxLen] = LENGTH_RANGES[rangeKey] || [4, 12];
 
       let idx = wordCache.findIndex((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
       if (idx !== -1) {
         const picked = wordCache.splice(idx, 1)[0];
         usedWords.add(picked);
-        if (wordCache.length < 5) refillWordCache(minLen, maxLen).catch(() => {});
-        return { word: picked, source: 'Live' };
+        if (wordCache.length < 5) refillWordCache(minLen, maxLen, expert).catch(() => {});
+        return { word: picked, source: expert ? 'Expert' : 'Live' };
       }
 
       for (let attempt = 0; attempt < 2; attempt++) {
-        const ok = await refillWordCache(minLen, maxLen);
+        const ok = await refillWordCache(minLen, maxLen, expert);
         if (!ok) break;
         idx = wordCache.findIndex((w) => w.length >= minLen && w.length <= maxLen && !usedWords.has(w));
         if (idx !== -1) {
           const picked = wordCache.splice(idx, 1)[0];
           usedWords.add(picked);
-          return { word: picked, source: 'Live' };
+          return { word: picked, source: expert ? 'Expert' : 'Live' };
         }
       }
 
@@ -713,6 +759,7 @@
       word: '',
       source: 'Live',
       rangeKey: 'any',
+      expertMode: false,
       guessed: new Set(),
       wrongCount: 0,
       status: 'loading', // 'loading' | 'playing' | 'won' | 'lost'
@@ -1092,7 +1139,7 @@
       rebuildSketchPaths();
       syncUI();
 
-      const { word, source } = await fetchNextWord(state.rangeKey);
+      const { word, source } = await fetchNextWord(state.rangeKey, state.expertMode);
       state.word = word;
       state.source = source;
       state.status = 'playing';
@@ -1160,6 +1207,17 @@
         Object.entries(lenBtns).forEach(([k, b]) => b.classList.toggle('active', k === key));
         startNewRound();
       });
+    });
+
+    const expertBtn = document.getElementById('btn-expert');
+    expertBtn.addEventListener('click', () => {
+      audio.ensure();
+      state.expertMode = !state.expertMode;
+      expertBtn.classList.toggle('expert-on', state.expertMode);
+      expertBtn.setAttribute('aria-pressed', String(state.expertMode));
+      expertBtn.textContent = state.expertMode ? 'Expert: On' : 'Expert';
+      wordCache.length = 0;
+      startNewRound();
     });
 
     document.getElementById('btn-new').addEventListener('click', () => {
