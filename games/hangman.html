@@ -213,6 +213,55 @@
       display: block;
     }
 
+    .paper-expert-toggle {
+      position: absolute;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(43, 42, 41, 0.34);
+      background: rgba(248, 243, 230, 0.88);
+      color: var(--graphite);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(36, 29, 25, 0.08);
+      transition: all 0.16s ease;
+      white-space: nowrap;
+    }
+
+    .paper-expert-toggle:hover {
+      background: #fffdf7;
+      border-color: rgba(43, 42, 41, 0.56);
+    }
+
+    .paper-expert-toggle .toggle-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: rgba(43, 42, 41, 0.28);
+      transition: background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .paper-expert-toggle.expert-on {
+      border-style: solid;
+      border-color: #8f2620;
+      background: linear-gradient(180deg, #b93a32 0%, #942923 100%);
+      color: var(--paper);
+      box-shadow: 0 4px 12px rgba(148, 41, 35, 0.32);
+    }
+
+    .paper-expert-toggle.expert-on .toggle-dot {
+      background: #ffe08a;
+      box-shadow: 0 0 6px #ffe08a;
+    }
+
     /* Bottom Dock: Keyboard + Controls */
     .bottom-dock {
       width: min(720px, 100%);
@@ -371,13 +420,6 @@
       opacity: 0.6;
     }
 
-    .btn.expert-on {
-      background: linear-gradient(180deg, #b93a32 0%, #8f2620 100%);
-      color: var(--paper);
-      border-color: #6b1a15;
-      box-shadow: 0 3px 10px rgba(143, 38, 32, 0.32);
-    }
-
     @media (max-width: 640px) {
       .app-shell {
         padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -446,6 +488,10 @@
     <main class="paper-stage">
       <div class="paper-sheet" id="paper-sheet">
         <canvas id="paper-canvas"></canvas>
+        <button type="button" class="paper-expert-toggle" id="btn-expert" aria-pressed="false" title="Toggle Expert Mode (rare &amp; obscure dictionary words)">
+          <span class="toggle-dot"></span>
+          <span id="expert-label">Expert Mode: Off</span>
+        </button>
       </div>
     </main>
 
@@ -459,7 +505,6 @@
           <button type="button" id="len-med">7&ndash;9</button>
           <button type="button" id="len-long">10&ndash;12</button>
         </div>
-        <button type="button" class="btn" id="btn-expert" aria-pressed="false" title="Toggle Expert Mode (rare &amp; obscure dictionary words)">Expert</button>
         <button type="button" class="btn btn-primary" id="btn-new">New Word</button>
         <button type="button" class="btn" id="btn-sound" aria-label="Toggle Sound" title="Toggle Sound">
           <span id="sound-icon">&#128266;</span>
@@ -1210,12 +1255,13 @@
     });
 
     const expertBtn = document.getElementById('btn-expert');
+    const expertLabel = document.getElementById('expert-label');
     expertBtn.addEventListener('click', () => {
       audio.ensure();
       state.expertMode = !state.expertMode;
       expertBtn.classList.toggle('expert-on', state.expertMode);
       expertBtn.setAttribute('aria-pressed', String(state.expertMode));
-      expertBtn.textContent = state.expertMode ? 'Expert: On' : 'Expert';
+      expertLabel.textContent = state.expertMode ? 'Expert Mode: On' : 'Expert Mode: Off';
       wordCache.length = 0;
       startNewRound();
     });
